@@ -148,7 +148,8 @@ function PasoNovedades({ l }: { l: Liquidacion }) {
  * abre debajo qué hacer con él: dejarlo, ajustar bono y km para esta liquidación, o «no se liquida acá».
  */
 function TramosDelPeriodo({ l }: { l: Liquidacion }) {
-  const puede = useCan('liquidacion.liquidaciones:editar') && l.estado === 'borrador';
+  const puedeEditar = useCan('liquidacion.liquidaciones:editar');
+  const puede = puedeEditar && l.estado === 'borrador';
   const fila = useFilaAbierta<number>();
   const guardar = useGuardarTramo();
   const envio = useEnvio();
@@ -216,6 +217,13 @@ function TramosDelPeriodo({ l }: { l: Liquidacion }) {
                 </>
               )}
             </div>
+          )}
+          {!puede && (
+            <p className="rounded-lg border border-borde bg-panel p-2 text-sm text-tinta-suave">
+              {l.estado !== 'borrador'
+                ? 'La liquidación ya no está en borrador: los tramos quedan como se aprobaron. Para cambiarlos, hay que reabrirla.'
+                : 'Para tildar o ajustar tramos hay que entrar con un usuario de RRHH o TI.'}
+            </p>
           )}
           <ErrorBase error={envio.error} />
           <table className="w-full min-w-[640px] text-sm">
