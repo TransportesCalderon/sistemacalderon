@@ -15,7 +15,7 @@
 --   1 · fue.carga_combustible.relevo (y relevo_detalle): una «carga» de 0 L, marcada como corte (es_frontera y
 --       tanque_lleno, con faltante = capacidad − lo que se estima que quedaba). Así todo el resto (viajes, cortes,
 --       cierres, combustible actual) la trata como un corte más. ck_carga_litros admite 0 L solo si es relevo.
---   2 · fue.fn_corte_por_relevo(camión, momento, chofer que deja, chofer que toma, km hasta el relevo, consumo, motivo):
+--   2 · fue.fn_corte_por_relevo(camión, momento, chofer que deja, chofer que toma (o NULL si queda parado), km, consumo, motivo):
 --       estima lo que quedaba (salió con − lo que consumió + lo que cargó en el medio), anula el cierre borrador que
 --       cruzaba el relevo, registra el corte, arma el cierre del que deja y, si ya hay un lleno después, abre el viaje
 --       del que toma y arma su cierre. Sin el consumo, lo estima con los km × el consumo promedio de los cierres del
@@ -63,9 +63,12 @@ BEGIN
     IF NOT (fue.fn_es_propietario() OR fue.fn_puedo_aprobar_cierres()) THEN
         RAISE EXCEPTION 'El corte por relevo lo hace quien aprueba cierres' USING ERRCODE = '42501';
     END IF;
-    v_motivo := coalesce(nullif(btrim(p_motivo), ''), 'Relevo de chofer');
+    v_motivo := coalesce(nullif(btrim(p_motivo), ''), CASE WHEN p_chofer_toma IS NULL THEN 'Queda parado sin chofer' ELSE 'Relevo de chofer' END);
     IF p_km IS NULL OR p_km < 0 OR p_km > 20000 THEN RAISE EXCEPTION 'Escribí los km que hizo el chofer que deja el tractor' USING ERRCODE = '22023'; END IF;
     IF p_consumo_l IS NOT NULL AND (p_consumo_l < 0 OR p_consumo_l > 5000) THEN RAISE EXCEPTION 'Revisá el consumo' USING ERRCODE = '22023'; END IF;
+    -- Sin chofer que lo toma: el tractor queda parado (por ejemplo, en la base). El viaje del próximo chofer sale de este corte
+    -- cuando Operaciones lo inicie en Tractores y viajes.
+    IF p_chofer_deja IS NULL THEN RAISE EXCEPTION 'Elegí el chofer que deja el tractor' USING ERRCODE = '22023'; END IF;
     IF p_chofer_deja = p_chofer_toma THEN RAISE EXCEPTION 'El chofer que deja y el que toma son el mismo' USING ERRCODE = '22023'; END IF;
 
     PERFORM fue.fn_bloquear(ARRAY[p_camion]);
@@ -129,19 +132,24 @@ BEGIN
     -- El viaje del que deja: su cierre termina en el corte
     SELECT id INTO v_vc_deja FROM ops.viaje_chofer
      WHERE carga_salida_id = s.id AND estado <> 'anulado' AND eliminado_en IS NULL;
+    IF v_vc_deja IS NOT NULL AND (SELECT chofer_id FROM ops.viaje_chofer WHERE id = v_vc_deja) <> p_chofer_deja THEN
+        RAISE EXCEPTION 'El viaje % que sale del lleno anterior figura a nombre de otro chofer: corregí el chofer del viaje antes del corte',
+            (SELECT numero FROM ops.viaje_chofer WHERE id = v_vc_deja) USING ERRCODE = '55000';
+    END IF;
     IF v_vc_deja IS NOT NULL THEN
         v_cv_deja := ops.fn_preparar_cierre_combustible(v_vc_deja);
     END IF;
 
-    -- El que toma: si ya hay un lleno después, su viaje desde el corte y su cierre
-    IF l.id IS NOT NULL THEN
-        SELECT id INTO v_vc_toma FROM ops.viaje_chofer WHERE carga_salida_id = v_id AND estado <> 'anulado' AND eliminado_en IS NULL;
-        IF v_vc_toma IS NULL THEN
-            PERFORM ops.fn_vc_permitir();
-            INSERT INTO ops.viaje_chofer (camion_id, chofer_id, carga_salida_id, salida_ts, observacion)
-            VALUES (p_camion, p_chofer_toma, v_id, p_momento, 'Desde el corte por relevo: ' || v_motivo)
-            RETURNING id INTO v_vc_toma;
-        END IF;
+    -- El que toma: su viaje sale del corte (si el camión todavía no llenó, queda en viaje hasta el próximo lleno);
+    -- si ya hay un lleno después, también su cierre. Sin chofer que lo toma, el tractor queda parado.
+    SELECT id INTO v_vc_toma FROM ops.viaje_chofer WHERE carga_salida_id = v_id AND estado <> 'anulado' AND eliminado_en IS NULL;
+    IF v_vc_toma IS NULL AND p_chofer_toma IS NOT NULL THEN
+        PERFORM ops.fn_vc_permitir();
+        INSERT INTO ops.viaje_chofer (camion_id, chofer_id, carga_salida_id, salida_ts, observacion)
+        VALUES (p_camion, p_chofer_toma, v_id, p_momento, 'Desde el corte por relevo: ' || v_motivo)
+        RETURNING id INTO v_vc_toma;
+    END IF;
+    IF l.id IS NOT NULL AND v_vc_toma IS NOT NULL THEN
         v_cv_toma := ops.fn_preparar_cierre_combustible(v_vc_toma);
     END IF;
 
