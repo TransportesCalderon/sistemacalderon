@@ -97,8 +97,10 @@ export interface Liquidacion {
  *   en_curso = todavía no llegó (entra cuando Operaciones registre la llegada);
  *   local = movimiento entre la base y la aduana (no lleva bono);
  *   fuera = no entró en una liquidación ya aprobada o pagada (entra en la siguiente).
+ * Migración 391 (20261130100000): un movimiento que pasa por Mendoza sin cortarse se parte en dos filas.
+ *   siguiente = la parte desde Mendoza sale después del corte (entra en la liquidación del mes que viene).
  */
-export type EstadoTramo = 'incluido' | 'no_se_liquida' | 'en_otra' | 'despues_baja' | 'vacio' | 'sin_linea' | 'en_curso' | 'local' | 'fuera';
+export type EstadoTramo = 'incluido' | 'no_se_liquida' | 'en_otra' | 'despues_baja' | 'vacio' | 'sin_linea' | 'en_curso' | 'local' | 'fuera' | 'siguiente';
 export const ETIQUETA_ESTADO_TRAMO: Record<EstadoTramo, string> = {
   incluido: 'Se liquida',
   no_se_liquida: 'No se liquida acá',
@@ -109,6 +111,7 @@ export const ETIQUETA_ESTADO_TRAMO: Record<EstadoTramo, string> = {
   en_curso: 'En curso',
   local: 'En la base',
   fuera: 'No entró',
+  siguiente: 'Mes siguiente',
 };
 /** Un estado que esta versión de la web todavía no conoce se muestra tal cual (no rompe la lista). */
 export const etiquetaEstadoTramo = (estado: string): string => (ETIQUETA_ESTADO_TRAMO as Record<string, string>)[estado] ?? estado;
