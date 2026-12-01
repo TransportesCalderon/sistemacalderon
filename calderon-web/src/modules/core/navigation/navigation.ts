@@ -83,6 +83,8 @@ export const NAVEGACION: readonly GrupoMenu[] = [
     // «Todo en el viaje»: cada viaje trae adentro su combustible, su cierre y sus costos.
     etiqueta: 'Viajes',
     entradas: [
+      // Migración 399: el tablero de Operaciones (meta del mes, flota, eficiencia y lo pendiente)
+      { href: '/analisis/tablero-operaciones', etiqueta: 'Tablero' },
       { href: '/analisis/operaciones', etiqueta: 'Operaciones' },
       // Sprint 6: «Tractores» pasó a la Pizarra; la entrada abre los viajes de chofer
       {

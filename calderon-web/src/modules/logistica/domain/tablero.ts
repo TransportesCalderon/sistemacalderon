@@ -1,0 +1,221 @@
+/**
+ * Migración 399 · Viajes › Tablero (de Operaciones). Lo calcula la base (ops.fn_tablero_operaciones);
+ * acá solo se pasa a nombres de la web.
+ */
+type Obj = Record<string, unknown>;
+const n = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
+const s = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+const o = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {});
+const a = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
+
+export type SituacionCamion = 'en_ruta_cargado' | 'en_ruta' | 'parado' | 'taller' | 'sin_chofer';
+
+export const ETIQUETA_SITUACION: Record<SituacionCamion, string> = {
+  en_ruta_cargado: 'En ruta, cargado',
+  en_ruta: 'En ruta',
+  parado: 'Parado',
+  taller: 'En taller',
+  sin_chofer: 'Sin chofer',
+};
+
+export interface MetaMes {
+  hechas: number;
+  yaCargadas: number;
+  proyeccion: number;
+  piso: number | null;
+  pisoConCuotas: boolean;
+  equilibrioSoloGastos: number | null;
+  meta: number;
+  metaSinTopes: number;
+  ultimas4Semanas: number;
+  porSemanaUltimas4: number;
+  mejoraPct: number;
+  capacidad: number;
+  capacidadPct: number;
+  referenciaMargenPct: number;
+  referencia: number | null;
+  faltan: number;
+  porDia: number | null;
+  ritmoPorDia: number | null;
+  metaPorSemana: number;
+  pisoPorSemana: number | null;
+  metaPorCamion: number | null;
+  hechasPorCamion: number | null;
+  mesPasado: number | null;
+  ingresoPorOperacion: number | null;
+  gastoPorOperacion: number | null;
+  aportePorOperacion: number | null;
+  aCubrir: number | null;
+  gananciaConLaMeta: number | null;
+  margenConLaMetaPct: number | null;
+}
+
+export interface Semana {
+  desde: string;
+  operaciones: number;
+  enCurso: boolean;
+}
+
+export interface CamionTablero {
+  camionId: number;
+  patente: string;
+  situacion: SituacionCamion;
+  chofer: string | null;
+  diasParado: number | null;
+  operaciones: number | null;
+  km: number | null;
+  kmVaciosPct: number | null;
+}
+
+export interface Pendiente {
+  clave: string;
+  titulo: string;
+  cantidad: number;
+  detalle: string | null;
+  grave: boolean;
+  href: string | null;
+}
+
+export interface ClienteTablero {
+  clienteId: number | null;
+  cliente: string;
+  operaciones: number;
+  ingresoUsd: number | null;
+  aporteUsd: number | null;
+  sinPrecio: number;
+}
+
+export interface Eficiencia {
+  diasPorOperacion: number | null;
+  diasPorOperacionAntes: number | null;
+  diasPorOperacionMedido: boolean;
+  kmVaciosPct: number | null;
+  kmVaciosPctAntes: number | null;
+  consumo: number | null;
+  consumoAntes: number | null;
+  aTiempoPct: number | null;
+  aTiempoPctAntes: number | null;
+  entregasConHora: number;
+  operacionesPorCamion: number | null;
+}
+
+export interface TableroOperaciones {
+  hoy: string;
+  mes: string;
+  dia: number;
+  diasDelMes: number;
+  diasQueQuedan: number;
+  meta: MetaMes;
+  semanas: Semana[];
+  flota: { total: number; disponibles: number; trabajando: number; estados: { situacion: SituacionCamion; cantidad: number }[]; parados: CamionTablero[] };
+  eficiencia: Eficiencia;
+  orden: Pendiente[];
+  clientes: ClienteTablero[];
+  camiones: CamionTablero[];
+  avisos: string[];
+}
+
+const camion = (x: Obj): CamionTablero => ({
+  camionId: Number(x.camion_id),
+  patente: s(x.patente) ?? '',
+  situacion: (s(x.situacion) ?? 'parado') as SituacionCamion,
+  chofer: s(x.chofer),
+  diasParado: n(x.dias_parado),
+  operaciones: n(x.operaciones),
+  km: n(x.km),
+  kmVaciosPct: n(x.km_vacios_pct),
+});
+
+export function parsearTablero(raw: unknown): TableroOperaciones {
+  const r = o(raw);
+  const m = o(r.meta);
+  const f = o(r.flota);
+  const e = o(r.eficiencia);
+  return {
+    hoy: s(r.hoy) ?? '',
+    mes: s(r.mes) ?? '',
+    dia: n(r.dia) ?? 1,
+    diasDelMes: n(r.dias_del_mes) ?? 30,
+    diasQueQuedan: n(r.dias_que_quedan) ?? 0,
+    meta: {
+      hechas: n(m.hechas) ?? 0,
+      yaCargadas: n(m.ya_cargadas_para_el_mes) ?? 0,
+      proyeccion: n(m.proyeccion) ?? 0,
+      piso: n(m.piso),
+      pisoConCuotas: m.piso_con_cuotas === true,
+      equilibrioSoloGastos: n(m.equilibrio_solo_gastos),
+      meta: n(m.meta) ?? 0,
+      metaSinTopes: n(m.meta_sin_topes) ?? 0,
+      ultimas4Semanas: n(m.ultimas_4_semanas) ?? 0,
+      porSemanaUltimas4: n(m.por_semana_ultimas_4) ?? 0,
+      mejoraPct: n(m.mejora_pct) ?? 0,
+      capacidad: n(m.capacidad) ?? 0,
+      capacidadPct: n(m.capacidad_pct) ?? 0,
+      referenciaMargenPct: n(m.referencia_margen_pct) ?? 12,
+      referencia: n(m.referencia),
+      faltan: n(m.faltan) ?? 0,
+      porDia: n(m.por_dia),
+      ritmoPorDia: n(m.ritmo_por_dia),
+      metaPorSemana: n(m.meta_por_semana) ?? 0,
+      pisoPorSemana: n(m.piso_por_semana),
+      metaPorCamion: n(m.meta_por_camion),
+      hechasPorCamion: n(m.hechas_por_camion),
+      mesPasado: n(m.mes_pasado),
+      ingresoPorOperacion: n(m.ingreso_por_operacion_usd),
+      gastoPorOperacion: n(m.gasto_por_operacion_usd),
+      aportePorOperacion: n(m.aporte_por_operacion_usd),
+      aCubrir: n(m.a_cubrir_usd),
+      gananciaConLaMeta: n(m.ganancia_con_la_meta_usd),
+      margenConLaMetaPct: n(m.margen_con_la_meta_pct),
+    },
+    semanas: a(r.semanas).map((x) => ({ desde: s(x.desde) ?? '', operaciones: n(x.operaciones) ?? 0, enCurso: x.en_curso === true })),
+    flota: {
+      total: n(f.total) ?? 0,
+      disponibles: n(f.disponibles) ?? 0,
+      trabajando: n(f.trabajando) ?? 0,
+      estados: a(f.estados).map((x) => ({ situacion: (s(x.situacion) ?? 'parado') as SituacionCamion, cantidad: n(x.cantidad) ?? 0 })),
+      parados: a(f.parados).map(camion),
+    },
+    eficiencia: {
+      diasPorOperacion: n(e.dias_por_operacion),
+      diasPorOperacionAntes: n(e.dias_por_operacion_antes),
+      diasPorOperacionMedido: e.dias_por_operacion_medido === true,
+      kmVaciosPct: n(e.km_vacios_pct),
+      kmVaciosPctAntes: n(e.km_vacios_pct_antes),
+      consumo: n(e.consumo_l_100km),
+      consumoAntes: n(e.consumo_l_100km_antes),
+      aTiempoPct: n(e.a_tiempo_pct),
+      aTiempoPctAntes: n(e.a_tiempo_pct_antes),
+      entregasConHora: n(e.entregas_con_hora) ?? 0,
+      operacionesPorCamion: n(e.operaciones_por_camion),
+    },
+    orden: a(r.orden).map((x) => ({
+      clave: s(x.clave) ?? '',
+      titulo: s(x.titulo) ?? '',
+      cantidad: n(x.cantidad) ?? 0,
+      detalle: s(x.detalle),
+      grave: x.grave === true,
+      href: s(x.href),
+    })),
+    clientes: a(r.clientes).map((x) => ({
+      clienteId: n(x.cliente_id),
+      cliente: s(x.cliente) ?? 'Sin nombre',
+      operaciones: n(x.operaciones) ?? 0,
+      ingresoUsd: n(x.ingreso_usd),
+      aporteUsd: n(x.aporte_usd),
+      sinPrecio: n(x.sin_precio) ?? 0,
+    })),
+    camiones: a(r.camiones).map(camion),
+    avisos: Array.isArray(r.avisos) ? (r.avisos as unknown[]).map(String) : [],
+  };
+}
+
+/** La frase de arriba: cómo viene el mes contra la meta y el piso. */
+export function situacionMeta(m: MetaMes): { tono: 'bien' | 'justo' | 'mal'; texto: string } {
+  if (m.proyeccion >= m.meta) return { tono: 'bien', texto: `Vamos bien: a este ritmo cerramos el mes en ${m.proyeccion} operaciones y la meta es ${m.meta}.` };
+  if (m.piso !== null && m.proyeccion >= m.piso)
+    return { tono: 'justo', texto: `A este ritmo cerramos en ${m.proyeccion}: cubrimos los gastos (${m.piso}) pero no llegamos a la meta (${m.meta}).` };
+  if (m.piso !== null)
+    return { tono: 'mal', texto: `A este ritmo cerramos en ${m.proyeccion} y para cubrir los gastos hacen falta ${m.piso}: faltan ${m.piso - m.proyeccion} para no perder plata.` };
+  return { tono: 'justo', texto: `A este ritmo cerramos en ${m.proyeccion} operaciones; la meta es ${m.meta}.` };
+}

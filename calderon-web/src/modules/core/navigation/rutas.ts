@@ -110,6 +110,8 @@ const PAGINAS: readonly Ruta[] = [
   { prefijo: '/finanzas/combustible', pantalla: 'finanzas.gastos', titulo: 'Combustible' },
   // IA-1: Rentabilidad (margen de contribución, migración 119). Página propia, no depende del asistente de IA
   { prefijo: '/analisis/rentabilidad', pantalla: 'finanzas.rentabilidad', titulo: 'Rentabilidad' },
+  // Migración 399: Viajes › Tablero (de Operaciones). Lo ven los que ven las operaciones
+  { prefijo: '/analisis/tablero-operaciones', pantalla: 'operacion.servicios', titulo: 'Tablero de operaciones' },
   // Datos
   { prefijo: '/comercial/clientes', pantalla: 'comercial.clientes', titulo: 'Clientes' },
   { prefijo: '/comercial/ubicaciones', pantalla: 'comercial.ubicaciones', titulo: 'Lugares' },
