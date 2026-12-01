@@ -181,6 +181,10 @@ export const choferRepository = (db: Db) => {
     async cerrarFondo(choferId: number, periodo: string) {
       await leer(fin().rpc('fn_cerrar_fondo', { p_chofer: choferId, p_periodo: periodo }));
     },
+    /** Migración 396: gastos y vueltos al período anterior o al siguiente (los dos abiertos). */
+    async cambiarPeriodo(movimientos: number[], periodo: string, motivo: string) {
+      await leer(fin().rpc('fn_cambiar_periodo_fondo', { p_movimientos: movimientos, p_periodo: periodo, p_motivo: motivo }));
+    },
     async reabrirFondo(choferId: number, periodo: string, motivo: string) {
       await leer(fin().rpc('fn_reabrir_fondo', { p_chofer: choferId, p_periodo: periodo, p_motivo: motivo }));
     },

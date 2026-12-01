@@ -99,4 +99,10 @@ export const revisarGastoSchema = z.object({ gastoId: id, aprobar: z.boolean(), 
 export const cambiarMonedaGastoSchema = z.object({ gastoId: id, moneda: z.string().trim().toUpperCase().length(3) });
 export const anularMovimientoSchema = z.object({ movimientoId: id, motivo: z.string().trim().min(1, 'Escribí el motivo.').max(500) });
 export const cerrarFondoSchema = z.object({ choferId: id, periodo: fecha });
+/** Migración 396: pasar gastos y vueltos al período anterior o al siguiente. */
+export const cambiarPeriodoFondoSchema = z.object({
+  movimientos: z.array(id).min(1, 'Elegí los gastos.').max(200),
+  periodo: fecha,
+  motivo: z.string().trim().min(3, 'Escribí por qué.').max(300),
+});
 export const reabrirFondoSchema = z.object({ choferId: id, periodo: fecha, motivo: z.string().trim().min(1, 'Escribí el motivo.').max(500) });

@@ -2007,6 +2007,7 @@ export type Database = {
       fn_anular_movimiento_fondo: { Args: { p_movimiento: number; p_motivo: string }; Returns: undefined };
       fn_cerrar_fondo: { Args: { p_chofer: number; p_periodo: string }; Returns: Json };
       fn_reabrir_fondo: { Args: { p_chofer: number; p_periodo: string; p_motivo: string }; Returns: undefined };
+      fn_cambiar_periodo_fondo: { Args: { p_movimientos: number[]; p_periodo: string; p_motivo: string }; Returns: Json };
       fn_resumen_liquidacion: { Args: { p_periodo: string | null }; Returns: Json };
       fn_periodo_de: { Args: { p_fecha: string }; Returns: string };
       fn_categorias_gasto_chofer: { Args: Record<string, never>; Returns: { codigo: string; nombre: string }[] };

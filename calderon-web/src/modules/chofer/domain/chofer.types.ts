@@ -236,6 +236,8 @@ export interface Movimiento {
   motivoRechazo: string | null;
   rechazoDefinitivo: boolean;
   puedeApelar: boolean;
+  /** Migración 396: el período se cambió a mano (de qué período venía y por qué). */
+  periodoCambio: { de: string; motivo: string | null } | null;
 }
 export const parsearMovimientos = (v: unknown): Movimiento[] =>
   arr(v).map((m) => {
@@ -265,6 +267,10 @@ export const parsearMovimientos = (v: unknown): Movimiento[] =>
       motivoRechazo: s(x.motivo_rechazo),
       rechazoDefinitivo: x.rechazo_definitivo === true,
       puedeApelar: x.puede_apelar === true,
+      periodoCambio:
+        x.periodo_cambio && typeof x.periodo_cambio === 'object'
+          ? { de: s(o(x.periodo_cambio).de) ?? '', motivo: s(o(x.periodo_cambio).motivo) }
+          : null,
     };
   });
 
@@ -523,6 +529,16 @@ export function periodoACerrar(actual: string, ultimoCierre: string | null, movi
   const pendiente = movimientos.some((m) => m.periodo <= anterior && (!ultimoCierre || m.periodo > ultimoCierre));
   return pendiente ? anterior : actual;
 }
+
+/** Migración 396: el período siguiente a uno dado («2026-11-01» → «2026-12-01»). */
+export function periodoSiguiente(periodo: string): string {
+  const [a, m] = periodo.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(a, m, 1)).toISOString().slice(0, 10);
+}
+
+/** Migración 396: gastos y vueltos que se pueden cambiar de período (no las entregas ni los cierres). */
+export const sePuedeCambiarPeriodo = (m: { tipo: string; estado: string }) =>
+  (m.tipo === 'gasto' || m.tipo === 'devolucion') && m.estado !== 'anulado' && m.estado !== 'rechazado';
 
 function mesAnterior(periodo: string): string {
   const [a, m] = periodo.split('-').map(Number) as [number, number];

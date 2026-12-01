@@ -3,6 +3,7 @@
 import { createAction } from '@/server/actions/create-action';
 import {
   anularMovimientoSchema,
+  cambiarPeriodoFondoSchema,
   cerrarFondoSchema,
   entregaSchema,
   gastoOficinaSchema,
@@ -114,6 +115,12 @@ export const cerrarFondo = createAction({
   permiso: 'rrhh.fondos:transicionar',
   schema: cerrarFondoSchema,
   handler: (d, { db }) => choferRepository(db).cerrarFondo(d.choferId, d.periodo),
+  invalida: rutasFondos,
+});
+export const cambiarPeriodoFondo = createAction({
+  permiso: 'rrhh.fondos:transicionar',
+  schema: cambiarPeriodoFondoSchema,
+  handler: (d, { db }) => choferRepository(db).cambiarPeriodo(d.movimientos, d.periodo, d.motivo),
   invalida: rutasFondos,
 });
 export const reabrirFondo = createAction({

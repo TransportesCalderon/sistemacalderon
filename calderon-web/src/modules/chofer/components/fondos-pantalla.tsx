@@ -13,11 +13,24 @@ import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia, hoyEnZona } from '@/shared/lib/fechas';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
-import { dinero, ETIQUETA_ESTADO, ETIQUETA_MOVIMIENTO, nombrePeriodo, periodoACerrar, type FondoDeChofer, type GastoPorRevisar, type Saldo } from '../domain/chofer.types';
+import {
+  dinero,
+  ETIQUETA_ESTADO,
+  ETIQUETA_MOVIMIENTO,
+  nombrePeriodo,
+  periodoACerrar,
+  periodoSiguiente,
+  sePuedeCambiarPeriodo,
+  type FondoDeChofer,
+  type GastoPorRevisar,
+  type Movimiento,
+  type Saldo,
+} from '../domain/chofer.types';
 import {
   useAnularMovimiento,
   useCargarGastoOficina,
   useCategoriasGasto,
+  useCambiarPeriodoFondo,
   useCerrarFondo,
   useCuentaChofer,
   usePeriodoDe,
@@ -317,7 +330,9 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
   const cerrar = useCerrarFondo();
   const reabrir = useReabrirFondo();
   const anular = useAnularMovimiento();
+  const cambiarPeriodo = useCambiarPeriodoFondo();
   const envio = useEnvio();
+  const abierto = !!periodo && !(f.ultimoCierre && f.ultimoCierre >= periodo);
 
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')}>
@@ -385,6 +400,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
             Al cerrar, el saldo queda para la liquidación (lo que sobra se descuenta y lo que falta se reintegra) y la cuenta vuelve a 0. No se puede con
             gastos por revisar.
           </span>
+          {abierto && <TraerDelSiguiente periodo={periodo} movimientos={cuenta.data?.movimientos ?? []} />}
           <div className="w-full">
             <ErrorBase error={envio.error} />
           </div>
@@ -418,6 +434,11 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                       {m.numero}
                       {m.porChofer && ' · lo subió el chofer'}
                     </span>
+                    {m.periodoCambio && (
+                      <span className="block text-xs text-marca" title={m.periodoCambio.motivo ?? undefined}>
+                        En {nombrePeriodo(m.periodo)} (era de {nombrePeriodo(m.periodoCambio.de)})
+                      </span>
+                    )}
                   </td>
                   <td className={cn(TD, 'max-w-64 text-tinta-suave')}>
                     {[m.lugar, m.detalle, m.operacion && `Op. ${m.operacion}`, m.tractor].filter(Boolean).join(' · ')}
@@ -449,6 +470,21 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                         }}
                       />
                     )}
+                    {/* Migración 396: un gasto del período que se cierra puede pasar al siguiente */}
+                    {puedeCerrar && abierto && periodo && m.periodo === periodo && sePuedeCambiarPeriodo(m) && (
+                      <AccionConMotivo
+                        etiqueta={`Pasar a ${nombrePeriodo(periodoSiguiente(periodo))}`}
+                        titulo={`Pasar ${m.numero} a ${nombrePeriodo(periodoSiguiente(periodo))}`}
+                        explicacion="No entra en el cierre de este período: queda para el siguiente."
+                        ocupado={cambiarPeriodo.isPending}
+                        error={envio.error}
+                        onConfirmar={async (motivo) => {
+                          const r = await cambiarPeriodo.mutateAsync({ movimientos: [m.id], periodo: periodoSiguiente(periodo), motivo });
+                          if (!r.ok) envio.setError(r.error);
+                          return r.ok;
+                        }}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -457,6 +493,64 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Migración 396: gastos y vueltos del período siguiente que se pueden traer al que se cierra (por ejemplo, la entrega fue
+ * el 26 y los gastos de ese viaje se reportaron del 27 en adelante). Solo los períodos seguidos y abiertos; lo controla la base.
+ */
+function TraerDelSiguiente({ periodo, movimientos }: { periodo: string; movimientos: Movimiento[] }) {
+  const cambiar = useCambiarPeriodoFondo();
+  const envio = useEnvio();
+  const siguiente = periodoSiguiente(periodo);
+  const candidatos = movimientos.filter((m) => m.periodo === siguiente && sePuedeCambiarPeriodo(m)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const [elegidos, setElegidos] = useState<number[]>([]);
+  const [motivo, setMotivo] = useState('');
+  if (candidatos.length === 0) return null;
+  const alternar = (id: number) => setElegidos((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
+  return (
+    <div className="w-full space-y-2 rounded-lg bg-fondo/40 p-3">
+      <p className="font-medium text-tinta">Gastos de {nombrePeriodo(siguiente)} que se pueden incluir en {nombrePeriodo(periodo)}</p>
+      <p className="text-xs text-tinta-suave">
+        Tildá los que son del viaje de este período (por ejemplo, los de los primeros días después del corte) para que entren en el cierre.
+      </p>
+      <ul className="space-y-1">
+        {candidatos.map((m) => (
+          <li key={m.id}>
+            <label className="flex flex-wrap items-center gap-2">
+              <input type="checkbox" checked={elegidos.includes(m.id)} onChange={() => alternar(m.id)} />
+              <span className="tabular-nums">{formatearFechaDia(m.fecha)}</span>
+              <span>{m.tipo === 'gasto' ? m.categoriaNombre : ETIQUETA_MOVIMIENTO[m.tipo]}</span>
+              <span className="text-xs text-tinta-suave">{m.numero}</span>
+              <span className="text-xs text-tinta-suave">{[m.lugar, m.detalle].filter(Boolean).join(' · ')}</span>
+              <span className="ml-auto tabular-nums">{dinero(m.importe, m.moneda)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {elegidos.length > 0 && (
+        <div className="flex flex-wrap items-end gap-2">
+          <Campo label="Por qué" error={envio.campo('motivo')}>
+            <input value={motivo} maxLength={300} placeholder="Ej.: gastos del viaje de la entrega del 26" onChange={(e) => setMotivo(e.target.value)} />
+          </Campo>
+          <button
+            type="button"
+            className={BOTON_PRIMARIO}
+            disabled={cambiar.isPending}
+            onClick={() =>
+              void envio.enviar(cambiar.mutateAsync({ movimientos: elegidos, periodo, motivo }), () => {
+                setElegidos([]);
+                setMotivo('');
+              })
+            }
+          >
+            {cambiar.isPending && <LoaderCircle className="size-4 animate-spin" />} Incluir {elegidos.length} en {nombrePeriodo(periodo)}
+          </button>
+        </div>
+      )}
+      <ErrorBase error={envio.error} />
+    </div>
   );
 }
 

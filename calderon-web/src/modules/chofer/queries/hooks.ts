@@ -7,6 +7,7 @@ import type { ActionResult } from '@/server/actions/result';
 import { browserDb } from '@/shared/supabase/browser';
 import {
   anularMovimientoFondo,
+  cambiarPeriodoFondo,
   cargarGastoOficina,
   cerrarFondo,
   enviarPosicion,
@@ -76,5 +77,6 @@ export const useCambiarMonedaGasto = () => useEscritura(cambiarMonedaGasto);
 export const useAnularMovimiento = () => useEscritura(anularMovimientoFondo);
 export const useCerrarFondo = () => useEscritura(cerrarFondo);
 export const useReabrirFondo = () => useEscritura(reabrirFondo);
+export const useCambiarPeriodoFondo = () => useEscritura(cambiarPeriodoFondo);
 /** La posición no invalida nada (se manda cada minuto). */
 export const useEnviarPosicion = () => useMutation({ mutationFn: enviarPosicion });
