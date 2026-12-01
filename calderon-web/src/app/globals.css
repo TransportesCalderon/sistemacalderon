@@ -69,7 +69,8 @@ html.oscuro {
 /* Lo que es papel o va sobre el mapa (fondo blanco fijo) sigue claro aunque la pantalla esté oscura */
 html.oscuro .papel,
 html.oscuro .bg-white,
-html.oscuro [class*='bg-white/'] {
+html.oscuro [class*='bg-white/'],
+html.oscuro .leaflet-container {
   color-scheme: light;
   --color-fondo: #f6f7f9;
   --color-panel: #ffffff;
@@ -87,6 +88,10 @@ html.oscuro [class*='bg-white/'] {
 }
 html.oscuro .papel {
   background: #ffffff;
+  color: #1b2330;
+}
+/* 01/12/2026 · Los mapas son claros: las etiquetas de camiones y celulares, los globos y las fichas van con letra oscura */
+html.oscuro .leaflet-container {
   color: #1b2330;
 }
 
