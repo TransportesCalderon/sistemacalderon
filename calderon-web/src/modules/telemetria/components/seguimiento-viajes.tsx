@@ -29,6 +29,7 @@ import { BotonCopiar } from './boton-copiar';
 import { PedidoCarga } from './pedido-carga';
 import { CuantoCargar } from './cuanto-cargar';
 import { FueraDeHorario } from './fuera-horario';
+import { ParadasSeguras } from './paradas-seguras';
 import { EstadoPedidoTablero, PedirFotoTablero } from './pedir-tablero';
 
 const TONO_RESULTADO: Record<Resultado, Tono> = { bien: 'exito', a_mejorar: 'alerta', mal: 'error', sin_datos: 'neutro' };
@@ -69,6 +70,7 @@ export function SeguimientoViajes() {
       </p>
       {/* Migración 286: horario de manejo (fuera de horario y habilitaciones) */}
       <FueraDeHorario />
+      <ParadasSeguras />
       {isPending ? (
         <Cargando texto="Leyendo los viajes en curso…" />
       ) : isError ? (

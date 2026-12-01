@@ -2255,6 +2255,15 @@ export type Database = {
       fn_tanque_bajo_visto: { Args: { p_aviso: number }; Returns: undefined };
       // Migración 286: horario de manejo (5:30 a 22:00) y habilitación fuera de horario
       fn_fuera_horario: { Args: Record<string, never>; Returns: Json };
+      fn_paradas_seguras: { Args: Record<string, never>; Returns: Json };
+      fn_guardar_parada_segura: {
+        Args: { p_id: number | null; p_nombre: string; p_pais: string; p_link: string | null; p_latitud: number | null; p_longitud: number | null; p_notas: string | null };
+        Returns: Json;
+      };
+      fn_baja_parada_segura: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
+      fn_reactivar_parada_segura: { Args: { p_id: number }; Returns: undefined };
+      fn_paradas_noche: { Args: Record<string, never>; Returns: Json };
+      fn_decidir_parada_noche: { Args: { p_id: number; p_parada: number | null; p_motivo: string | null }; Returns: Json };
       fn_habilitar_fuera_horario: { Args: { p_camion: number; p_motivo: string }; Returns: Json };
       fn_labrar_acta_fuera_horario: { Args: { p_id: number; p_descripcion?: string | null; p_lugar?: string | null; p_chofer?: number | null }; Returns: Json };
       fn_sin_sancion_fuera_horario: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
