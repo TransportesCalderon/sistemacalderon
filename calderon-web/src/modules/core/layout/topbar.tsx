@@ -14,6 +14,7 @@ import { Buscador } from '@/modules/core/buscador/buscador';
 import { CampanaNotificaciones } from '@/modules/core/push/campana-notificaciones';
 import { contarPendientes } from '@/modules/hoy/hoy';
 import { useHoy } from '@/modules/hoy/use-hoy';
+import { SelectorTema } from '@/shared/ui/selector-tema';
 
 /**
  * Barra superior (Sprint 2, Plan de migración UX ítems 6 a 8): Pizarra a mano, el buscador
@@ -184,6 +185,8 @@ function MenuUsuario() {
           <div className="mt-2 space-y-1 border-b border-borde pb-2">
             <SelectorZona />
             <IndicadorMoneda />
+            {/* 01/12/2026: modo oscuro */}
+            <SelectorTema />
           </div>
           <Link
             href="/perfil"

@@ -18,6 +18,10 @@ const COLOR_SITUACION: Record<SituacionCamion, string> = {
   taller: '#8a94a3',
   sin_chofer: '#b42318',
 };
+// Los colores de los gráficos salen del tema (claro u oscuro)
+type ColorTema = 'error' | 'exito' | 'tinta-suave';
+const TRAZO: Record<ColorTema, string> = { error: 'stroke-error', exito: 'stroke-exito', 'tinta-suave': 'stroke-tinta-suave' };
+const RELLENO: Record<ColorTema, string> = { error: 'fill-error', exito: 'fill-exito', 'tinta-suave': 'fill-tinta-suave' };
 const num = (v: number | null | undefined, d = 0) => formatearNumero(v, d);
 const usd = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${formatearNumero(v, 0)} USD`);
 const diaMes = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
@@ -86,10 +90,10 @@ function Dato({ titulo, valor, detalle, tono }: { titulo: string; valor: string;
 /** La barra del mes: hechas, a este ritmo, y las marcas del piso, la meta, el 12 % y lo máximo posible. */
 function BarraMeta({ m }: { m: MetaMes }) {
   const marcas = [
-    m.piso !== null ? { v: m.piso, texto: `Equilibrio ${m.piso}`, color: '#b42318' } : null,
-    { v: m.meta, texto: `Meta ${m.meta}`, color: '#1e7a45' },
-    m.referencia !== null ? { v: m.referencia, texto: `${m.referenciaMargenPct} % de ganancia: ${m.referencia}`, color: '#5d6878' } : null,
-  ].filter((x): x is { v: number; texto: string; color: string } => x !== null);
+    m.piso !== null ? { v: m.piso, texto: `Equilibrio ${m.piso}`, color: 'error' as const } : null,
+    { v: m.meta, texto: `Meta ${m.meta}`, color: 'exito' as const },
+    m.referencia !== null ? { v: m.referencia, texto: `${m.referenciaMargenPct} % de ganancia: ${m.referencia}`, color: 'tinta-suave' as const } : null,
+  ].filter((x): x is { v: number; texto: string; color: ColorTema } => x !== null);
   const max = Math.max(m.capacidad, m.proyeccion, m.meta, m.referencia ?? 0, m.piso ?? 0, m.hechas, 10) * 1.08;
   const W = 1000;
   const x = (v: number) => 10 + (v / max) * (W - 20);
@@ -97,28 +101,28 @@ function BarraMeta({ m }: { m: MetaMes }) {
   const ordenadas = [...marcas].sort((a, b) => a.v - b.v);
   return (
     <svg viewBox={`0 0 ${W} 104`} className="block h-auto w-full" role="img" aria-label="Operaciones del mes contra el equilibrio, la meta y lo máximo posible">
-      <rect x={10} y={40} width={W - 20} height={26} rx={5} fill="#f6f7f9" stroke="#e3e6eb" />
-      <rect x={x(0)} y={40} width={Math.max(0, x(m.capacidad) - 10)} height={26} rx={5} fill="#eef2f7" />
-      <rect x={x(0)} y={40} width={Math.max(0, x(m.proyeccion) - 10)} height={26} rx={5} fill="#e7f0fa" />
-      <rect x={x(0)} y={40} width={Math.max(0, x(m.hechas) - 10)} height={26} rx={5} fill="#0f5fa8" />
+      <rect x={10} y={40} width={W - 20} height={26} rx={5} className="fill-fondo stroke-borde" />
+      <rect x={x(0)} y={40} width={Math.max(0, x(m.capacidad) - 10)} height={26} rx={5} className="fill-hover" />
+      <rect x={x(0)} y={40} width={Math.max(0, x(m.proyeccion) - 10)} height={26} rx={5} className="fill-marca-suave" />
+      <rect x={x(0)} y={40} width={Math.max(0, x(m.hechas) - 10)} height={26} rx={5} className="fill-marca" />
       {m.hechas > 0 && (
         <text x={x(m.hechas) - 6} y={58} fontSize={12} fill="#fff" textAnchor="end" fontWeight={600}>
           {m.hechas} hechas
         </text>
       )}
-      <text x={x(m.proyeccion) + 6} y={58} fontSize={11} fill="#0f5fa8" fontWeight={600}>
+      <text x={x(m.proyeccion) + 6} y={58} fontSize={11} className="fill-marca" fontWeight={600}>
         {m.proyeccion} a este ritmo
       </text>
       {ordenadas.map((k, i) => (
         <g key={k.texto}>
-          <line x1={x(k.v)} x2={x(k.v)} y1={i % 2 === 0 ? 30 : 16} y2={72} stroke={k.color} strokeWidth={2} strokeDasharray={k.color === '#5d6878' ? '4 3' : undefined} />
-          <text x={x(k.v)} y={i % 2 === 0 ? 24 : 10} fontSize={12} fill={k.color} textAnchor="middle" fontWeight={600}>
+          <line x1={x(k.v)} x2={x(k.v)} y1={i % 2 === 0 ? 30 : 16} y2={72} className={TRAZO[k.color]} strokeWidth={2} strokeDasharray={k.color === 'tinta-suave' ? '4 3' : undefined} />
+          <text x={x(k.v)} y={i % 2 === 0 ? 24 : 10} fontSize={12} className={RELLENO[k.color]} textAnchor="middle" fontWeight={600}>
             {k.texto}
           </text>
         </g>
       ))}
-      <line x1={x(m.capacidad)} x2={x(m.capacidad)} y1={40} y2={78} stroke="#8a94a3" strokeWidth={1.5} />
-      <text x={x(m.capacidad)} y={94} fontSize={11} fill="#5d6878" textAnchor="middle">
+      <line x1={x(m.capacidad)} x2={x(m.capacidad)} y1={40} y2={78} className="stroke-tinta-suave" strokeWidth={1.5} />
+      <text x={x(m.capacidad)} y={94} fontSize={11} className="fill-tinta-suave" textAnchor="middle">
         Lo máximo posible: {m.capacidad}
       </text>
     </svg>
@@ -181,8 +185,8 @@ function Semanas({ d }: { d: Datos }) {
   const y = (v: number) => base - (v / max) * (base - 20);
   const paso = (W - 50) / Math.max(d.semanas.length, 1);
   const lineas = [
-    { v: m.metaPorSemana, texto: `Meta ${num(m.metaPorSemana, 1)} por semana`, color: '#1e7a45', dash: undefined },
-    ...(m.pisoPorSemana !== null ? [{ v: m.pisoPorSemana, texto: `Equilibrio ${num(m.pisoPorSemana, 1)}`, color: '#b42318', dash: '5 4' }] : []),
+    { v: m.metaPorSemana, texto: `Meta ${num(m.metaPorSemana, 1)} por semana`, color: 'exito' as const, dash: undefined },
+    ...(m.pisoPorSemana !== null ? [{ v: m.pisoPorSemana, texto: `Equilibrio ${num(m.pisoPorSemana, 1)}`, color: 'error' as const, dash: '5 4' }] : []),
   ];
   return (
     <section className={cn(TARJETA, 'space-y-2 p-4')}>
@@ -200,14 +204,13 @@ function Semanas({ d }: { d: Datos }) {
                 width={w}
                 height={base - y(s.operaciones)}
                 rx={3}
-                fill={s.enCurso ? '#e7f0fa' : '#0f5fa8'}
-                stroke={s.enCurso ? '#0f5fa8' : 'none'}
+                className={s.enCurso ? 'fill-marca-suave stroke-marca' : 'fill-marca'}
                 strokeDasharray={s.enCurso ? '3 2' : undefined}
               />
-              <text x={xx + w / 2} y={y(s.operaciones) - 5} fontSize={11} fill="#1b2330" textAnchor="middle" fontWeight={600}>
+              <text x={xx + w / 2} y={y(s.operaciones) - 5} fontSize={11} className="fill-tinta" textAnchor="middle" fontWeight={600}>
                 {s.operaciones}
               </text>
-              <text x={xx + w / 2} y={base + 16} fontSize={10} fill="#5d6878" textAnchor="middle">
+              <text x={xx + w / 2} y={base + 16} fontSize={10} className="fill-tinta-suave" textAnchor="middle">
                 {diaMes(s.desde)}
               </text>
             </g>
@@ -215,13 +218,13 @@ function Semanas({ d }: { d: Datos }) {
         })}
         {lineas.map((l) => (
           <g key={l.texto}>
-            <line x1={36} x2={W - 4} y1={y(l.v)} y2={y(l.v)} stroke={l.color} strokeWidth={2} strokeDasharray={l.dash} />
-            <text x={W - 4} y={y(l.v) - 5} fontSize={10} fill={l.color} textAnchor="end" fontWeight={600}>
+            <line x1={36} x2={W - 4} y1={y(l.v)} y2={y(l.v)} className={TRAZO[l.color]} strokeWidth={2} strokeDasharray={l.dash} />
+            <text x={W - 4} y={y(l.v) - 5} fontSize={10} className={RELLENO[l.color]} textAnchor="end" fontWeight={600}>
               {l.texto}
             </text>
           </g>
         ))}
-        <line x1={36} x2={W - 4} y1={base} y2={base} stroke="#8a94a3" />
+        <line x1={36} x2={W - 4} y1={base} y2={base} className="stroke-tinta-suave" />
       </svg>
     </section>
   );

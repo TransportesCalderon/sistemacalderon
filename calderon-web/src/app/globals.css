@@ -42,3 +42,124 @@ main li:has([data-ficha-abierta]),
 main li[data-ficha-abierta] {
   background: var(--color-marca-suave);
 }
+
+
+/*
+ * 01/12/2026 · Modo oscuro. El usuario lo elige en su menú (Claro, Oscuro o Automático); se guarda en el navegador
+ * (shared/ui/tema.ts) y el <head> pone la clase «oscuro» en <html> antes de dibujar. Como todo usa los colores de
+ * arriba, alcanza con cambiarlos acá.
+ */
+html.oscuro {
+  color-scheme: dark;
+  --color-fondo: #0f141b;
+  --color-panel: #171d26;
+  --color-borde: #2b3441;
+  --color-hover: #202833;
+  --color-tinta: #e4e8ee;
+  --color-tinta-suave: #9aa6b5;
+  --color-marca: #2f7fd0;
+  --color-marca-suave: #17304c;
+  --color-alerta: #f0a94a;
+  --color-alerta-suave: #362812;
+  --color-error: #e5533d;
+  --color-error-suave: #3b1a16;
+  --color-exito: #3fb374;
+}
+
+/* Lo que es papel o va sobre el mapa (fondo blanco fijo) sigue claro aunque la pantalla esté oscura */
+html.oscuro .papel,
+html.oscuro .bg-white,
+html.oscuro [class*='bg-white/'] {
+  color-scheme: light;
+  --color-fondo: #f6f7f9;
+  --color-panel: #ffffff;
+  --color-borde: #e3e6eb;
+  --color-hover: #f0f2f5;
+  --color-tinta: #1b2330;
+  --color-tinta-suave: #5d6878;
+  --color-marca: #0f5fa8;
+  --color-marca-suave: #e7f0fa;
+  --color-alerta: #9a5b00;
+  --color-alerta-suave: #fff6e5;
+  --color-error: #b42318;
+  --color-error-suave: #fdecea;
+  --color-exito: #1e7a45;
+}
+html.oscuro .papel {
+  background: #ffffff;
+  color: #1b2330;
+}
+
+/* Colores fijos de algunas pantallas (filas abiertas, resaltados, avisos) */
+html.oscuro .bg-\[\#e7f0fa\],
+html.oscuro .hover\:bg-\[\#e7f0fa\]:hover,
+html.oscuro .hover\:bg-\[\#eef3fa\]:hover {
+  background-color: var(--color-marca-suave);
+}
+html.oscuro .bg-\[\#f5f9fd\],
+html.oscuro .bg-\[\#f7f9fc\],
+html.oscuro .bg-\[\#f2f4f7\] {
+  background-color: var(--color-hover);
+}
+html.oscuro .bg-\[\#fff8d6\],
+html.oscuro .bg-\[\#fff4c2\],
+html.oscuro .bg-\[\#fef0c7\],
+html.oscuro .bg-\[\#fff6f5\] {
+  background-color: var(--color-alerta-suave);
+}
+html.oscuro .border-\[\#c9d1dc\],
+html.oscuro .border-\[\#b8cde6\] {
+  border-color: var(--color-borde);
+}
+html.oscuro .text-\[\#b54708\],
+html.oscuro .text-\[\#713b12\],
+html.oscuro .text-\[\#6b5000\],
+html.oscuro .text-\[\#93370d\] {
+  color: var(--color-alerta);
+}
+html.oscuro .text-\[\#0b4a85\] {
+  color: #7db6ee;
+}
+html.oscuro .text-neutral-500,
+html.oscuro .text-neutral-600,
+html.oscuro .text-neutral-700 {
+  color: var(--color-tinta-suave);
+}
+html.oscuro .text-neutral-900,
+html.oscuro .text-black {
+  color: var(--color-tinta);
+}
+html.oscuro .bg-neutral-100,
+html.oscuro .bg-neutral-200 {
+  background-color: var(--color-hover);
+}
+/* El escudo y el logo tienen partes en gris oscuro: un poco más claros sobre el fondo oscuro */
+html.oscuro .marca-irontrack {
+  filter: brightness(1.7) saturate(1.1);
+}
+html.oscuro .marca-irontrack.opacity-\[0\.08\] {
+  opacity: 0.06;
+}
+
+/* Al imprimir, siempre claro */
+@media print {
+  html.oscuro {
+    color-scheme: light;
+    --color-fondo: #f6f7f9;
+    --color-panel: #ffffff;
+    --color-borde: #e3e6eb;
+    --color-hover: #f0f2f5;
+    --color-tinta: #1b2330;
+    --color-tinta-suave: #5d6878;
+    --color-marca: #0f5fa8;
+    --color-marca-suave: #e7f0fa;
+    --color-alerta: #9a5b00;
+    --color-alerta-suave: #fff6e5;
+    --color-error: #b42318;
+    --color-error-suave: #fdecea;
+    --color-exito: #1e7a45;
+  }
+  html.oscuro .marca-irontrack {
+    filter: none;
+  }
+}

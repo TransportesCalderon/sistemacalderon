@@ -58,7 +58,7 @@ export function LiquidacionSueldo({ l }: { l: Liquidacion }) {
   const imp = g.haberes.filter((h) => h.imponible);
   const noImp = g.haberes.filter((h) => !h.imponible);
   return (
-    <article className="space-y-4 text-[12px] text-black">
+    <article className="papel space-y-4 text-[12px] text-black">
       <CabeceraEmpresa e={g.empresa} />
       <h2 className="text-center text-base font-bold">Liquidación de Sueldo de {mesLargo(l.periodo)}</h2>
       <table className="w-full border border-black">
@@ -149,7 +149,7 @@ export function PlanillaLiquidacion({ l }: { l: Liquidacion }) {
   const bruto = l.remunerativo + l.noRemunerativo;
   const celda = 'border border-black px-2 py-0.5';
   return (
-    <article className="space-y-4 text-[12px] text-black">
+    <article className="papel space-y-4 text-[12px] text-black">
       <div className="flex items-start justify-between gap-4">
         {g ? <CabeceraEmpresa e={g.empresa} /> : <span />}
         <div className="text-right">
@@ -284,7 +284,7 @@ export function ComprobanteEgreso({ l }: { l: Liquidacion }) {
   const monto = g ? g.aPagar : l.neto;
   const celda = 'border border-black px-2 py-1 align-top';
   return (
-    <article className="space-y-4 text-[12px] text-black">
+    <article className="papel space-y-4 text-[12px] text-black">
       <div className="flex items-start justify-between gap-4">
         {g ? <CabeceraEmpresa e={g.empresa} /> : <span />}
         <div className="text-right">
