@@ -57,7 +57,8 @@ function CuentaProveedoresLista() {
     <Seccion titulo={`Cuenta corriente de proveedores${totales.length > 0 ? ` · ${totales.join(' · ')}` : ''}`}>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <p className="text-sm text-tinta-suave">
-          Lo que se le debe a cada proveedor: facturas sin pagar más cargas sin factura, menos lo pagado a cuenta. Para pagarle, tocá «Pagar» en su
+          Lo que se le debe a cada proveedor: facturas sin pagar, menos lo pagado a cuenta. Los remitos de combustible sin factura se muestran aparte y no
+          suman (se cuentan cuando llega la factura). Para pagarle, tocá «Pagar» en su
           fila: cancela sus facturas de la más vieja a la más nueva y lo que sobra queda a cuenta. Tocá el nombre para ver sus movimientos.
         </p>
         {puede && !pagar && (
@@ -76,7 +77,7 @@ function CuentaProveedoresLista() {
               <tr>
                 <th className={TH}>Proveedor</th>
                 <th className={cn(TH, 'text-right')}>Facturas sin pagar</th>
-                <th className={cn(TH, 'text-right')}>Cargas sin factura</th>
+                <th className={cn(TH, 'text-right')}>Remitos sin factura (no suman)</th>
                 <th className={cn(TH, 'text-right')}>Pagado a cuenta</th>
                 <th className={cn(TH, 'text-right')}>Saldo</th>
                 <th className={TH} />
@@ -158,7 +159,8 @@ function Fila({
         )}
       </td>
       <td className={cn(TD, 'text-right tabular-nums')}>{x.facturas > 0 ? dinero(x.facturasSaldo, x.moneda) : '—'}</td>
-      <td className={cn(TD, 'text-right tabular-nums')}>{x.cargas > 0 ? dinero(x.cargasImporte, x.moneda) : '—'}</td>
+      {/* Migración 407: los remitos no suman al saldo, solo se informan */}
+      <td className={cn(TD, 'text-right tabular-nums text-tinta-suave')}>{x.cargas > 0 ? dinero(x.cargasImporte, x.moneda) : '—'}</td>
       <td className={cn(TD, 'text-right tabular-nums')}>{x.aCuenta > 0 ? dinero(x.aCuenta, x.moneda) : '—'}</td>
       <td className={cn(TD, 'text-right font-semibold tabular-nums')}>{dinero(x.saldo, x.moneda)}</td>
       <td className={cn(TD, 'text-right')}>

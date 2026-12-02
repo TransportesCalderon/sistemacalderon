@@ -35,7 +35,8 @@ function CuentaEstacionesLista({ plegado, abierta }: { plegado: boolean; abierta
   ).map(([m, v]) => dinero(v, m));
   const explicacion = (
     <p className="mb-3 text-sm text-tinta-suave">
-      Cargas en cuenta corriente o con tarjeta que todavía no tienen factura, y facturas de cada proveedor que todavía no se pagaron.
+      Lo que se debe a cada estación son sus facturas sin pagar. Los remitos (cargas en cuenta corriente o con tarjeta que todavía no tienen factura) se
+      muestran aparte y no suman: se cuentan cuando llega la factura.
     </p>
   );
   const tabla = (
@@ -44,9 +45,9 @@ function CuentaEstacionesLista({ plegado, abierta }: { plegado: boolean; abierta
         <thead className="border-y border-borde bg-fondo">
           <tr>
             <th className={TH}>Proveedor y estaciones</th>
-            <th className={cn(TH, 'text-right')}>Cargas sin factura</th>
+            <th className={cn(TH, 'text-right')}>Remitos sin factura (no suman)</th>
             <th className={cn(TH, 'text-right')}>Facturas sin pagar</th>
-            <th className={cn(TH, 'text-right')}>Cargas + facturas</th>
+            <th className={cn(TH, 'text-right')}>Se debe</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-borde">
@@ -94,7 +95,8 @@ function FilaEstacion({ x, abierta, onAbrir }: { x: CuentaEstacion; abierta: boo
         </button>
         {x.estaciones && <span className="block text-xs text-tinta-suave">{x.estaciones}</span>}
       </td>
-      <td className={cn(TD, 'text-right tabular-nums')}>
+      {/* Migración 407: los remitos no suman al total, solo se informan */}
+      <td className={cn(TD, 'text-right tabular-nums text-tinta-suave')}>
         {x.cargas > 0 ? dinero(x.cargasImporte, x.moneda) : '—'}
         {x.cargas > 0 && (
           <span className="block text-xs text-tinta-suave">
