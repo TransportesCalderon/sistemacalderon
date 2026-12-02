@@ -1800,6 +1800,10 @@ export type Database = {
       fn_cuentas_hoy: { Args: Record<string, never>; Returns: Json };
       fn_pasar_plata: { Args: { p_datos: Json }; Returns: Json };
       fn_pasar_plata_anular: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
+      // Migración 400: venta de activos (tractores, semis, generadores y vehículos)
+      fn_activos_venta: { Args: Record<string, never>; Returns: Json };
+      fn_registrar_venta_activo: { Args: { p_datos: Json }; Returns: Json };
+      fn_anular_venta_activo: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       fn_gastos: { Args: { p_filtro?: Json }; Returns: Json };
       fn_gasto: { Args: { p_id: number }; Returns: Json };
       fn_gastos_fijos: { Args: Record<string, never>; Returns: Json };

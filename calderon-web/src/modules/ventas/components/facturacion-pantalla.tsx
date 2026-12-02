@@ -36,6 +36,9 @@ import { CambiarFechaCobro } from './cambiar-fecha-cobro';
 import { ConformeDescarga } from '@/modules/logistica/components/conforme-descarga';
 import type { FechaISO } from '@/shared/types/dominio';
 import { FilaDesplegable } from '@/shared/ui/fila-desplegable';
+import { montoFactura, ventasPorFactura } from '../domain/venta-activo';
+import { useActivosVenta } from '../queries/venta-activo.hooks';
+import { BotonVentaActivo, VentaActivoForm, VentaEnFactura } from './venta-activo';
 
 /** Migración 101: «por cobrar» = emitidas sin cobrar (con las vencidas). */
 type FiltroFactura = EstadoFactura | 'por_cobrar' | null;
@@ -61,15 +64,31 @@ export function FacturacionPantalla() {
   const puedeEditarFac = useCan('ventas.facturacion:editar');
   const puedeLibre = puedeEditarFac;
   const [libre, setLibre] = useState(false);
+  // Migración 400: venta de un activo (la factura se hace por fuera y se cobra como cualquier otra)
+  const [venta, setVenta] = useState(false);
   return (
     <div className="space-y-4">
       <Encabezado titulo="Facturación" subtitulo="Finanzas">
-        {puedeLibre && !libre && (
-          <button type="button" className={BOTON_SECUNDARIO} onClick={() => setLibre(true)}>
-            <FilePlus2 className="size-4" /> Factura sin operación
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {!venta && <BotonVentaActivo onClick={() => setVenta(true)} />}
+          {puedeLibre && !libre && (
+            <button type="button" className={BOTON_SECUNDARIO} onClick={() => setLibre(true)}>
+              <FilePlus2 className="size-4" /> Factura sin operación
+            </button>
+          )}
+        </div>
       </Encabezado>
+      {venta && (
+        <VentaActivoForm
+          onCerrar={() => setVenta(false)}
+          onCreada={(id) => {
+            setVenta(false);
+            setAbierta(id);
+            setEstado(null);
+            setVista('facturas');
+          }}
+        />
+      )}
       {libre && (
         <FacturaLibre
           onCerrar={() => setLibre(false)}
@@ -361,6 +380,7 @@ function FacturasVista({
   onEstado: (f: FiltroFactura) => void;
 }) {
   const { data, isLoading, isError, error, refetch } = useFacturas(estado);
+  const ventas = ventasPorFactura(useActivosVenta().data);
   return (
     <div className="space-y-4">
       {/* Abierta desde otro lado (por ejemplo, la cuenta corriente) y fuera de este filtro: arriba de la lista */}
@@ -414,7 +434,10 @@ function FacturasVista({
                       <span className="block text-xs text-[#b54708]">sin N° de factura</span>
                     )}
                   </td>
-                  <td className={TD}>{f.cliente}</td>
+                  <td className={TD}>
+                    {f.cliente}
+                    {ventas.has(f.id) && <span className="block text-xs text-tinta-suave">Venta de {ventas.get(f.id)?.unidad}</span>}
+                  </td>
                   <td className={cn(TD, 'text-xs tabular-nums')}>
                     {f.fechaEmision ? formatearFechaDia(f.fechaEmision) : '—'}
                     {f.vence && <span className={cn('block', f.estado === 'vencida' ? 'font-medium text-error' : 'text-tinta-suave')}>{formatearFechaDia(f.vence)}</span>}
@@ -422,7 +445,7 @@ function FacturasVista({
                   <td className={TD}>
                     <ChipFactura estado={f.estado} />
                   </td>
-                  <td className={cn(TD, 'text-right font-medium tabular-nums')}>{usd(f.total)}</td>
+                  <td className={cn(TD, 'text-right font-medium tabular-nums')}>{montoFactura(f.total, f.moneda)}</td>
                 </FilaDesplegable>
               ))}
             </tbody>
@@ -455,6 +478,8 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
   const anular = useAnularFactura();
   const numero = useNumeroFactura();
   const rearmar = useRearmarDetalle();
+  // Migración 400: si es la factura de la venta de un activo, se anula la venta (no la factura suelta)
+  const venta = ventasPorFactura(useActivosVenta().data).get(id);
   // Migración 125: datos del detalle de la prefactura
   const [numeroDespues, setNumeroDespues] = useState('');
   const envio = useEnvio();
@@ -498,7 +523,7 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
           <tr className="border-b border-borde">
             <th className={TH}>Detalle</th>
             <th className={cn(TH, 'w-24 text-right')}>Cantidad</th>
-            <th className={cn(TH, 'w-32 text-right')}>Precio USD</th>
+            <th className={cn(TH, 'w-32 text-right')}>Precio {f.moneda}</th>
             <th className={cn(TH, 'w-32 text-right')}>Importe</th>
             {borrador && <th className={cn(TH, 'w-8')} />}
           </tr>
@@ -533,15 +558,15 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
                 <tr key={r.id}>
                   <td className={TD}>{r.descripcion}</td>
                   <td className={cn(TD, 'text-right tabular-nums')}>{r.cantidad.toLocaleString('es-AR')}</td>
-                  <td className={cn(TD, 'text-right tabular-nums')}>{usd(r.precio, false)}</td>
-                  <td className={cn(TD, 'text-right tabular-nums')}>{usd(r.importe, false)}</td>
+                  <td className={cn(TD, 'text-right tabular-nums')}>{f.moneda === 'USD' ? usd(r.precio, false) : montoFactura(r.precio, f.moneda)}</td>
+                  <td className={cn(TD, 'text-right tabular-nums')}>{f.moneda === 'USD' ? usd(r.importe, false) : montoFactura(r.importe, f.moneda)}</td>
                 </tr>
               ))}
           <tr className="font-semibold">
             <td className={TD} colSpan={3}>
               Total {borrador && <span className="text-xs font-normal text-tinta-suave">(se recalcula al guardar)</span>}
             </td>
-            <td className={cn(TD, 'text-right tabular-nums')}>{usd(f.total)}</td>
+            <td className={cn(TD, 'text-right tabular-nums')}>{montoFactura(f.total, f.moneda)}</td>
           </tr>
         </tbody>
       </table>
@@ -602,6 +627,8 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
       )}
       <ErrorBase error={envio.error} />
 
+      {venta && <VentaEnFactura venta={venta} sinCobros={f.estado !== 'cobrada' && venta.saldo >= venta.precio} />}
+
       <ComprobanteCobro f={f} puede={puedeEstado} />
 
       {/* Migración 124: emitir en el SII con Facturacion.cl */}
@@ -658,7 +685,7 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
             }}
           />
         )}
-        {(f.estado === 'borrador' || f.estado === 'emitida' || f.estado === 'vencida') && puedeEstado && (
+        {(f.estado === 'borrador' || f.estado === 'emitida' || f.estado === 'vencida') && puedeEstado && !venta && (
           <AccionConMotivo
             etiqueta="Anular"
             icono={<X className="size-4" />}
