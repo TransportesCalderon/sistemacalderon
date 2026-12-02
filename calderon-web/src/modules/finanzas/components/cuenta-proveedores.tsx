@@ -19,6 +19,7 @@ import { useCuentasDinero } from '../queries/hooks';
 import { useAnularOrdenPago, useAplicarPagosACuenta, useCuentaProveedor, useRegistrarOrdenPago, useSaldosProveedores } from '../queries/orden-pago.hooks';
 import { fecha, MONEDAS } from './comun';
 import { PagarGasto } from './gasto-ficha';
+import { PagarVarios } from './pagar-varios';
 
 /**
  * Migración 281 · Por pagar › Cuenta corriente de proveedores: por proveedor, el saldo (facturas sin pagar + cargas sin
@@ -180,10 +181,17 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
   const puedeAnular = useCan('finanzas.cobros_pagos:transicionar');
   // 02/12/2026: pagar una factura o cuota sola, con su interés por mora (se abre debajo del renglón)
   const [pagando, setPagando] = useState<number | null>(null);
+  // Migración 403: tildar varias cuotas y pagarlas juntas
+  const [elegidas, setElegidas] = useState<number[]>([]);
+  const [pagandoVarias, setPagandoVarias] = useState(false);
   if (isLoading) return <Cargando texto="Buscando los movimientos…" />;
   if (isError || !data) return <ErrorLectura texto="No se pudieron leer los movimientos." onReintentar={() => void refetch()} error={error} />;
   const hayFacturaImpaga = data.movimientos.some((m) => m.tipo === 'factura' && (m.pendiente ?? 0) > 0);
   const hoy = hoyEnZona(zonaHoraria) as string;
+  const impagas = data.movimientos.filter((m) => m.tipo === 'factura' && (m.pendiente ?? 0) > 0);
+  const tildadas = impagas.filter((m) => elegidas.includes(m.id));
+  const tildar = (id: number) => setElegidas((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
+  const totalTildadas = tildadas.reduce((s, m) => s + (m.pendiente ?? 0), 0);
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -207,9 +215,43 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
           Ordenado por vencimiento, de lo más viejo a lo más nuevo: es el orden en que «Pagar» cancela las facturas. Los pagos van por su fecha.
         </p>
       )}
+      {puede && impagas.length > 1 && (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          {tildadas.length === 0 ? (
+            <span className="text-xs text-tinta-suave">Para pagar varias cuotas juntas, tildalas en la lista.</span>
+          ) : (
+            <>
+              <span>
+                {tildadas.length} {tildadas.length === 1 ? 'elegida' : 'elegidas'} · falta pagar{' '}
+                <strong className="tabular-nums">{dinero(totalTildadas, data.moneda)}</strong>
+              </span>
+              <button type="button" className={BOTON_SECUNDARIO} aria-expanded={pagandoVarias} onClick={() => setPagandoVarias(!pagandoVarias)}>
+                {pagandoVarias ? 'Cerrar' : `Pagar las ${tildadas.length} elegidas`}
+              </button>
+              <button type="button" className="text-xs text-tinta-suave hover:underline" onClick={() => (setElegidas([]), setPagandoVarias(false))}>
+                Destildar todas
+              </button>
+            </>
+          )}
+          {tildadas.length < impagas.length && (
+            <button type="button" className="text-xs text-marca hover:underline" onClick={() => setElegidas(impagas.map((m) => m.id))}>
+              Tildar todas ({impagas.length})
+            </button>
+          )}
+        </div>
+      )}
+      {pagandoVarias && tildadas.length > 0 && (
+        <PagarVarios
+          cuotas={tildadas.map((m) => ({ id: m.id, numero: m.numero, vence: m.vence, pendiente: m.pendiente ?? 0 }))}
+          moneda={data.moneda}
+          onListo={() => (setElegidas([]), setPagandoVarias(false))}
+          onCerrar={() => setPagandoVarias(false)}
+        />
+      )}
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-tinta-suave">
+            {puede && impagas.length > 1 && <th className="w-6 py-1 pr-2 font-medium" />}
             <th className="py-1 pr-3 font-medium">Vence</th>
             <th className="py-1 pr-3 font-medium">Fecha</th>
             <th className="py-1 pr-3 font-medium">Qué es</th>
@@ -223,7 +265,20 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
         <tbody className="divide-y divide-borde">
           {data.movimientos.map((m) => (
             <Fragment key={`${m.tipo}-${m.id}`}>
-            <tr className={cn(pagando === m.id && m.tipo === 'factura' && 'bg-marca-suave/40')}>
+            <tr className={cn(((pagando === m.id && m.tipo === 'factura') || tildadas.includes(m)) && 'bg-marca-suave/40')}>
+              {puede && impagas.length > 1 && (
+                <td className="py-1.5 pr-2">
+                  {impagas.includes(m) && (
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-marca"
+                      aria-label={`Elegir ${m.numero}`}
+                      checked={elegidas.includes(m.id)}
+                      onChange={() => tildar(m.id)}
+                    />
+                  )}
+                </td>
+              )}
               {/* En rojo: vencida y todavía falta pagarla */}
               <td className={cn('py-1.5 pr-3 whitespace-nowrap', m.tipo === 'factura' && (m.pendiente ?? 0) > 0 && m.vence !== null && m.vence < hoy && 'font-medium text-error')}>
                 {m.vence ? fecha(m.vence) : ''}
@@ -271,7 +326,7 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
             </tr>
             {pagando === m.id && m.tipo === 'factura' && (
               <tr>
-                <td colSpan={8} className="border-l-4 border-marca bg-fondo/40 p-2 sm:p-3">
+                <td colSpan={puede && impagas.length > 1 ? 9 : 8} className="border-l-4 border-marca bg-fondo/40 p-2 sm:p-3">
                   <p className="mb-2 text-xs text-tinta-suave">
                     Pago de {m.numero}. Si se pagó con atraso, tildá «Se pagó con atraso» y cargá el interés por mora que cobraron.
                   </p>

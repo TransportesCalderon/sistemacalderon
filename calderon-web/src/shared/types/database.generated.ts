@@ -1843,6 +1843,8 @@ export type Database = {
       fn_anular_compra_rodado: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       fn_generar_gastos_fijos: { Args: { p_periodo: string }; Returns: number };
       fn_pagar_gasto_con_recargos: { Args: { p_datos: Json }; Returns: Json };
+      // Migración 403: pagar varias cuotas de un proveedor juntas
+      fn_pagar_varios_gastos: { Args: { p_datos: Json }; Returns: Json };
       fn_registrar_movimiento: { Args: { p_datos: Json }; Returns: number };
       fn_anular_movimiento: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       // Migración 273: cambiar la fecha de un cobro
