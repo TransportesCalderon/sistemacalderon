@@ -10,6 +10,7 @@ export function pagarVariosRepository(db: Db) {
         p_datos: {
           cuenta_dinero_id: d.cuentaDineroId,
           fecha: d.fecha,
+          observacion: d.observacion,
           cuotas: d.cuotas.map((c) => ({ gasto_id: c.gastoId, monto: c.monto, mora: c.mora })),
         } as Json,
       });

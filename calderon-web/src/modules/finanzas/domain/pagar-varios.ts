@@ -2,8 +2,9 @@ import { z } from 'zod';
 
 /**
  * Migración 403 · Pagar varias cuotas o facturas de un proveedor juntas (fin.fn_pagar_varios_gastos).
- * Misma cuenta y fecha; cada una con su monto y, si se pagó con atraso, su interés por mora. La base valida todo
- * (mismo proveedor, moneda de la cuenta, que no se pague de más) y es todo o nada.
+ * Migración 405: es UNA orden de pago (un egreso del banco) aplicada a cada cuota con su monto; el interés por mora de
+ * cada una queda como recargo pagado con la misma orden. La base valida todo (mismo proveedor, moneda de la cuenta, que
+ * no se pague de más) y es todo o nada.
  */
 export const MAXIMO_CUOTAS = 60;
 
@@ -18,6 +19,12 @@ export function aNumero(texto: string): number | null {
 export const pagarVariosSchema = z.object({
   cuentaDineroId: z.number().int().positive({ message: 'Elegí la cuenta.' }),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elegí la fecha.'),
+  observacion: z
+    .string()
+    .trim()
+    .max(500)
+    .nullish()
+    .transform((v) => (v ? v : null)),
   cuotas: z
     .array(
       z.object({

@@ -17,7 +17,8 @@ import { fecha as fechaCorta } from './comun';
 
 /**
  * Migración 403 · Pagar las cuotas tildadas de una vez: misma cuenta y fecha, el monto de cada una (arranca con lo que
- * falta) y su interés por mora si se pagó con atraso. Cada interés queda como gasto aparte, como en «Pagar esta».
+ * falta) y su interés por mora si se pagó con atraso.
+ * Migración 405: queda como UNA orden de pago (un egreso del banco) aplicada a cada cuota; el interés, como recargo.
  */
 export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: CuotaElegida[]; moneda: string; onListo: () => void; onCerrar: () => void }) {
   const { zonaHoraria } = useSesion();
@@ -28,6 +29,7 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
   const activas = (cuentas ?? []).filter((c) => c.activa && c.moneda === moneda);
   const [cuenta, setCuenta] = useState<number | null>(null);
   const [f, setF] = useState(hoyEnZona(zonaHoraria) as string);
+  const [obs, setObs] = useState('');
   const [filas, setFilas] = useState<Record<number, { monto: string; mora: string }>>({});
   useEffect(() => {
     if (cuenta === null && activas.length > 0) setCuenta(activas[0]!.id);
@@ -43,7 +45,7 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
   return (
     <div className={cn(TARJETA, 'space-y-3 bg-fondo/40 p-3')}>
       <p className="text-sm font-medium text-tinta">
-        Pagar {cuotas.length} {cuotas.length === 1 ? 'cuota' : 'cuotas'} juntas
+        Una orden de pago para {cuotas.length} {cuotas.length === 1 ? 'cuota' : 'cuotas'}
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Campo label="Desde">
@@ -57,6 +59,9 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
         </Campo>
         <Campo label="Fecha">
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
+        </Campo>
+        <Campo label="Observación (opcional)">
+          <input value={obs} maxLength={500} placeholder="N° de transferencia…" onChange={(e) => setObs(e.target.value)} />
         </Campo>
       </div>
       <ul className="divide-y divide-borde rounded-md border border-borde bg-panel">
@@ -91,7 +96,10 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
           </span>
         )}
       </p>
-      <p className="text-xs text-tinta-suave">Se registran todas o ninguna. El interés de cada cuota queda como un gasto aparte, pagado el mismo día.</p>
+      <p className="text-xs text-tinta-suave">
+        Queda como una sola orden de pago (un egreso del banco) aplicada a cada cuota. El interés de cada cuota queda como recargo aparte, pagado con la
+        misma orden. Si después se anula la orden, las cuotas vuelven a quedar por pagar.
+      </p>
       <ErrorBase error={envio.error} />
       <div className="flex flex-wrap gap-2">
         <button
@@ -103,6 +111,7 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
               pagar.mutateAsync({
                 cuentaDineroId: cuenta ?? 0,
                 fecha: f,
+                observacion: obs,
                 cuotas: cuotas.map((c) => {
                   const v = fila(c);
                   const mora = aNumero(v.mora);
@@ -113,7 +122,7 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
             )
           }
         >
-          <Save className="size-4" /> {pagar.isPending ? 'Registrando…' : `Registrar el pago de ${cuotas.length}`}
+          <Save className="size-4" /> {pagar.isPending ? 'Registrando…' : 'Registrar la orden de pago'}
         </button>
         <button type="button" className={BOTON_SECUNDARIO} onClick={onCerrar}>
           Cancelar
