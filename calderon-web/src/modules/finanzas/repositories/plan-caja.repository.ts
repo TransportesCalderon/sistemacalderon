@@ -54,7 +54,8 @@ export function planCajaRepository(db: Db) {
     },
     /**
      * Migración 368 · «¿Qué hacemos con la plata?»: la propuesta de reparto; null si la base todavía no la tiene.
-     * Con «prueba» se arma con otras reglas sin guardarlas.
+     * Con «prueba» se arma con otras reglas sin guardarlas; con «quitar» y «elegir» (migración 416), con renglones
+     * destildados o tildados a propósito. Nada de eso se guarda.
      */
     async reparto(o: OpcionesReparto): Promise<RepartoCaja | null> {
       const { data, error } = await fin().rpc('fn_plan_caja_reparto', {
@@ -63,6 +64,9 @@ export function planCajaRepository(db: Db) {
           entra_moneda: o.entraMoneda,
           usar_caja: o.usarCaja,
           ...(o.prueba ? { orden: o.prueba.orden, espalda: o.prueba.espalda, reserva_sueldos_dias: o.prueba.reservaSueldosDias, cuotas_dias: o.prueba.cuotasDias } : {}),
+          // Migración 416 · lo tildado y destildado (solo si hay algo: una base sin la 416 no lo conoce)
+          ...(o.quitar.length ? { quitar: o.quitar } : {}),
+          ...(o.elegir.length ? { elegir: o.elegir } : {}),
         },
       });
       if (error) {

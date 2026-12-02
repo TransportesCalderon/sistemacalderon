@@ -12,10 +12,12 @@ import { Campo } from '@/shared/ui/campo';
 import { FilaDesplegable, FlechaFila, useFilaAbierta } from '@/shared/ui/fila-desplegable';
 import { dinero } from '../domain/finanzas.types';
 import {
+  alternarRenglon,
   moverPaso,
   NOMBRE_PASO,
   OPCIONES_REPARTO_INICIAL,
   reglasCambiadas,
+  renglonTildado,
   resumenReparto,
   textoPorMoneda,
   textoTasa,
@@ -111,6 +113,9 @@ export function RepartoCaja({ onVerPorPagar }: { onVerPorPagar?: (() => void) | 
   const avisos = r.avisos.filter((a) => !a.startsWith('No alcanza para'));
   const calcular = () => setOp({ ...op, entra: aNumero(entra), entraMoneda: moneda });
   const porMoneda = textoPorMoneda(r);
+  // Migración 416 · tildar y destildar renglones: no se guarda, la base rehace la cuenta con cada toque
+  const alternar = r.eleccion ? (i: ItemReparto) => setOp({ ...op, ...alternarRenglon(op, i) }) : undefined;
+  const cambios = op.quitar.length + op.elegir.length;
 
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')} aria-label="Qué hacemos con la plata">
@@ -194,7 +199,7 @@ export function RepartoCaja({ onVerPorPagar }: { onVerPorPagar?: (() => void) | 
                 abierta={paso.es(p.codigo)}
                 onAlternar={() => paso.alternar(p.codigo)}
                 columnas={5}
-                detalle={<DetallePaso r={r} p={p} onVerPorPagar={onVerPorPagar} />}
+                detalle={<DetallePaso r={r} p={p} onVerPorPagar={onVerPorPagar} onAlternar={alternar} />}
               >
                 <td className={TD}>
                   <span className="font-medium text-tinta">
@@ -223,9 +228,39 @@ export function RepartoCaja({ onVerPorPagar }: { onVerPorPagar?: (() => void) | 
           </tbody>
         </table>
         <p className="border-t border-borde px-3 py-2 text-xs text-tinta-suave">
-          Tocá un paso para ver qué se paga y qué no alcanza.{r.sinCubrir > 0 && r.sobra > 0 ? ` Sobran ${pesos(r.sobra)} que no alcanzan para pagar entera ninguna de las deudas que quedan (${pesos(r.sinCubrir)}).` : ''}
+          Tocá un paso para ver qué se paga y qué no alcanza.
+          {alternar && ' Destildá lo que no quieras pagar ahora y tildá lo que quieras pagar sí o sí: la cuenta se rehace sola (no registra pagos).'}
+          {r.sinCubrir > 0 && r.sobra > 0 ? ` Sobran ${pesos(r.sobra)} que no alcanzan para pagar entera ninguna de las deudas que quedan (${pesos(r.sinCubrir)}).` : ''}
         </p>
       </div>
+
+      {cambios > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-marca/30 bg-marca-suave/40 px-3 py-2 text-sm text-tinta">
+          <span>
+            Cambiaste {cambios} {cambios === 1 ? 'renglón' : 'renglones'}
+            {op.elegir.length > 0 && ` · tildaste ${op.elegir.length}`}
+            {op.quitar.length > 0 && ` · sacaste ${op.quitar.length}${r.eleccion && r.eleccion.quitadoClp > 0 ? ` (${pesos(r.eleccion.quitadoClp)})` : ''}`}
+            {isFetching && <LoaderCircle className="ml-2 inline size-4 animate-spin text-tinta-suave" />}
+          </span>
+          <button type="button" className={BOTON_SECUNDARIO} onClick={() => setOp({ ...op, quitar: [], elegir: [] })}>
+            <Undo2 className="size-4" /> Volver a la propuesta automática
+          </button>
+        </div>
+      )}
+
+      {alternar && r.vencePronto.items.length > 0 && (
+        <details className="rounded-lg border border-borde p-3">
+          <summary className="cursor-pointer text-sm font-medium text-tinta">
+            Vence en los próximos {r.vencePronto.dias} días y no está en la propuesta
+            <span className="font-normal text-tinta-suave">
+              {' '}
+              · {r.vencePronto.cantidad} {r.vencePronto.cantidad === 1 ? 'pago' : 'pagos'} · {pesos(r.vencePronto.monto)}
+            </span>
+          </summary>
+          <p className="mt-2 mb-2 text-xs text-tinta-suave">Tildá lo que quieras pagar ya: pasa a «cancelar deudas» y se paga antes que lo demás si la plata alcanza.</p>
+          <ListaItems r={r} items={r.vencePronto.items} conInteres={false} onAlternar={alternar} />
+        </details>
+      )}
 
       {avisos.length > 0 && (
         <Aviso>
@@ -249,7 +284,18 @@ export function RepartoCaja({ onVerPorPagar }: { onVerPorPagar?: (() => void) | 
 }
 
 /** Lo que entra en un paso: qué se paga, qué no alcanza y, en la espalda, cuántos días de operación cubre. */
-function DetallePaso({ r, p, onVerPorPagar }: { r: Reparto; p: PasoReparto; onVerPorPagar?: (() => void) | undefined }) {
+function DetallePaso({
+  r,
+  p,
+  onVerPorPagar,
+  onAlternar,
+}: {
+  r: Reparto;
+  p: PasoReparto;
+  onVerPorPagar?: (() => void) | undefined;
+  /** Migración 416 · tocar la casilla de un renglón. Sin esto (base sin la 416) no hay casillas. */
+  onAlternar?: ((i: ItemReparto) => void) | undefined;
+}) {
   const g = p.gastoOperativo;
   return (
     <div className="space-y-3">
@@ -287,7 +333,7 @@ function DetallePaso({ r, p, onVerPorPagar }: { r: Reparto; p: PasoReparto; onVe
               : 'No hay deudas vencidas fuera de lo anterior.'}
         </p>
       ) : (
-        <ListaItems r={r} items={p.items} conInteres={p.codigo !== 'sueldos'} />
+        <ListaItems r={r} items={p.items} conInteres={p.codigo !== 'sueldos'} onAlternar={onAlternar} />
       )}
       {p.codigo !== 'espalda' && p.codigo !== 'sueldos' && p.items.length > 0 && onVerPorPagar && (
         <button type="button" className="text-sm text-marca hover:underline" onClick={onVerPorPagar}>
@@ -299,7 +345,18 @@ function DetallePaso({ r, p, onVerPorPagar }: { r: Reparto; p: PasoReparto; onVe
 }
 
 /** Los renglones de un paso. En cuotas y deudas, el renglón se abre debajo para cargar el interés que cobra y la marca «pagar primero». */
-function ListaItems({ r, items, conInteres }: { r: Reparto; items: ItemReparto[]; conInteres: boolean }) {
+function ListaItems({
+  r,
+  items,
+  conInteres,
+  onAlternar,
+}: {
+  r: Reparto;
+  items: ItemReparto[];
+  conInteres: boolean;
+  /** Migración 416 · con esto cada renglón tiene su casilla (tildado = se paga o se aparta). */
+  onAlternar?: ((i: ItemReparto) => void) | undefined;
+}) {
   const fila = useFilaAbierta<string>();
   return (
     <div className="overflow-x-auto rounded-lg border border-borde bg-panel">
@@ -309,11 +366,24 @@ function ListaItems({ r, items, conInteres }: { r: Reparto; items: ItemReparto[]
             const editable = conInteres && r.puedeEditar && i.acreedorTipo !== null && i.acreedorId !== null;
             const celdas = (
               <>
-                <td className={cn(TD, 'w-8 px-2')}>
-                  {i.sePaga === true && <Check className="size-4 text-exito" aria-label="Se paga" />}
-                  {i.sePaga === false && <X className="size-4 text-tinta-suave" aria-label="No alcanza" />}
+                {/* La casilla no abre ni cierra el renglón */}
+                <td className={cn(TD, 'w-8 px-2')} onClick={onAlternar ? (e) => e.stopPropagation() : undefined}>
+                  {onAlternar ? (
+                    <input
+                      type="checkbox"
+                      className="size-4 cursor-pointer accent-marca"
+                      checked={renglonTildado(i)}
+                      aria-label={renglonTildado(i) ? `Sacar de la propuesta: ${i.titulo}` : `Pagar sí o sí: ${i.titulo}`}
+                      onChange={() => onAlternar(i)}
+                    />
+                  ) : (
+                    <>
+                      {i.sePaga === true && <Check className="size-4 text-exito" aria-label="Se paga" />}
+                      {i.sePaga === false && <X className="size-4 text-tinta-suave" aria-label="No alcanza" />}
+                    </>
+                  )}
                 </td>
-                <td className={cn(TD, 'px-2 sm:px-3', i.sePaga === false && 'opacity-70')}>
+                <td className={cn(TD, 'px-2 sm:px-3', !renglonTildado(i) && 'opacity-70')}>
                   <span className="font-medium text-tinta">{i.titulo}</span>
                   <span className="block font-medium whitespace-nowrap text-tinta tabular-nums sm:hidden">
                     {pesos(i.clp)}
@@ -333,7 +403,10 @@ function ListaItems({ r, items, conInteres }: { r: Reparto; items: ItemReparto[]
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     {i.primero && <Chip tono="marca">Pagar primero</Chip>}
-                    {i.sePaga === false && <Chip tono="neutro">No alcanza</Chip>}
+                    {i.quitado && <Chip tono="neutro">Lo sacaste</Chip>}
+                    {i.elegido && <Chip tono="marca">Lo tildaste</Chip>}
+                    {i.agregado && <Chip tono="neutro">Todavía no venció</Chip>}
+                    {i.sePaga === false && !i.quitado && (onAlternar === undefined || r.vencePronto.items.every((v) => v.clave !== i.clave)) && <Chip tono="neutro">No alcanza</Chip>}
                     {i.tasa !== null && <Chip tono={i.tasa > 0 ? 'alerta' : 'neutro'}>{i.tasa > 0 ? `Cobra ${textoTasa(i.tasa)}` : 'No cobra interés'}</Chip>}
                     {i.tasa !== null && i.tasaFuente === 'observada' && <span className="text-xs text-tinta-suave">por la mora que ya cobró</span>}
                     {conInteres && i.tasa === null && i.diasAtraso > 0 && <Chip tono="neutro">Sin el dato del interés</Chip>}
@@ -341,7 +414,7 @@ function ListaItems({ r, items, conInteres }: { r: Reparto; items: ItemReparto[]
                     {i.tasaNota && <span className="text-xs text-tinta-suave">«{i.tasaNota}»</span>}
                   </span>
                 </td>
-                <td className={cn(TD, 'hidden text-right whitespace-nowrap tabular-nums sm:table-cell', i.sePaga === false && 'opacity-70')}>
+                <td className={cn(TD, 'hidden text-right whitespace-nowrap tabular-nums sm:table-cell', !renglonTildado(i) && 'opacity-70')}>
                   <span className="font-medium text-tinta">{pesos(i.clp)}</span>
                   {i.moneda !== 'CLP' && <span className="block text-xs text-tinta-suave">{dinero(i.monto, i.moneda)}</span>}
                 </td>

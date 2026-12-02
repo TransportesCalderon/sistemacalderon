@@ -64,6 +64,12 @@ export interface ItemReparto {
   /** En «una cuota de cada contrato»: las otras cuotas vencidas del mismo contrato. */
   masVencidas: number;
   masVencidasClp: number;
+  /** Migración 416 · destildado por quien mira: no se paga ni se aparta ahora. */
+  quitado: boolean;
+  /** Migración 416 · tildado por quien mira: se paga antes que todo lo demás si la plata alcanza. */
+  elegido: boolean;
+  /** Migración 416 · todavía no venció y entró en «cancelar deudas» porque se tildó. */
+  agregado: boolean;
 }
 
 export interface GastoOperativo {
@@ -138,6 +144,8 @@ export interface RepartoCaja {
   vencePronto: { dias: number; monto: number; cantidad: number; items: ItemReparto[] };
   avisos: string[];
   puedeEditar: boolean;
+  /** Migración 416 · lo tildado y destildado con que se armó; null si la base todavía no lo tiene (no se muestran las casillas). */
+  eleccion: { quitar: string[]; elegir: string[]; quitadoClp: number } | null;
 }
 
 const ORDEN_INICIAL: PasoCodigo[] = ['cuotas', 'sueldos', 'espalda', 'deudas'];
@@ -174,7 +182,11 @@ const item = (e: Obj): ItemReparto => ({
   sePaga: typeof e.se_paga === 'boolean' ? e.se_paga : null,
   masVencidas: num(e.mas_vencidas),
   masVencidasClp: num(e.mas_vencidas_clp),
+  quitado: e.quitado === true,
+  elegido: e.elegido === true,
+  agregado: e.agregado === true,
 });
+const textos = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)) : []);
 
 export function parsearRepartoCaja(raw: unknown): RepartoCaja {
   const j = obj(raw);
@@ -182,6 +194,7 @@ export function parsearRepartoCaja(raw: unknown): RepartoCaja {
   const r = obj(j.reglas);
   const vp = obj(j.vence_pronto);
   const dis = j.disponible && typeof j.disponible === 'object' ? obj(j.disponible) : null;
+  const ele = j.eleccion && typeof j.eleccion === 'object' ? obj(j.eleccion) : null;
   return {
     hoy: String(j.hoy ?? ''),
     dinero: {
@@ -235,9 +248,11 @@ export function parsearRepartoCaja(raw: unknown): RepartoCaja {
     repartido: num(j.repartido),
     sobra: num(j.sobra),
     sinCubrir: num(j.sin_cubrir),
-    vencePronto: { dias: num(vp.dias), monto: num(vp.monto), cantidad: num(vp.cantidad), items: arr(vp.items).map(item) },
+    // Lo que vence pronto no entra en la propuesta: sin tildar
+    vencePronto: { dias: num(vp.dias), monto: num(vp.monto), cantidad: num(vp.cantidad), items: arr(vp.items).map((e) => ({ ...item(e), sePaga: false })) },
     avisos: (Array.isArray(j.avisos) ? j.avisos : []).map((a) => String(a)),
     puedeEditar: j.puede_editar === true,
+    eleccion: ele ? { quitar: textos(ele.quitar), elegir: textos(ele.elegir), quitadoClp: num(ele.quitado_clp) } : null,
   };
 }
 
@@ -248,8 +263,30 @@ export interface OpcionesReparto {
   usarCaja: boolean;
   /** null = las reglas guardadas. */
   prueba: ReglasReparto | null;
+  /** Migración 416 · renglones destildados (no se pagan ni se apartan ahora). No se guardan. */
+  quitar: string[];
+  /** Migración 416 · renglones tildados a propósito (se pagan antes que todo lo demás). No se guardan. */
+  elegir: string[];
 }
-export const OPCIONES_REPARTO_INICIAL: OpcionesReparto = { entra: 0, entraMoneda: 'CLP', usarCaja: true, prueba: null };
+export const OPCIONES_REPARTO_INICIAL: OpcionesReparto = { entra: 0, entraMoneda: 'CLP', usarCaja: true, prueba: null, quitar: [], elegir: [] };
+
+/** Si la casilla del renglón se ve tildada: en cuotas y deudas, si se paga; en sueldos, si se aparta. */
+export const renglonTildado = (i: Pick<ItemReparto, 'sePaga' | 'quitado'>): boolean => (i.sePaga === null ? !i.quitado : i.sePaga);
+
+/**
+ * Qué pasa al tocar la casilla de un renglón (la cuenta la rehace la base):
+ * tildado → se destilda (no se paga ahora); destildado que se había tildado a propósito y no alcanza → vuelve a lo
+ * automático; cualquier otro destildado → se tilda a propósito (se paga antes que todo lo demás si la plata alcanza).
+ */
+export function alternarRenglon(
+  op: Pick<OpcionesReparto, 'quitar' | 'elegir'>,
+  i: Pick<ItemReparto, 'clave' | 'sePaga' | 'quitado' | 'elegido'>,
+): Pick<OpcionesReparto, 'quitar' | 'elegir'> {
+  const sin = (l: string[]) => l.filter((c) => c !== i.clave);
+  if (renglonTildado(i)) return { quitar: [...sin(op.quitar), i.clave], elegir: sin(op.elegir) };
+  if (i.elegido) return { quitar: sin(op.quitar), elegir: sin(op.elegir) };
+  return { quitar: sin(op.quitar), elegir: i.sePaga === null ? sin(op.elegir) : [...sin(op.elegir), i.clave] };
+}
 
 /** ¿Se está mirando la propuesta con reglas distintas de las guardadas? */
 export function reglasCambiadas(r: Pick<RepartoCaja, 'reglas'>): boolean {

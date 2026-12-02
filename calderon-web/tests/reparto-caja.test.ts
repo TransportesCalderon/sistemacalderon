@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alternarRenglon,
   moraCajaSchema,
   moverPaso,
   parsearRepartoCaja,
   reglasCambiadas,
   reglasRepartoSchema,
+  renglonTildado,
   resumenReparto,
   textoPorMoneda,
   textoTasa,
@@ -169,5 +171,46 @@ describe('migración 369: disponible hoy, la plata por moneda y «pagar primero�
     expect(moraCajaSchema.safeParse({ tipo: 'fijo', id: 99301, tasaMensual: '1,8', pagarPrimero: true, nota: null }).data).toMatchObject({ tasaMensual: 1.8, pagarPrimero: true });
     // Sin decir si va primero o no, no pasa
     expect(moraCajaSchema.safeParse({ tipo: 'fijo', id: 99301, tasaMensual: '1,8', nota: null }).success).toBe(false);
+  });
+});
+
+describe('migración 416: tildar y destildar renglones', () => {
+  const vacio = { quitar: [] as string[], elegir: [] as string[] };
+  const r = (o: Partial<{ clave: string; sePaga: boolean | null; quitado: boolean; elegido: boolean }>) => ({ clave: 'gasto:1', sePaga: true, quitado: false, elegido: false, ...o });
+
+  it('lee lo tildado de cada renglón y la elección; sin la 416, no hay elección', () => {
+    const pasos: unknown[] = crudo.pasos.map((p) => (p.codigo === 'cuotas' ? { ...p, items: [{ ...cuota, se_paga: false, quitado: true, elegido: false, agregado: false }] } : p));
+    const x = parsearRepartoCaja({ ...crudo, pasos, eleccion: { quitar: ['gasto:99208'], elegir: [], quitado_clp: 4500000 } });
+    expect(x.eleccion).toEqual({ quitar: ['gasto:99208'], elegir: [], quitadoClp: 4500000 });
+    expect(x.pasos[0]!.items[0]).toMatchObject({ quitado: true, elegido: false, agregado: false, sePaga: false });
+    expect(parsearRepartoCaja(crudo).eleccion).toBeNull();
+  });
+
+  it('lo que vence pronto viene sin tildar', () => {
+    const x = parsearRepartoCaja({ ...crudo, vence_pronto: { dias: 7, monto: 1, cantidad: 1, items: [{ ...cuota, se_paga: undefined }] } });
+    expect(renglonTildado(x.vencePronto.items[0]!)).toBe(false);
+  });
+
+  it('la casilla: se paga → tildada; sueldo → tildado salvo que se haya sacado', () => {
+    expect(renglonTildado({ sePaga: true, quitado: false })).toBe(true);
+    expect(renglonTildado({ sePaga: false, quitado: false })).toBe(false);
+    expect(renglonTildado({ sePaga: null, quitado: false })).toBe(true);
+    expect(renglonTildado({ sePaga: null, quitado: true })).toBe(false);
+  });
+
+  it('destildar lo que se paga lo saca; tildar lo que no alcanza lo elige', () => {
+    expect(alternarRenglon(vacio, r({ sePaga: true }))).toEqual({ quitar: ['gasto:1'], elegir: [] });
+    expect(alternarRenglon(vacio, r({ sePaga: false }))).toEqual({ quitar: [], elegir: ['gasto:1'] });
+  });
+
+  it('volver a tocar deshace: lo sacado se elige, lo elegido que no alcanza vuelve a lo automático', () => {
+    expect(alternarRenglon({ quitar: ['gasto:1', 'gasto:2'], elegir: [] }, r({ sePaga: false, quitado: true }))).toEqual({ quitar: ['gasto:2'], elegir: ['gasto:1'] });
+    expect(alternarRenglon({ quitar: [], elegir: ['gasto:1'] }, r({ sePaga: false, elegido: true }))).toEqual({ quitar: [], elegir: [] });
+    expect(alternarRenglon({ quitar: [], elegir: ['gasto:1'] }, r({ sePaga: true, elegido: true }))).toEqual({ quitar: ['gasto:1'], elegir: [] });
+  });
+
+  it('un sueldo se saca y se vuelve a apartar, nunca queda «elegido»', () => {
+    expect(alternarRenglon(vacio, r({ sePaga: null }))).toEqual({ quitar: ['gasto:1'], elegir: [] });
+    expect(alternarRenglon({ quitar: ['gasto:1'], elegir: [] }, r({ sePaga: null, quitado: true }))).toEqual({ quitar: [], elegir: [] });
   });
 });
