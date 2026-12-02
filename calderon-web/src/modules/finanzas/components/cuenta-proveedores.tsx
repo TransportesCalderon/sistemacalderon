@@ -15,7 +15,7 @@ import { BOTON_SECUNDARIO } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { dinero, tarjetaDelProveedor } from '../domain/finanzas.types';
 import { ETIQUETA_MOVIMIENTO_PROVEEDOR, type SaldoProveedor } from '../domain/orden-pago';
-import { useCuentasDinero } from '../queries/hooks';
+import { useAnularMovimiento, useCuentasDinero } from '../queries/hooks';
 import { useAnularOrdenPago, useAplicarPagosACuenta, useCuentaProveedor, useRegistrarOrdenPago, useSaldosProveedores } from '../queries/orden-pago.hooks';
 import { fecha, MONEDAS } from './comun';
 import { PagarGasto } from './gasto-ficha';
@@ -176,6 +176,8 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
   const { zonaHoraria } = useSesion();
   const { data, isLoading, isError, error, refetch } = useCuentaProveedor(proveedorId, moneda);
   const anular = useAnularOrdenPago();
+  // Migración 404: anular el pago de una cuota o factura (con su interés por mora de ese día)
+  const anularPago = useAnularMovimiento();
   const aplicar = useAplicarPagosACuenta();
   const envio = useEnvio();
   const puedeAnular = useCan('finanzas.cobros_pagos:transicionar');
@@ -306,6 +308,21 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
                   <button type="button" className={BOTON_SECUNDARIO} onClick={() => setPagando(pagando === m.id ? null : m.id)}>
                     {pagando === m.id ? 'Cerrar' : 'Pagar esta'}
                   </button>
+                )}
+                {puedeAnular && m.tipo === 'pago' && (
+                  <AccionConMotivo
+                    etiqueta="Anular"
+                    icono={<X className="size-4" />}
+                    titulo={`Anular ${m.numero}`}
+                    explicacion="Se anula el pago: la plata vuelve al banco o a la caja y la cuota vuelve a quedar por pagar. Si ese día se pagó también su interés por mora, se anula con él."
+                    ocupado={anularPago.isPending}
+                    error={envio.error}
+                    onConfirmar={async (motivo) => {
+                      const res = await anularPago.mutateAsync({ id: m.id, motivo });
+                      if (!res.ok) envio.setError(res.error);
+                      return res.ok;
+                    }}
+                  />
                 )}
                 {puedeAnular && m.tipo === 'orden_pago' && m.ordenPagoId !== null && (
                   <AccionConMotivo
