@@ -18,6 +18,7 @@ import { ETIQUETA_MOVIMIENTO_PROVEEDOR, type SaldoProveedor } from '../domain/or
 import { useCuentasDinero } from '../queries/hooks';
 import { useAnularOrdenPago, useAplicarPagosACuenta, useCuentaProveedor, useRegistrarOrdenPago, useSaldosProveedores } from '../queries/orden-pago.hooks';
 import { fecha, MONEDAS } from './comun';
+import { PagarGasto } from './gasto-ficha';
 
 /**
  * Migración 281 · Por pagar › Cuenta corriente de proveedores: por proveedor, el saldo (facturas sin pagar + cargas sin
@@ -177,6 +178,8 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
   const aplicar = useAplicarPagosACuenta();
   const envio = useEnvio();
   const puedeAnular = useCan('finanzas.cobros_pagos:transicionar');
+  // 02/12/2026: pagar una factura o cuota sola, con su interés por mora (se abre debajo del renglón)
+  const [pagando, setPagando] = useState<number | null>(null);
   if (isLoading) return <Cargando texto="Buscando los movimientos…" />;
   if (isError || !data) return <ErrorLectura texto="No se pudieron leer los movimientos." onReintentar={() => void refetch()} error={error} />;
   const hayFacturaImpaga = data.movimientos.some((m) => m.tipo === 'factura' && (m.pendiente ?? 0) > 0);
@@ -219,7 +222,8 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
         </thead>
         <tbody className="divide-y divide-borde">
           {data.movimientos.map((m) => (
-            <tr key={`${m.tipo}-${m.id}`}>
+            <Fragment key={`${m.tipo}-${m.id}`}>
+            <tr className={cn(pagando === m.id && m.tipo === 'factura' && 'bg-marca-suave/40')}>
               {/* En rojo: vencida y todavía falta pagarla */}
               <td className={cn('py-1.5 pr-3 whitespace-nowrap', m.tipo === 'factura' && (m.pendiente ?? 0) > 0 && m.vence !== null && m.vence < hoy && 'font-medium text-error')}>
                 {m.vence ? fecha(m.vence) : ''}
@@ -243,6 +247,11 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
               <td className="py-1.5 pr-3 text-right whitespace-nowrap tabular-nums">{m.haber > 0 ? dinero(m.haber, data.moneda) : ''}</td>
               <td className="py-1.5 pr-3 text-right whitespace-nowrap tabular-nums">{dinero(m.saldo, data.moneda)}</td>
               <td className="py-1.5 text-right">
+                {puede && m.tipo === 'factura' && (m.pendiente ?? 0) > 0 && (
+                  <button type="button" className={BOTON_SECUNDARIO} onClick={() => setPagando(pagando === m.id ? null : m.id)}>
+                    {pagando === m.id ? 'Cerrar' : 'Pagar esta'}
+                  </button>
+                )}
                 {puedeAnular && m.tipo === 'orden_pago' && m.ordenPagoId !== null && (
                   <AccionConMotivo
                     etiqueta="Anular"
@@ -260,6 +269,17 @@ function Movimientos({ proveedorId, moneda, puede }: { proveedorId: number; mone
                 )}
               </td>
             </tr>
+            {pagando === m.id && m.tipo === 'factura' && (
+              <tr>
+                <td colSpan={8} className="border-l-4 border-marca bg-fondo/40 p-2 sm:p-3">
+                  <p className="mb-2 text-xs text-tinta-suave">
+                    Pago de {m.numero}. Si se pagó con atraso, tildá «Se pagó con atraso» y cargá el interés por mora que cobraron.
+                  </p>
+                  <PagarGasto gastoId={m.id} moneda={data.moneda} saldo={m.pendiente ?? 0} onListo={() => setPagando(null)} />
+                </td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>
