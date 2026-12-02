@@ -1825,6 +1825,8 @@ export type Database = {
       fn_guardar_proveedor_rapido: { Args: { p_razon_social: string; p_rut: string | null }; Returns: number };
       fn_guardar_cuenta_dinero: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
       fn_guardar_gasto: { Args: { p_id: number | null; p_version: number | null; p_datos: Json }; Returns: number };
+      // Migración 406: gasto al contado (el gasto y su pago juntos)
+      fn_guardar_gasto_contado: { Args: { p_datos: Json; p_pago: Json }; Returns: number };
       fn_anular_gasto: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       fn_guardar_gasto_fijo: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
       fn_guardar_gasto_fijo_equipos: { Args: { p_id: number | null; p_datos: Json; p_camiones?: number[]; p_semis?: number[] }; Returns: number };

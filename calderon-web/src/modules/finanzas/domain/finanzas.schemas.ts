@@ -59,6 +59,14 @@ export const gastoSchema = z.object({
   neto: numeroOpc,
   exento: numeroOpc,
   total: numeroOpc,
+  /** Migración 406: gasto nuevo al contado. Con qué se pagó y, si la cuenta está en otra moneda, cuánto salió. Sin esto: cuenta corriente. */
+  pago: z
+    .object({
+      cuentaDineroId: z.number({ error: 'Elegí con qué se pagó.' }).int().positive('Elegí con qué se pagó.'),
+      monto: numeroOpc,
+    })
+    .nullable()
+    .optional(),
 });
 export type GastoEntrada = z.infer<typeof gastoSchema>;
 

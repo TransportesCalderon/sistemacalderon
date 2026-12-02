@@ -137,27 +137,25 @@ export const finanzasRepository = (db: Db) => {
       );
     },
     async guardarGasto(g: GastoEntrada): Promise<number> {
-      return leer(
-        fin().rpc('fn_guardar_gasto', {
-          p_id: g.id,
-          p_version: g.version,
-          p_datos: {
-            fecha: g.fecha,
-            vence: g.vence,
-            proveedor_id: g.proveedorId,
-            proveedor_nombre: g.proveedorNombre,
-            tipo_documento: g.tipoDocumento,
-            numero_documento: g.numeroDocumento,
-            descripcion: g.descripcion,
-            cuenta_id: g.cuentaId,
-            camion_id: g.camionId,
-            moneda: g.moneda,
-            neto: g.neto,
-            exento: g.exento,
-            total: g.total,
-          } as Json,
-        }),
-      );
+      const datos = {
+        fecha: g.fecha,
+        vence: g.vence,
+        proveedor_id: g.proveedorId,
+        proveedor_nombre: g.proveedorNombre,
+        tipo_documento: g.tipoDocumento,
+        numero_documento: g.numeroDocumento,
+        descripcion: g.descripcion,
+        cuenta_id: g.cuentaId,
+        camion_id: g.camionId,
+        moneda: g.moneda,
+        neto: g.neto,
+        exento: g.exento,
+        total: g.total,
+      } as Json;
+      // Migración 406: gasto nuevo al contado → se guarda con su pago, todo junto
+      if (g.id === null && g.pago)
+        return leer(fin().rpc('fn_guardar_gasto_contado', { p_datos: datos, p_pago: { cuenta_dinero_id: g.pago.cuentaDineroId, monto: g.pago.monto } as Json }));
+      return leer(fin().rpc('fn_guardar_gasto', { p_id: g.id, p_version: g.version, p_datos: datos }));
     },
     async anularGasto(id: number, motivo: string) {
       await leer(fin().rpc('fn_anular_gasto', { p_id: id, p_motivo: motivo }));

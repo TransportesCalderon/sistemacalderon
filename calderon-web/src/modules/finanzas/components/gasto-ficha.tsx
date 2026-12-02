@@ -80,6 +80,11 @@ export function GastoFicha({ id }: { id: number | null }) {
   const anular = useAnularGasto();
   const envio = useEnvio();
   const hoy = hoyEnZona(zonaHoraria) as string;
+  // Migración 406: un gasto nuevo es de cuenta corriente (queda por pagar) o al contado (se pagó en el momento)
+  const [contado, setContado] = useState(false);
+  const [pagoCuenta, setPagoCuenta] = useState<number | null>(null);
+  const [pagoMonto, setPagoMonto] = useState('');
+  const { data: cuentasDinero } = useCuentasDinero(!id);
   const [f, setF] = useState<Form>({
     fecha: hoy,
     vence: '',
@@ -106,6 +111,9 @@ export function GastoFicha({ id }: { id: number | null }) {
   const cambiar = (c: Partial<Form>) => setF((x) => ({ ...x, ...c }));
   const doc = TIPOS_DOCUMENTO.find((t) => t.valor === f.tipoDocumento)!;
   const conProveedor = f.tipoDocumento === 'factura' || f.tipoDocumento === 'factura_exenta' || f.tipoDocumento === 'boleta_honorarios';
+  const cuentasPago = (cuentasDinero ?? []).filter((c) => c.activa);
+  const cuentaPago = cuentasPago.find((c) => c.id === pagoCuenta) ?? null;
+  const pagoOtraMoneda = cuentaPago !== null && cuentaPago.moneda !== f.moneda;
 
   const enviar = () =>
     void envio.enviar(
@@ -125,6 +133,7 @@ export function GastoFicha({ id }: { id: number | null }) {
         neto: f.neto,
         exento: f.exento,
         total: f.total,
+        pago: !g && contado ? { cuentaDineroId: pagoCuenta ?? 0, monto: pagoOtraMoneda ? pagoMonto : null } : null,
       }).then((r) => {
         if (r.ok && !g) router.replace(`/finanzas/gastos/${r.data}`);
         return r;
@@ -231,6 +240,53 @@ export function GastoFicha({ id }: { id: number | null }) {
             )}
           </fieldset>
 
+          {/* Migración 406: forma de pago del gasto nuevo */}
+          {!g && editable && (
+            <div className="space-y-3 rounded-lg border border-borde p-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium text-tinta">Forma de pago</span>
+                <div role="radiogroup" aria-label="Forma de pago" className="inline-flex overflow-hidden rounded-md border border-borde">
+                  {[
+                    { v: false, etiqueta: 'Cuenta corriente' },
+                    { v: true, etiqueta: 'Contado' },
+                  ].map((o) => (
+                    <button
+                      key={o.etiqueta}
+                      type="button"
+                      role="radio"
+                      aria-checked={contado === o.v}
+                      className={cn('px-3 py-1.5', contado === o.v ? 'bg-marca-suave font-medium text-marca' : 'text-tinta-suave hover:bg-hover hover:text-tinta')}
+                      onClick={() => setContado(o.v)}
+                    >
+                      {o.etiqueta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {!contado ? (
+                <p className="text-xs text-tinta-suave">Queda por pagar en la cuenta del proveedor hasta que se pague.</p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <Campo label="Se pagó con" ayuda="Se registra el pago del total, con la fecha del documento.">
+                    <select value={pagoCuenta ?? ''} onChange={(e) => setPagoCuenta(e.target.value ? Number(e.target.value) : null)}>
+                      <option value="">Elegí…</option>
+                      {cuentasPago.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nombre} ({c.moneda})
+                        </option>
+                      ))}
+                    </select>
+                  </Campo>
+                  {pagoOtraMoneda && (
+                    <Campo label={`Cuánto salió (${cuentaPago.moneda})`} ayuda={`El gasto está en ${f.moneda}: lo que cancela se calcula con el tipo de cambio del día.`}>
+                      <input inputMode="decimal" value={pagoMonto} onChange={(e) => setPagoMonto(e.target.value)} />
+                    </Campo>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {g && (
             <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg bg-fondo p-3 text-sm tabular-nums">
               {g.neto > 0 && <span>Neto {dinero(g.neto, g.moneda)}</span>}
@@ -247,7 +303,7 @@ export function GastoFicha({ id }: { id: number | null }) {
           {editable && (
             <div className="flex flex-wrap gap-3">
               <button type="submit" className={BOTON_PRIMARIO} disabled={guardar.isPending}>
-                {guardar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} {g ? 'Guardar cambios' : 'Guardar el gasto'}
+                {guardar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} {g ? 'Guardar cambios' : contado ? 'Guardar el gasto pagado' : 'Guardar el gasto'}
               </button>
               {g && puedeAnular && g.pagos.every((p) => p.estado === 'anulado') && (
                 <AccionConMotivo
