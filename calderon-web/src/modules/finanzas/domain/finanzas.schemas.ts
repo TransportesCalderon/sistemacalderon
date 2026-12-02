@@ -59,6 +59,13 @@ export const gastoSchema = z.object({
   neto: numeroOpc,
   exento: numeroOpc,
   total: numeroOpc,
+  /** Migración 408: mes al que corresponde (AAAA-MM) si es anterior al del documento. Vacío = el del documento. */
+  devengado: z
+    .string()
+    .trim()
+    .regex(/^(\d{4}-\d{2})?$/, 'Elegí el mes.')
+    .nullish()
+    .transform((v) => (v ? v : null)),
   /** Migración 406: gasto nuevo al contado. Con qué se pagó y, si la cuenta está en otra moneda, cuánto salió. Sin esto: cuenta corriente. */
   pago: z
     .object({
@@ -106,6 +113,13 @@ export const movimientoSchema = z.object({
   montoDestino: numeroOpc,
   montoDocumento: numeroOpc,
   descripcion: texto(200),
+  /** Migración 408: mes al que corresponde un otro egreso/ingreso (AAAA-MM), si es anterior al del pago. */
+  devengado: z
+    .string()
+    .trim()
+    .regex(/^(\d{4}-\d{2})?$/, 'Elegí el mes.')
+    .nullish()
+    .transform((v) => (v ? v : null)),
 });
 export type MovimientoEntrada = z.infer<typeof movimientoSchema>;
 

@@ -269,6 +269,8 @@ export interface Gasto {
   motivo: string | null;
   fijo: string | null;
   periodo: string | null;
+  /** Migración 408: mes al que corresponde (1° del mes) si es anterior al del documento. */
+  devengado: string | null;
   pagos: PagoDeGasto[];
   asiento: Asiento | null;
   cargas: CargaCombustible[];
@@ -304,6 +306,7 @@ export function parsearGasto(raw: unknown): Gasto {
     motivo: txt(g.motivo),
     fijo: txt(g.fijo),
     periodo: txt(g.periodo),
+    devengado: txt(g.devengado),
     pagos: arr(g.pagos).map((p) => ({
       id: num(p.id),
       numero: String(p.numero),

@@ -186,6 +186,8 @@ function NuevoMovimiento({ cuentas, cuentaInicial, onCerrar }: { cuentas: Cuenta
   const [monto, setMonto] = useState('');
   const [montoDestino, setMontoDestino] = useState('');
   const [desc, setDesc] = useState('');
+  // Migración 408: mes al que corresponde (si el egreso paga algo de un mes anterior)
+  const [devengado, setDevengado] = useState('');
   if (cuentas.length === 0) return <SinCuentas />;
   const cOrigen = cuentas.find((c) => c.id === cuenta);
   const cDestino = cuentas.find((c) => c.id === destino);
@@ -218,6 +220,7 @@ function NuevoMovimiento({ cuentas, cuentaInicial, onCerrar }: { cuentas: Cuenta
             montoDestino: otraMoneda ? montoDestino : null,
             montoDocumento: null,
             descripcion: desc,
+            devengado: tipo !== 'transferencia' && devengado && devengado < f.slice(0, 7) ? devengado : null,
           }),
           onCerrar,
         )
@@ -254,6 +257,11 @@ function NuevoMovimiento({ cuentas, cuentaInicial, onCerrar }: { cuentas: Cuenta
       <Campo label="Fecha">
         <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
       </Campo>
+      {tipo !== 'transferencia' && (
+        <Campo label="Mes al que corresponde" ayuda="Si paga algo de un mes anterior (el costo va a ese mes). Si pagó un gasto ya cargado, usá Cobros y pagos.">
+          <input type="month" value={devengado} max={f.slice(0, 7)} onChange={(e) => setDevengado(e.target.value)} />
+        </Campo>
+      )}
       <Campo label={`Monto${cOrigen ? ` (${cOrigen.moneda})` : ''}`}>
         <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
       </Campo>

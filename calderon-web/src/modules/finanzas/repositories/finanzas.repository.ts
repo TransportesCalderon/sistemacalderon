@@ -151,6 +151,8 @@ export const finanzasRepository = (db: Db) => {
         neto: g.neto,
         exento: g.exento,
         total: g.total,
+        // Migración 408: siempre va (vacío = el mes del documento)
+        devengado: g.devengado ?? null,
       } as Json;
       // Migración 406: gasto nuevo al contado → se guarda con su pago, todo junto
       if (g.id === null && g.pago)
@@ -204,6 +206,7 @@ export const finanzasRepository = (db: Db) => {
             monto_destino: m.montoDestino,
             monto_documento: m.montoDocumento,
             descripcion: m.descripcion,
+            ...(m.devengado ? { devengado: m.devengado } : {}),
           } as Json,
         }),
       );

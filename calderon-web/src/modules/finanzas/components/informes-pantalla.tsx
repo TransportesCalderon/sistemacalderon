@@ -14,8 +14,9 @@ import { aCsv, dinero, mesCorto, type EstadoResultados, type FlujoCaja, type Ren
 import { useAuxiliares, useEstadoResultados, useFlujoCaja, useLibroDiario, useMayor, usePlanCuentas } from '../queries/hooks';
 import { fecha } from './comun';
 import { IvaPorRecuperarPantalla } from './iva-recuperar';
+import { RevisarDevengado } from './devengado';
 
-type Vista = 'resultados' | 'flujo' | 'diario' | 'mayor' | 'saldos' | 'iva';
+type Vista = 'resultados' | 'devengado' | 'flujo' | 'diario' | 'mayor' | 'saldos' | 'iva';
 
 function bajar(nombre: string, contenido: string) {
   const url = URL.createObjectURL(new Blob([contenido], { type: 'text/csv;charset=utf-8' }));
@@ -43,6 +44,8 @@ export function InformesPantalla() {
         {(
           [
             ['resultados', 'Estado de resultados'],
+            // Migración 408: el resultado por lo devengado
+            ['devengado', 'Revisar el devengado'],
             ['flujo', 'Flujo de caja'],
             ['diario', 'Libro diario'],
             ['mayor', 'Libro mayor'],
@@ -86,6 +89,8 @@ export function InformesPantalla() {
       </div>
       {vista === 'resultados' ? (
         <Resultados desde={desde} hasta={hasta} />
+      ) : vista === 'devengado' ? (
+        <RevisarDevengado desde={desde} hasta={hasta} />
       ) : vista === 'flujo' ? (
         <Flujo desde={desde} hasta={hasta} />
       ) : vista === 'diario' ? (

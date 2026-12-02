@@ -48,6 +48,8 @@ interface Form {
   neto: string;
   exento: string;
   total: string;
+  /** Migración 408: AAAA-MM o vacío */
+  devengado: string;
 }
 
 const desdeGasto = (g: Gasto): Form => ({
@@ -64,6 +66,7 @@ const desdeGasto = (g: Gasto): Form => ({
   neto: g.tipoDocumento === 'factura' || g.tipoDocumento === 'boleta_honorarios' ? String(g.neto) : '',
   exento: g.tipoDocumento === 'factura' && g.exento > 0 ? String(g.exento) : '',
   total: g.tipoDocumento === 'factura' || g.tipoDocumento === 'boleta_honorarios' ? '' : String(g.total),
+  devengado: g.devengado ? g.devengado.slice(0, 7) : '',
 });
 
 /** Finanzas › Gastos › nuevo o ficha: el documento, sus pagos y el asiento que armó el sistema. */
@@ -99,6 +102,7 @@ export function GastoFicha({ id }: { id: number | null }) {
     neto: '',
     exento: '',
     total: '',
+    devengado: '',
   });
   useEffect(() => {
     if (g) setF(desdeGasto(g));
@@ -133,6 +137,7 @@ export function GastoFicha({ id }: { id: number | null }) {
         neto: f.neto,
         exento: f.exento,
         total: f.total,
+        devengado: f.devengado && f.devengado < f.fecha.slice(0, 7) ? f.devengado : null,
         pago: !g && contado ? { cuentaDineroId: pagoCuenta ?? 0, monto: pagoOtraMoneda ? pagoMonto : null } : null,
       }).then((r) => {
         if (r.ok && !g) router.replace(`/finanzas/gastos/${r.data}`);
@@ -212,6 +217,10 @@ export function GastoFicha({ id }: { id: number | null }) {
                   </option>
                 ))}
               </select>
+            </Campo>
+            {/* Migración 408: el costo va al mes en que se produjo */}
+            <Campo label="Mes al que corresponde" ayuda="Solo si el costo es de un mes anterior al del documento (la factura de noviembre que llegó en diciembre).">
+              <input type="month" value={f.devengado} max={f.fecha.slice(0, 7)} onChange={(e) => cambiar({ devengado: e.target.value })} />
             </Campo>
             <Campo label="Moneda">
               <select value={f.moneda} onChange={(e) => cambiar({ moneda: e.target.value })}>
