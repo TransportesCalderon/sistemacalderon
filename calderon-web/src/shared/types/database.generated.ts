@@ -1302,6 +1302,8 @@ export type Database = {
       /** Migración 144: factura sin operación. */
       fn_ven_crear_factura_libre: { Args: { p_cliente: number; p_renglones: Json; p_observacion?: string | null }; Returns: number };
       fn_ven_guardar_factura: { Args: { p_id: number; p_version: number; p_renglones: Json; p_observacion?: string | null }; Returns: undefined };
+      // Migración 401: pasar la prefactura a pesos chilenos o a dólares
+      fn_ven_moneda_factura: { Args: { p_id: number; p_version: number; p_moneda: string }; Returns: Json };
       fn_ven_emitir_factura: { Args: { p_id: number; p_version: number; p_numero_fiscal: string; p_fecha: string }; Returns: undefined };
       fn_ven_cobrar_factura: { Args: { p_id: number; p_fecha: string; p_cuenta?: number | null }; Returns: undefined };
       // Migración 273: cambiar la fecha del cobro

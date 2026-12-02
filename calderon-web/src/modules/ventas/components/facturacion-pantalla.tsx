@@ -39,6 +39,7 @@ import { FilaDesplegable } from '@/shared/ui/fila-desplegable';
 import { montoFactura, ventasPorFactura } from '../domain/venta-activo';
 import { useActivosVenta } from '../queries/venta-activo.hooks';
 import { BotonVentaActivo, VentaActivoForm, VentaEnFactura } from './venta-activo';
+import { MonedaFactura } from './moneda-factura';
 
 /** Migración 101: «por cobrar» = emitidas sin cobrar (con las vencidas). */
 type FiltroFactura = EstadoFactura | 'por_cobrar' | null;
@@ -495,6 +496,14 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
   if (isLoading || !f) return <Cargando texto="Abriendo la factura…" />;
   const borrador = f.estado === 'borrador' && puedeEditar;
   const cambiar = (clave: string, c: Partial<FilaEdit>) => setFilas((fs) => fs.map((x) => (x.clave === clave ? { ...x, ...c } : x)));
+  // Migración 401: la moneda se cambia sobre lo guardado; si hay renglones sin guardar, primero se guardan
+  const hayCambios =
+    obs !== (f.observacion ?? '') ||
+    filas.length !== f.renglones.length ||
+    filas.some((x, i) => {
+      const r = f.renglones[i];
+      return !r || x.servicioId !== r.servicioId || x.descripcion !== r.descripcion || Number(x.cantidad) !== r.cantidad || Number(x.precio) !== r.precio;
+    });
 
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')}>
@@ -517,6 +526,9 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
           Cerrar
         </button>
       </div>
+
+      {/* Migración 401: facturar en pesos chilenos (la venta de un activo ya eligió su moneda) */}
+      {borrador && !venta && <MonedaFactura id={f.id} version={f.version} moneda={f.moneda} hayCambios={hayCambios} onError={envio.setError} />}
 
       <table className="w-full text-sm">
         <thead>
