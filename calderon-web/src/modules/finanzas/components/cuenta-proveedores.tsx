@@ -20,6 +20,9 @@ import { useAnularOrdenPago, useAplicarPagosACuenta, useCuentaProveedor, useRegi
 import { fecha, MONEDAS } from './comun';
 import { PagarGasto } from './gasto-ficha';
 import { PagarVarios } from './pagar-varios';
+import { aNumero } from '../domain/pagar-varios';
+import { useEquivalente } from '../queries/equivalente.hooks';
+import { formatearNumero } from '@/shared/lib/numeros';
 
 /**
  * Migración 281 · Por pagar › Cuenta corriente de proveedores: por proveedor, el saldo (facturas sin pagar + cargas sin
@@ -379,6 +382,14 @@ function OrdenPagoForm({ proveedorId, moneda, onCerrar }: { proveedorId: number 
   const cOrigen = activas.find((c) => c.id === cuenta);
   const otraMoneda = cOrigen !== undefined && cOrigen.moneda !== mon;
   const tarjeta = tarjetaDelProveedor(activas, prov);
+  // Migración 410: pago en otra moneda (por ejemplo, ARS desde Vita en CLP): lo que salió se completa solo con el tipo de
+  // cambio de la fecha, mientras no se escriba a mano (Vita puede haber cobrado otro)
+  const [montoAMano, setMontoAMano] = useState(false);
+  const eq = useEquivalente(otraMoneda ? aNumero(montoDeuda) : null, mon, cOrigen?.moneda ?? null, f);
+  const sugerido = otraMoneda && eq.data ? String(eq.data.monto) : null;
+  useEffect(() => {
+    if (!montoAMano && sugerido !== null) setMonto(sugerido);
+  }, [sugerido, montoAMano]);
   return (
     <div className="mb-4">
       <Panel
@@ -439,14 +450,30 @@ function OrdenPagoForm({ proveedorId, moneda, onCerrar }: { proveedorId: number 
         <Campo label="Fecha">
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
         </Campo>
-        <Campo label={`Salió del banco o de la caja${cOrigen ? ` (${cOrigen.moneda})` : ''}`}>
-          <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
-        </Campo>
         {otraMoneda && (
           <Campo label={`Cuánto se le pagó al proveedor (${mon})`} ayuda="Es lo que baja de la deuda.">
             <input inputMode="decimal" value={montoDeuda} onChange={(e) => setMontoDeuda(e.target.value)} />
           </Campo>
         )}
+        <Campo
+          label={`Salió del banco o de la caja${cOrigen ? ` (${cOrigen.moneda})` : ''}`}
+          ayuda={
+            otraMoneda && eq.data
+              ? `Con el tipo de cambio${eq.data.fechaTc ? ` del ${eq.data.fechaTc.slice(8, 10)}/${eq.data.fechaTc.slice(5, 7)}` : ''}: 1 ${mon} = ${formatearNumero(eq.data.tasa, 4)} ${cOrigen?.moneda}. Si salió otro monto, corregilo.`
+              : otraMoneda && aNumero(montoDeuda) && !eq.isFetching && eq.data === null
+                ? `No hay tipo de cambio ${mon} cargado: escribí cuánto salió.`
+                : undefined
+          }
+        >
+          <input
+            inputMode="decimal"
+            value={monto}
+            onChange={(e) => {
+              setMonto(e.target.value);
+              setMontoAMano(e.target.value.trim() !== '');
+            }}
+          />
+        </Campo>
         <Campo label="Observación">
           <input value={obs} maxLength={500} placeholder="Ej.: transferencia por Vita" onChange={(e) => setObs(e.target.value)} />
         </Campo>
