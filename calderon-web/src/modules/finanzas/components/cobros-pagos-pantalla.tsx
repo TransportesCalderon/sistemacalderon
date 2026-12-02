@@ -37,13 +37,15 @@ import { SaldosLinea, SaldosResumen } from "./saldos";
 import { agruparSaldos } from "../domain/saldos-por-tercero";
 import { useBaseTiene } from "@/shared/hooks/use-version-base";
 import { ReciboForm, Recibos } from "./recibos";
+import { OrdenesPago } from "./ordenes-pago";
 // 19/11/2026: la cuenta corriente de los clientes, junto a Por cobrar (antes en Facturación)
 import { CuentaCorrienteVista } from "@/modules/ventas/components/cuenta-corriente";
 import { useAbrirFicha } from "@/modules/core/fichas/contexto";
 
 // 20/11/2026 (plan de simplificación, cambio 4): «Entradas y salidas» pasó a Bancos › Movimientos (?ver=movimientos redirige)
 // Migración 367: el planificador de caja (?ver=plan)
-const VISTAS = ["cobrar", "cuenta", "pagar", "recibos", "plan"] as const;
+// Migración 411: órdenes de pago (?ver=ordenes)
+const VISTAS = ["cobrar", "cuenta", "pagar", "recibos", "ordenes", "plan"] as const;
 type Vista = (typeof VISTAS)[number];
 
 /** Finanzas › Cobros y pagos: lo por cobrar y lo por pagar. */
@@ -69,6 +71,7 @@ export function CobrosPagosPantalla() {
             ["cuenta", "Cuenta corriente"],
             ["pagar", "Por pagar"],
             ["recibos", "Recibos"],
+            ["ordenes", "Órdenes de pago"],
             ["plan", "Planificador de caja"],
           ] as const
         )
@@ -104,6 +107,8 @@ export function CobrosPagosPantalla() {
         <Debemos />
       ) : vista === "recibos" && hayRecibos ? (
         <Recibos />
+      ) : vista === "ordenes" ? (
+        <OrdenesPago />
       ) : vista === "plan" ? (
         <PlanCaja
           onVerPorCobrar={() => setVista("cobrar")}

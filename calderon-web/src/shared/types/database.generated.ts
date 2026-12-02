@@ -1833,6 +1833,8 @@ export type Database = {
       fn_egreso_a_pago: { Args: { p_mov: number; p_gasto: number }; Returns: undefined };
       // Migración 410: un monto en otra moneda
       fn_equivalente: { Args: { p_monto: number; p_de: string; p_a: string; p_fecha: string }; Returns: Json };
+      // Migración 411: apartado de órdenes de pago
+      fn_ordenes_pago: { Args: { p_desde?: string | null; p_hasta?: string | null }; Returns: Json };
       fn_anular_gasto: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       fn_guardar_gasto_fijo: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
       fn_guardar_gasto_fijo_equipos: { Args: { p_id: number | null; p_datos: Json; p_camiones?: number[]; p_semis?: number[] }; Returns: number };
