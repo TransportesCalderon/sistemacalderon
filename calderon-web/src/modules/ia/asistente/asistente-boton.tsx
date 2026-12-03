@@ -18,6 +18,13 @@ import { esOrdenDeCallar, PAUSA_REUNION_MS, pareceIncompleta, pedidoParaIris, qu
 import { useEscuchar, useEscucharSiempre, useHablar } from './voz-hooks';
 
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+
+/** Iris 22 · Si la base cortó la consulta por tiempo, se dice en castellano y qué hacer. */
+function textoDeCorte(e: unknown): string {
+  const m = e instanceof Error ? e.message : '';
+  if (/statement timeout|canceling statement/i.test(m)) return 'Iris tardó demasiado leyendo los datos y la consulta se cortó. Probá de nuevo; si vuelve a pasar, preguntá una cosa por vez.';
+  return m || 'Se cortó la conexión';
+}
 const repo = () => asistenteRepository(browserDb());
 
 /** El logo de Iris (el ojo), sin letras. */
@@ -114,7 +121,7 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
           }
         } catch (e) {
           setTurnos((ts) =>
-            ts.map((x) => (x.id === pendiente ? { ...x, estado: 'error', error: e instanceof Error ? e.message : 'Se cortó la conexión' } : x)),
+            ts.map((x) => (x.id === pendiente ? { ...x, estado: 'error', error: textoDeCorte(e) } : x)),
           );
           return;
         }
