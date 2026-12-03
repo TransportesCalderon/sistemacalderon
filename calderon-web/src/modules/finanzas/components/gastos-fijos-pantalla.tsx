@@ -232,7 +232,7 @@ export function GastosFijosPantalla() {
             </select>
           </Campo>
           <Campo label="Monto del mes">
-            <input inputMode="decimal" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} />
+            <input inputMode="decimal" data-miles value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} />
           </Campo>
           <Campo label="Día de vencimiento" ayuda="De 1 a 28.">
             <input inputMode="numeric" value={form.diaVence} onChange={(e) => setForm({ ...form, diaVence: e.target.value })} />

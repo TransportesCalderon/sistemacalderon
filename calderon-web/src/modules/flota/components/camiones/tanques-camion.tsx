@@ -332,10 +332,10 @@ function AltaTanque({ camion, hoy, onCerrar }: { camion: Camion; hoy: string; on
         </select>
       </Campo>
       <Campo label="Capacidad nominal (L) *" error={campo('capacidadNominalL')}>
-        <input inputMode="decimal" value={nominal} onChange={(e) => setNominal(e.target.value)} />
+        <input inputMode="decimal" data-miles value={nominal} onChange={(e) => setNominal(e.target.value)} />
       </Campo>
       <Campo label="Capacidad útil (L) *" error={campo('capacidadUtilL')}>
-        <input inputMode="decimal" value={util} onChange={(e) => setUtil(e.target.value)} />
+        <input inputMode="decimal" data-miles value={util} onChange={(e) => setUtil(e.target.value)} />
       </Campo>
       <Campo label="Desde *" error={campo('vigenteDesde')} ayuda="Si siempre lo tuvo: la fecha de alta del camión.">
         <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
@@ -384,10 +384,10 @@ function CambioCapacidadPanel({ t, hoy, onCerrar }: { t: Tanque; hoy: string; on
         <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
       </Campo>
       <Campo label="Capacidad nominal (L) *" error={campo('capacidadNominalL')}>
-        <input inputMode="decimal" value={nominal} onChange={(e) => setNominal(e.target.value)} />
+        <input inputMode="decimal" data-miles value={nominal} onChange={(e) => setNominal(e.target.value)} />
       </Campo>
       <Campo label="Capacidad útil (L) *" error={campo('capacidadUtilL')}>
-        <input inputMode="decimal" value={util} onChange={(e) => setUtil(e.target.value)} />
+        <input inputMode="decimal" data-miles value={util} onChange={(e) => setUtil(e.target.value)} />
       </Campo>
     </Panel>
   );

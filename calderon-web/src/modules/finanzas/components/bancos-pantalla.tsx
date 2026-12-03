@@ -117,7 +117,7 @@ export function BancosPantalla() {
             </>
           )}
           <Campo label="Saldo inicial">
-            <input inputMode="decimal" value={form.saldoInicial} onChange={(e) => setForm({ ...form, saldoInicial: e.target.value })} />
+            <input inputMode="decimal" data-miles value={form.saldoInicial} onChange={(e) => setForm({ ...form, saldoInicial: e.target.value })} />
           </Campo>
           <Campo label="Saldo al día">
             <input type="date" value={form.saldoInicialFecha} onChange={(e) => setForm({ ...form, saldoInicialFecha: e.target.value })} />

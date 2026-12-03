@@ -129,16 +129,16 @@ function Indicadores({ d }: { d: DatosLegales }) {
             <input type="month" value={v.periodo.slice(0, 7)} onChange={(e) => setV({ ...v, periodo: `${e.target.value}-01` })} />
           </Campo>
           <Campo label="UF ($)" error={envio.campo('uf')}>
-            <input inputMode="decimal" value={v.uf} placeholder="Ej.: 39.500,25" onChange={(e) => setV({ ...v, uf: e.target.value })} />
+            <input inputMode="decimal" data-miles value={v.uf} placeholder="Ej.: 39.500,25" onChange={(e) => setV({ ...v, uf: e.target.value })} />
           </Campo>
           <Campo label="UTM ($)" error={envio.campo('utm')}>
-            <input inputMode="decimal" value={v.utm} onChange={(e) => setV({ ...v, utm: e.target.value })} />
+            <input inputMode="decimal" data-miles value={v.utm} onChange={(e) => setV({ ...v, utm: e.target.value })} />
           </Campo>
           <Campo label="Tope imponible AFP y salud (UF)" error={envio.campo('topeImponibleUf')}>
-            <input inputMode="decimal" value={v.topeImponibleUf} onChange={(e) => setV({ ...v, topeImponibleUf: e.target.value })} />
+            <input inputMode="decimal" data-miles value={v.topeImponibleUf} onChange={(e) => setV({ ...v, topeImponibleUf: e.target.value })} />
           </Campo>
           <Campo label="Tope seguro de cesantía (UF)" error={envio.campo('topeCesantiaUf')}>
-            <input inputMode="decimal" value={v.topeCesantiaUf} onChange={(e) => setV({ ...v, topeCesantiaUf: e.target.value })} />
+            <input inputMode="decimal" data-miles value={v.topeCesantiaUf} onChange={(e) => setV({ ...v, topeCesantiaUf: e.target.value })} />
           </Campo>
           <button type="button" className={BOTON_PRIMARIO} disabled={guardar.isPending} onClick={() => void envio.enviar(guardar.mutateAsync({ ...v, uf: miles(v.uf), utm: miles(v.utm) }), () => undefined)}>
             Guardar el mes
@@ -290,7 +290,7 @@ function FormFicha({ c, onListo }: { c: FichaChofer; onListo: () => void }) {
               <input value={v.isapre} onChange={(e) => setV({ ...v, isapre: e.target.value })} />
             </Campo>
             <Campo label="Plan (UF)">
-              <input inputMode="decimal" value={v.isaprePlanUf} onChange={(e) => setV({ ...v, isaprePlanUf: e.target.value })} />
+              <input inputMode="decimal" data-miles value={v.isaprePlanUf} onChange={(e) => setV({ ...v, isaprePlanUf: e.target.value })} />
             </Campo>
           </>
         )}

@@ -140,7 +140,7 @@ export function MovimientoForm({ camionInicial }: { camionInicial: number | null
           <input type="datetime-local" {...register('fechaHoraLocal')} />
         </Campo>
         <Campo label="Litros *" error={e.litros?.message}>
-          <input inputMode="decimal" {...register('litros')} />
+          <input inputMode="decimal" data-miles {...register('litros')} />
         </Campo>
 
         {clase === 'descarga_base' && (

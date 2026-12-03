@@ -567,7 +567,7 @@ function PanelPaso({ v, paso, zona, onCerrar }: { v: ViajeAbierto; paso: PasoVia
       )}
       {pideOdometro && (
         <Campo label="Odómetro del tractor (km)" error={campo('odometroKm')} ayuda="Vacío = el de la telemetría a esa hora.">
-          <input inputMode="decimal" value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
+          <input inputMode="decimal" data-miles value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
         </Campo>
       )}
     </Panel>

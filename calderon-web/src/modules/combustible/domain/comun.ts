@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { leerNumero } from '@/shared/lib/numeros';
 
 /**
  * Utilidades compartidas del módulo Combustible.
@@ -29,12 +30,16 @@ export const textoOpcional = (max: number) =>
 /** Texto obligatorio. */
 export const textoObligatorio = (max: number, mensaje: string) => z.string().trim().min(1, mensaje).max(max, `Máximo ${max} caracteres.`);
 
-/** Número decimal escrito por el usuario (admite coma) → number | null. */
+/** Número decimal escrito por el usuario (admite coma y, desde el 03/12/2026, los puntos de miles: «1.234,5») → number | null. */
 export const decimalTexto = (opcional: boolean, mensaje = 'Número con hasta 2 decimales.') =>
   z
     .string()
     .trim()
-    .transform((v) => v.replace(',', '.'))
+    .transform((v) => {
+      if (v === '') return v;
+      const n = leerNumero(v);
+      return n !== null && Number.isFinite(n) ? String(n) : v;
+    })
     .refine((v) => (opcional && v === '') || /^\d{1,9}(\.\d{1,4})?$/.test(v), mensaje)
     .transform((v) => (v === '' ? null : Number(v)));
 

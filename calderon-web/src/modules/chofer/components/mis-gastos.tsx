@@ -290,7 +290,7 @@ function NuevoGasto({ fondo, onListo, onCancelar }: { fondo: MiFondo; onListo: (
       </Campo>
       <div className="grid grid-cols-[1fr_7rem] gap-3">
         <Campo label="Importe" error={campo('importe')}>
-          <input inputMode="decimal" value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} placeholder="0,00" />
+          <input inputMode="decimal" data-miles value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} placeholder="0,00" />
         </Campo>
         <Campo label="Moneda" error={campo('moneda')}>
           <select value={v.moneda} onChange={(e) => setV({ ...v, moneda: e.target.value })}>

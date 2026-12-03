@@ -10,7 +10,7 @@ import { useDiasChofer } from '@/modules/telemetria/queries/hooks';
 import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia, hoyEnZona } from '@/shared/lib/fechas';
-import { formatearNumero } from '@/shared/lib/numeros';
+import { formatearNumero, leerNumero } from '@/shared/lib/numeros';
 import { BOTON_PRIMARIO, CONTROL_FILTRO } from '@/shared/ui/clases';
 import { mesAnterior, type RalentiChofer } from '../../domain/ralenti.types';
 import { useAnularCierreRalenti, useCerrarRalenti, useRalentiMes } from '../../queries/hooks';
@@ -223,8 +223,8 @@ function CerrarRalenti({ c, mes }: { c: RalentiChofer; mes: string }) {
   const [observacion, setObservacion] = useState('');
   const [error, setError] = useState<ErrorAccion | null>(null);
   const aNumero = (v: string) => {
-    const t = v.trim().replace(',', '.');
-    return t === '' || !Number.isFinite(Number(t)) ? null : Number(t);
+    const n = leerNumero(v);
+    return n === null || !Number.isFinite(n) ? null : n;
   };
 
   return (
@@ -233,12 +233,12 @@ function CerrarRalenti({ c, mes }: { c: RalentiChofer; mes: string }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span className="block font-medium text-tinta">Litros justificados</span>
-          <input inputMode="decimal" placeholder="0" className={cn(CONTROL_FILTRO, 'h-10 w-full')} value={justificado} onChange={(e) => setJustificado(e.target.value)} />
+          <input inputMode="decimal" data-miles placeholder="0" className={cn(CONTROL_FILTRO, 'h-10 w-full')} value={justificado} onChange={(e) => setJustificado(e.target.value)} />
           <span className="block text-xs text-tinta-suave">Aduana, frío, espera de carga… Se restan antes del permitido.</span>
         </label>
         <label className="space-y-1 text-sm">
           <span className="block font-medium text-tinta">Precio por litro ({c.moneda})</span>
-          <input inputMode="decimal" className={cn(CONTROL_FILTRO, 'h-10 w-full')} value={precio} onChange={(e) => setPrecio(e.target.value)} />
+          <input inputMode="decimal" data-miles className={cn(CONTROL_FILTRO, 'h-10 w-full')} value={precio} onChange={(e) => setPrecio(e.target.value)} />
           <span className="block text-xs text-tinta-suave">
             {c.precioPromedio === null ? 'Sin cargas con importe en el mes.' : `Promedio del litro en el mes: ${formatearNumero(c.precioPromedio, 2)}.`} Podés sumar el desgaste del camión.
           </span>

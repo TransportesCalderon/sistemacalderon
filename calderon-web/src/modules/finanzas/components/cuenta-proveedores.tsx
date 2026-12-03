@@ -22,7 +22,7 @@ import { PagarGasto } from './gasto-ficha';
 import { PagarVarios } from './pagar-varios';
 import { aNumero } from '../domain/pagar-varios';
 import { useEquivalente } from '../queries/equivalente.hooks';
-import { formatearNumero } from '@/shared/lib/numeros';
+import { aTextoConMiles, formatearNumero } from '@/shared/lib/numeros';
 import { MayorProveedor } from './mayor-proveedor';
 
 /**
@@ -421,7 +421,7 @@ function OrdenPagoForm({ proveedorId, moneda, onCerrar }: { proveedorId: number 
   // cambio de la fecha, mientras no se escriba a mano (Vita puede haber cobrado otro)
   const [montoAMano, setMontoAMano] = useState(false);
   const eq = useEquivalente(otraMoneda ? aNumero(montoDeuda) : null, mon, cOrigen?.moneda ?? null, f);
-  const sugerido = otraMoneda && eq.data ? String(eq.data.monto) : null;
+  const sugerido = otraMoneda && eq.data ? (aTextoConMiles(String(eq.data.monto)) ?? String(eq.data.monto)) : null;
   useEffect(() => {
     if (!montoAMano && sugerido !== null) setMonto(sugerido);
   }, [sugerido, montoAMano]);
@@ -487,7 +487,7 @@ function OrdenPagoForm({ proveedorId, moneda, onCerrar }: { proveedorId: number 
         </Campo>
         {otraMoneda && (
           <Campo label={`Cuánto se le pagó al proveedor (${mon})`} ayuda="Es lo que baja de la deuda.">
-            <input inputMode="decimal" value={montoDeuda} onChange={(e) => setMontoDeuda(e.target.value)} />
+            <input inputMode="decimal" data-miles value={montoDeuda} onChange={(e) => setMontoDeuda(e.target.value)} />
           </Campo>
         )}
         <Campo
@@ -501,7 +501,7 @@ function OrdenPagoForm({ proveedorId, moneda, onCerrar }: { proveedorId: number 
           }
         >
           <input
-            inputMode="decimal"
+            inputMode="decimal" data-miles
             value={monto}
             onChange={(e) => {
               setMonto(e.target.value);

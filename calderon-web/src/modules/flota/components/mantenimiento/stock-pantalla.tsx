@@ -382,7 +382,7 @@ function FormInsumo({ insumo, onCerrar }: { insumo: Insumo | null; onCerrar: () 
         </label>
         <label className={LABEL}>
           <span className={MINI}>Stock mínimo (avisa debajo)</span>
-          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
+          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" data-miles value={minimo} onChange={(e) => setMinimo(e.target.value)} />
         </label>
         <label className={cn(LABEL, 'sm:col-span-2')}>
           <span className={MINI}>Observación (opcional)</span>
@@ -485,11 +485,11 @@ function FormIngreso({ i, panoles, onCerrar }: { i: Insumo; panoles: Panol[]; on
         <SelectPanol panoles={panoles.filter((p) => p.activo)} valor={panol} onCambiar={setPanol} etiqueta="Pañol" />
         <label className={LABEL}>
           <span className={MINI}>Cantidad ({i.unidad})</span>
-          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" data-miles value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
         </label>
         <label className={LABEL}>
           <span className={MINI}>Costo unitario (CLP, sin IVA)</span>
-          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" value={costo} onChange={(e) => setCosto(e.target.value)} />
+          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" data-miles value={costo} onChange={(e) => setCosto(e.target.value)} />
         </label>
         <label className={LABEL}>
           <span className={MINI}>Motivo</span>
@@ -526,7 +526,7 @@ function FormTraspaso({ i, panoles, onCerrar }: { i: Insumo; panoles: Panol[]; o
         <SelectPanol panoles={panoles.filter((p) => p.activo)} valor={hasta} onCambiar={setHasta} etiqueta="Hacia" />
         <label className={LABEL}>
           <span className={MINI}>Cantidad ({i.unidad})</span>
-          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" data-miles value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
         </label>
         <label className={LABEL}>
           <span className={MINI}>Motivo (opcional)</span>
@@ -571,12 +571,12 @@ function FormAjuste({ i, panoles, onCerrar }: { i: Insumo; panoles: Panol[]; onC
         <SelectPanol panoles={panoles} valor={panol} onCambiar={setPanol} etiqueta="Pañol" insumo={i} />
         <label className={LABEL}>
           <span className={MINI}>Contado ({i.unidad})</span>
-          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" value={contado} onChange={(e) => setContado(e.target.value)} />
+          <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" data-miles value={contado} onChange={(e) => setContado(e.target.value)} />
         </label>
         {hay !== null && nuevo !== null && nuevo > hay && (
           <label className={LABEL}>
             <span className={MINI}>Costo unitario de lo que aparece (vacío = el promedio)</span>
-            <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" value={costo} onChange={(e) => setCosto(e.target.value)} />
+            <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" data-miles value={costo} onChange={(e) => setCosto(e.target.value)} />
           </label>
         )}
         <label className={LABEL}>
@@ -699,7 +699,7 @@ function DetallarFactura({ f, insumos, panoles, onCerrar }: { f: FacturaInsumos;
             <input
               aria-label="Cantidad"
               className={cn(CONTROL_FILTRO, 'h-10')}
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               placeholder={`Cantidad${ins ? ` (${ins.unidad})` : ''}`}
               value={r.cantidad}
               onChange={(e) => cambiar(k, { cantidad: e.target.value })}
@@ -707,7 +707,7 @@ function DetallarFactura({ f, insumos, panoles, onCerrar }: { f: FacturaInsumos;
             <input
               aria-label="Neto del renglón"
               className={cn(CONTROL_FILTRO, 'h-10')}
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               placeholder={`Neto ${f.moneda}`}
               value={r.neto}
               onChange={(e) => cambiar(k, { neto: e.target.value })}

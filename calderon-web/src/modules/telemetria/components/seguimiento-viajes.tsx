@@ -7,7 +7,7 @@ import { Cargando, Chip, Encabezado, ErrorBase, ErrorLectura, Vacio, type Tono }
 import { useSesion } from '@/modules/core/session/session-provider';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaHora, horaLocalAIso, isoAHoraLocal } from '@/shared/lib/fechas';
-import { formatearNumero } from '@/shared/lib/numeros';
+import { formatearNumero, leerNumero } from '@/shared/lib/numeros';
 import { useBaseTiene } from '@/shared/hooks/use-version-base';
 import { BOTON_PRIMARIO, CONTROL_FILTRO, TARJETA } from '@/shared/ui/clases';
 
@@ -37,8 +37,8 @@ const COLOR_ESTADO: Record<NonNullable<Estado>, string> = { verde: 'text-exito',
 const num = (v: number | null, d = 1) => (v === null ? '—' : formatearNumero(v, d));
 type Desde = 'salida' | 'control' | 'otro';
 const decimal = (s: string) => {
-  const t = s.trim().replace(',', '.');
-  return t === '' || !Number.isFinite(Number(t)) ? null : Number(t);
+  const n = leerNumero(s);
+  return n === null || !Number.isFinite(n) ? null : n;
 };
 
 /**
@@ -372,8 +372,8 @@ function TarjetaViaje({ v, registra, tablero }: { v: ViajeEnCurso; registra: boo
           </label>
           {manual && (
             <div className="grid grid-cols-3 gap-2">
-              <input className={CONTROL_FILTRO} inputMode="decimal" placeholder="Km" value={km} onChange={(x) => setKm(x.target.value)} />
-              <input className={CONTROL_FILTRO} inputMode="decimal" placeholder="Litros" value={litros} onChange={(x) => setLitros(x.target.value)} />
+              <input className={CONTROL_FILTRO} inputMode="decimal" data-miles placeholder="Km" value={km} onChange={(x) => setKm(x.target.value)} />
+              <input className={CONTROL_FILTRO} inputMode="decimal" data-miles placeholder="Litros" value={litros} onChange={(x) => setLitros(x.target.value)} />
               <input className={CONTROL_FILTRO} inputMode="decimal" placeholder="% programador" value={prog} onChange={(x) => setProg(x.target.value)} />
             </div>
           )}

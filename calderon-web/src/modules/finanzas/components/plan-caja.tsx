@@ -671,7 +671,7 @@ function FormPartida({ plan, tipo, partida, onCerrar }: { plan: Plan; tipo: Sent
           </select>
         </Campo>
         <Campo label="Monto" error={envio.campo('monto')}>
-          <input inputMode="decimal" value={d.monto} placeholder="0" onChange={(e) => set('monto', e.target.value)} />
+          <input inputMode="decimal" data-miles value={d.monto} placeholder="0" onChange={(e) => set('monto', e.target.value)} />
         </Campo>
         <Campo label="¿Qué tan seguro es?" error={envio.campo('certeza')}>
           <select value={d.certeza} onChange={(e) => set('certeza', e.target.value as Certeza)}>

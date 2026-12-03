@@ -11,6 +11,7 @@ import { useCan } from '@/modules/core/permissions/can';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia, hoyEnZona } from '@/shared/lib/fechas';
+import { leerNumero } from '@/shared/lib/numeros';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { ESTADO_OPERACION_FAC, ETIQUETA_ESTADO_FAC, ETIQUETA_UNIDAD, usd, type EstadoFactura, type PorFacturar } from '../domain/ventas.types';
@@ -502,7 +503,7 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
     filas.length !== f.renglones.length ||
     filas.some((x, i) => {
       const r = f.renglones[i];
-      return !r || x.servicioId !== r.servicioId || x.descripcion !== r.descripcion || Number(x.cantidad) !== r.cantidad || Number(x.precio) !== r.precio;
+      return !r || x.servicioId !== r.servicioId || x.descripcion !== r.descripcion || leerNumero(x.cantidad) !== r.cantidad || leerNumero(x.precio) !== r.precio;
     });
 
   return (
@@ -548,12 +549,12 @@ export function FichaFactura({ id, onCerrar }: { id: number; onCerrar: () => voi
                     <input className="h-9 w-full rounded-md border border-borde bg-panel px-2" value={r.descripcion} onChange={(e) => cambiar(r.clave, { descripcion: e.target.value })} />
                   </td>
                   <td className={TD}>
-                    <input className="h-9 w-full rounded-md border border-borde bg-panel px-2 text-right" inputMode="decimal" value={r.cantidad} onChange={(e) => cambiar(r.clave, { cantidad: e.target.value })} />
+                    <input className="h-9 w-full rounded-md border border-borde bg-panel px-2 text-right" inputMode="decimal" data-miles value={r.cantidad} onChange={(e) => cambiar(r.clave, { cantidad: e.target.value })} />
                   </td>
                   <td className={TD}>
                     <input
-                      className={cn('h-9 w-full rounded-md border bg-panel px-2 text-right', Number(r.precio) === 0 ? 'border-alerta' : 'border-borde')}
-                      inputMode="decimal"
+                      className={cn('h-9 w-full rounded-md border bg-panel px-2 text-right', leerNumero(r.precio) === 0 ? 'border-alerta' : 'border-borde')}
+                      inputMode="decimal" data-miles
                       value={r.precio}
                       onChange={(e) => cambiar(r.clave, { precio: e.target.value })}
                     />

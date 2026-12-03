@@ -263,7 +263,7 @@ function Segmento({ c, puedeAprobar, onCerrar }: { c: ControlBase; puedeAprobar:
                   {campo('justificacion') && <span className="text-xs text-error">{campo('justificacion')}</span>}
                 </label>
                 <Campo label="No imputable (L)" error={campo('noImputableL')} ayuda="Parte del faltante que no es del responsable.">
-                  <input inputMode="decimal" value={v.noImputableL} onChange={(e) => setV({ ...v, noImputableL: e.target.value })} />
+                  <input inputMode="decimal" data-miles value={v.noImputableL} onChange={(e) => setV({ ...v, noImputableL: e.target.value })} />
                 </Campo>
                 <div className="sm:col-span-2">
                   <Campo label="Motivo del no imputable" error={campo('noImputableMotivo')}>
@@ -326,7 +326,7 @@ function CorregirControl({ c, onCerrar }: { c: ControlBase; onCerrar: () => void
         <input type="datetime-local" value={v.fechaHoraLocal} onChange={set('fechaHoraLocal')} />
       </Campo>
       <Campo label="Litros medidos *" error={campo('litros')}>
-        <input inputMode="decimal" value={v.litros} onChange={set('litros')} />
+        <input inputMode="decimal" data-miles value={v.litros} onChange={set('litros')} />
       </Campo>
       <CampoMetodo valor={v.metodo} error={campo('metodo')} onChange={set('metodo')} />
       <Campo label="Motivo de la corrección *" error={campo('motivoReemplazo')}>

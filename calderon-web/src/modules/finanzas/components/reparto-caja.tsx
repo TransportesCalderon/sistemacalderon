@@ -135,7 +135,7 @@ export function RepartoCaja({ onVerPorPagar }: { onVerPorPagar?: (() => void) | 
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full sm:w-64">
             <Campo label="Plata que entra">
-              <input inputMode="decimal" value={entra} placeholder="150.000.000" onChange={(e) => setEntra(e.target.value)} />
+              <input inputMode="decimal" data-miles value={entra} placeholder="150.000.000" onChange={(e) => setEntra(e.target.value)} />
             </Campo>
           </div>
           <div className="w-28">
@@ -545,7 +545,7 @@ function Reglas({ r, probando, onProbar }: { r: Reparto; probando: boolean; onPr
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               <Campo label="Espalda para operar (CLP)" ayuda="Combustible, fondos fijos y gastos de aduana." error={envio.campo('espalda')}>
-                <input inputMode="decimal" value={espalda} onChange={(e) => setEspalda(e.target.value)} />
+                <input inputMode="decimal" data-miles value={espalda} onChange={(e) => setEspalda(e.target.value)} />
               </Campo>
               <Campo label="Sueldos: guardar los de los próximos días" error={envio.campo('reservaSueldosDias')}>
                 <input type="number" min={0} max={60} value={diasSueldos} onChange={(e) => setDiasSueldos(Number(e.target.value))} />

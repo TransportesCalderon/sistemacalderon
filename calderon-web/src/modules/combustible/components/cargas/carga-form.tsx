@@ -15,7 +15,7 @@ import { BUCKET_DOCUMENTOS, rutaArchivo } from '../../domain/documento.types';
 import { useSesion } from '@/modules/core/session/session-provider';
 import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
-import { formatearNumero } from '@/shared/lib/numeros';
+import { formatearNumero, leerNumero } from '@/shared/lib/numeros';
 import { formatearFechaHora, horaLocalAIso, hoyEnZona, isoAHoraLocal } from '@/shared/lib/fechas';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
@@ -125,8 +125,8 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
   const camion = camiones?.find((c) => c.id === camionId);
   // Solo para mostrar: la base calcula y guarda el importe (litros × precio).
   const aNumero = (v: unknown) => {
-    const t = String(v ?? '').trim().replace(',', '.');
-    return t === '' || Number.isNaN(Number(t)) ? null : Number(t);
+    const n = leerNumero(String(v ?? ''));
+    return n === null || Number.isNaN(n) ? null : n;
   };
   const litrosN = aNumero(watch('litros'));
   const precioN = aNumero(watch('precioUnitario'));
@@ -477,7 +477,7 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
             ? { ayuda: `Para llenar faltaban ≈ ${formatearNumero(sugerido.data.litros, 0)} L${sugerido.data.texto ? ` (${sugerido.data.texto})` : ''}.` }
             : {})}
         >
-          <input inputMode="decimal" {...register('litros')} />
+          <input inputMode="decimal" data-miles {...register('litros')} />
         </Campo>
         <Campo
           label="Odómetro (km)"
@@ -493,7 +493,7 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
           }
         >
           <div className="relative">
-            <input inputMode="decimal" {...register('odometroKm')} />
+            <input inputMode="decimal" data-miles {...register('odometroKm')} />
             {odometroAuto !== null && odometro === odometroAuto && (
               <Gauge className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-marca" aria-label="De la telemetría" />
             )}
@@ -505,7 +505,7 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
             error={e.precioUnitario?.message ?? precioImposible}
             {...(precioHabitual ? { ayuda: `Por litro. En ${referencia?.pais} se viene pagando ≈ ${precioHabitual}.` } : {})}
           >
-            <input inputMode="decimal" {...register('precioUnitario')} />
+            <input inputMode="decimal" data-miles {...register('precioUnitario')} />
           </Campo>
           {precioDudoso && !e.precioUnitario && <p className="text-xs text-alerta">{precioDudoso}</p>}
         </div>
@@ -570,7 +570,7 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
               error={e.faltanteLlenoL?.message}
               ayuda="0 si quedó todo lleno. Dato del surtidor."
             >
-              <input inputMode="decimal" placeholder="0" {...register('faltanteLlenoL')} />
+              <input inputMode="decimal" data-miles placeholder="0" {...register('faltanteLlenoL')} />
             </Campo>
             {hayMochila && (
               <Campo
@@ -578,7 +578,7 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
                 error={e.faltanteMochilaL?.message}
                 ayuda="Vacío: todo en la mochila, hasta su capacidad. Poné 0 si faltó en los tanques."
               >
-                <input inputMode="decimal" placeholder="Lo propone el sistema" {...register('faltanteMochilaL')} />
+                <input inputMode="decimal" data-miles placeholder="Lo propone el sistema" {...register('faltanteMochilaL')} />
               </Campo>
             )}
             <label className="block space-y-1.5">

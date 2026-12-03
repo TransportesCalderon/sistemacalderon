@@ -233,7 +233,7 @@ function GastoForm({ viaje, onListo }: { viaje: ViajeChofer; onListo: () => void
           <input type="date" {...register('fecha')} />
         </Campo>
         <Campo label="Importe" error={e.importe?.message}>
-          <input inputMode="decimal" {...register('importe')} />
+          <input inputMode="decimal" data-miles {...register('importe')} />
         </Campo>
         <Campo label="Moneda" error={e.moneda?.message}>
           <select {...register('moneda')}>

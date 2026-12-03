@@ -214,10 +214,10 @@ function FormGenset({ g, onCerrar }: { g?: Genset; onCerrar: () => void }) {
         </select>
       </Campo>
       <Campo label="Capacidad del tanque (L)" error={campo('capacidadL')}>
-        <input inputMode="decimal" value={v.capacidadL} onChange={set('capacidadL')} />
+        <input inputMode="decimal" data-miles value={v.capacidadL} onChange={set('capacidadL')} />
       </Campo>
       <Campo label="Consumo promedio (L/h)" error={campo('consumoLh')} ayuda="Litros por hora de horómetro. Se compara en cada cierre.">
-        <input inputMode="decimal" value={v.consumoLh} onChange={set('consumoLh')} />
+        <input inputMode="decimal" data-miles value={v.consumoLh} onChange={set('consumoLh')} />
       </Campo>
       <Campo label="Observaciones" error={campo('observaciones')}>
         <input maxLength={500} value={v.observaciones} onChange={set('observaciones')} />

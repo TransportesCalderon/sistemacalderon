@@ -299,7 +299,7 @@ function Terminar({ o }: { o: MiOrden }) {
           <FotosTickets tk={tk} />
           {tk.pedirLitros && (
             <input
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               className="h-10 w-full rounded-md border border-borde bg-panel px-3 text-sm"
               placeholder="Total de litros, con los decimales del ticket"
               value={litros}
@@ -310,7 +310,7 @@ function Terminar({ o }: { o: MiOrden }) {
             <label className="block space-y-1">
               <span className="text-sm font-medium text-tinta">Horómetro del genset (horas)</span>
               <input
-                inputMode="decimal"
+                inputMode="decimal" data-miles
                 className="h-12 w-full rounded-md border border-borde bg-panel px-3 text-base"
                 placeholder="Ej. 1234,5"
                 value={horometro}
@@ -451,7 +451,7 @@ function FormCargaTarjeta({ op, onCerrar }: { op: OpcionesCargaTarjeta; onCerrar
           <FotosTickets tk={tk} />
           {tk.pedirLitros && (
             <input
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               className="h-10 w-full rounded-md border border-borde bg-panel px-3 text-sm"
               placeholder="Total de litros, con los decimales del ticket"
               value={litros}

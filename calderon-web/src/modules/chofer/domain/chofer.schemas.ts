@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { leerNumero } from '@/shared/lib/numeros';
 import { TIPOS_DOCUMENTO_OPERACION } from './chofer.types';
 
 /** Forma de los datos de los formularios. Las reglas (a quién, cuándo, cuánto) las decide la base. */
@@ -18,9 +19,8 @@ const importe = z
   .union([z.number(), z.string()])
   .transform((v) => {
     if (typeof v === 'number') return v;
-    const t = String(v).trim();
-    // «1.234,56» (coma decimal) o «1234.56»
-    return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+    // «1.234,56», «1.500.000» (puntos de miles, 03/12/2026) o «1234.56»
+    return leerNumero(v) ?? NaN;
   })
   .refine((v) => Number.isFinite(v) && v > 0, 'Escribí el importe.');
 const moneda = z.string().trim().length(3, 'Elegí la moneda.');

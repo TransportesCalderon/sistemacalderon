@@ -117,14 +117,14 @@ export function BorradorForm({ cierre }: { cierre: CierreViaje }) {
 
         <Bloque titulo="Corregir la telemetría (solo si falta o está mal)">
           <Campo label="Km (manual)" error={e.kmManual?.message} {...(tel ? { ayuda: ayudaTelemetria(tel.km, tel.fuenteKm, 'km') } : {})}>
-            <input inputMode="decimal" {...register('kmManual')} />
+            <input inputMode="decimal" data-miles {...register('kmManual')} />
           </Campo>
           <Campo
             label="Consumo de plataforma (manual, L)"
             error={e.consumoPlataformaManualL?.message}
             {...(tel ? { ayuda: ayudaTelemetria(tel.consumoL, tel.fuenteConsumo, 'L') } : {})}
           >
-            <input inputMode="decimal" {...register('consumoPlataformaManualL')} />
+            <input inputMode="decimal" data-miles {...register('consumoPlataformaManualL')} />
           </Campo>
           <Campo label="Motivo del ajuste" error={e.motivoAjuste?.message}>
             <input {...register('motivoAjuste')} />
@@ -133,7 +133,7 @@ export function BorradorForm({ cierre }: { cierre: CierreViaje }) {
 
         <Bloque titulo="Diferencia justificada (no se descuenta al chofer)">
           <Campo label="Litros justificados" error={e.noImputableL?.message} ayuda="Parte de la diferencia que no es culpa del chofer (derrame, error del surtidor…). Se resta de lo que se le descuenta.">
-            <input inputMode="decimal" placeholder="0" {...register('noImputableL')} />
+            <input inputMode="decimal" data-miles placeholder="0" {...register('noImputableL')} />
           </Campo>
           <Campo label="Horas de ralentí justificadas" error={e.noImputableRalentiH?.message}>
             <input inputMode="decimal" placeholder="0" {...register('noImputableRalentiH')} />

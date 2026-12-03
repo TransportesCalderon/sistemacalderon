@@ -306,10 +306,10 @@ function TanquesAlta({
               </select>
             </Campo>
             <Campo label="Nominal (L)" error={errores[`${i}.capacidadNominalL`]}>
-              <input inputMode="decimal" value={t.capacidadNominalL} onChange={(ev) => cambiar(i, 'capacidadNominalL', ev.target.value)} />
+              <input inputMode="decimal" data-miles value={t.capacidadNominalL} onChange={(ev) => cambiar(i, 'capacidadNominalL', ev.target.value)} />
             </Campo>
             <Campo label="Útil (L)" error={errores[`${i}.capacidadUtilL`]}>
-              <input inputMode="decimal" value={t.capacidadUtilL} onChange={(ev) => cambiar(i, 'capacidadUtilL', ev.target.value)} />
+              <input inputMode="decimal" data-miles value={t.capacidadUtilL} onChange={(ev) => cambiar(i, 'capacidadUtilL', ev.target.value)} />
             </Campo>
             <Campo label={t.tipo === 'otro' ? 'Descripción *' : 'Descripción'} error={errores[`${i}.descripcion`]}>
               <input maxLength={200} value={t.descripcion ?? ''} onChange={(ev) => cambiar(i, 'descripcion', ev.target.value)} />

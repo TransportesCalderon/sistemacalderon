@@ -823,13 +823,13 @@ function PanelPaso({
       </Campo>
       {pideOdometro && (
         <Campo label="Odómetro del tractor (km)" error={campo('odometroKm')} ayuda="Solo si no hay telemetría.">
-          <input inputMode="decimal" value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
+          <input inputMode="decimal" data-miles value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
         </Campo>
       )}
       {muestraSalida && (
         <Campo label="Odómetro de salida (km)" error={campo('odometroSalidaKm')} ayuda="Solo si el de salida está mal: lo corrige.">
           <input
-            inputMode="decimal"
+            inputMode="decimal" data-miles
             value={f.odometroSalidaKm}
             onChange={(e) => {
               setCorrigeSalida(true);
@@ -1104,7 +1104,7 @@ export function FormOperacion({ base, duplicar, zona, onCerrar }: { base?: Opera
         >
           <div className="flex gap-2">
             <input
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               className="min-w-0 flex-1"
               value={f.precioViaje}
               onChange={ev('precioViaje')}
@@ -1198,10 +1198,10 @@ export function FormOperacion({ base, duplicar, zona, onCerrar }: { base?: Opera
             <input className="uppercase" maxLength={60} value={f.precinto} onChange={ev('precinto')} />
           </Campo>
           <Campo label="Peso bruto (kg)" error={campo('pesoKg')}>
-            <input inputMode="decimal" value={f.pesoKg} onChange={ev('pesoKg')} />
+            <input inputMode="decimal" data-miles value={f.pesoKg} onChange={ev('pesoKg')} />
           </Campo>
           <Campo label="Tara CNTR (kg)" error={campo('taraContenedorKg')} ayuda="Tara del contenedor.">
-            <input inputMode="decimal" value={f.taraContenedorKg} onChange={ev('taraContenedorKg')} />
+            <input inputMode="decimal" data-miles value={f.taraContenedorKg} onChange={ev('taraContenedorKg')} />
           </Campo>
           <Campo label="Tara que pide (días)" error={campo('taraMaxDias')} ayuda="Vacío si no pide.">
             <input inputMode="numeric" value={f.taraMaxDias} onChange={ev('taraMaxDias')} />
@@ -1344,7 +1344,7 @@ function PanelEnBase({ o, zona, onCerrar }: { o: Operacion; zona: string; onCerr
         <input type="datetime-local" value={f.momento} onChange={(e) => setF({ ...f, momento: e.target.value })} />
       </Campo>
       <Campo label="Odómetro del tractor (km)" error={campo('odometroKm')} ayuda="Solo si no hay telemetría.">
-        <input inputMode="decimal" value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
+        <input inputMode="decimal" data-miles value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
       </Campo>
     </Panel>
   );
@@ -1387,7 +1387,7 @@ function PanelSeguir({ o, zona, onCerrar }: { o: Operacion; zona: string; onCerr
         <input type="datetime-local" value={f.momento} onChange={(e) => setF({ ...f, momento: e.target.value })} />
       </Campo>
       <Campo label="Odómetro del tractor (km)" error={campo('odometroKm')} ayuda="Solo si no hay telemetría.">
-        <input inputMode="decimal" value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
+        <input inputMode="decimal" data-miles value={f.odometroKm} onChange={(e) => setF({ ...f, odometroKm: e.target.value })} />
       </Campo>
     </Panel>
   );
@@ -1533,11 +1533,11 @@ function PanelRelevo({ o, zona, onCerrar, onTractor }: { o: Operacion; zona: str
             <input type="datetime-local" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} />
           </Campo>
           <Campo label={`Odómetro de nuestro tractor ${o.tractor ?? ''} (km)`} error={campo('odometroKm')} ayuda="Solo si no hay telemetría.">
-            <input inputMode="decimal" value={f.odometroSale} onChange={(e) => setF({ ...f, odometroSale: e.target.value })} />
+            <input inputMode="decimal" data-miles value={f.odometroSale} onChange={(e) => setF({ ...f, odometroSale: e.target.value })} />
           </Campo>
           <Campo label="Costo del trasbordo" error={campo('costoTrasbordo')} ayuda="Vacío si no tuvo costo.">
             <span className="flex gap-2">
-              <input inputMode="decimal" className="min-w-0 flex-1" value={x.costoTrasbordo} onChange={(e) => setx('costoTrasbordo')(e.target.value)} />
+              <input inputMode="decimal" data-miles className="min-w-0 flex-1" value={x.costoTrasbordo} onChange={(e) => setx('costoTrasbordo')(e.target.value)} />
               <select className="w-24" value={x.monedaTrasbordo} onChange={(e) => setx('monedaTrasbordo')(e.target.value)} aria-label="Moneda del trasbordo">
                 {MONEDAS_COSTO.map((m) => (
                   <option key={m}>{m}</option>
@@ -1547,7 +1547,7 @@ function PanelRelevo({ o, zona, onCerrar, onTractor }: { o: Operacion; zona: str
           </Campo>
           <Campo label="Lo que cobra el fletero" error={campo('costoFletero')} ayuda="Por su parte del viaje.">
             <span className="flex gap-2">
-              <input inputMode="decimal" className="min-w-0 flex-1" value={x.costoFletero} onChange={(e) => setx('costoFletero')(e.target.value)} />
+              <input inputMode="decimal" data-miles className="min-w-0 flex-1" value={x.costoFletero} onChange={(e) => setx('costoFletero')(e.target.value)} />
               <select className="w-24" value={x.monedaFletero} onChange={(e) => setx('monedaFletero')(e.target.value)} aria-label="Moneda del fletero">
                 {MONEDAS_COSTO.map((m) => (
                   <option key={m}>{m}</option>
@@ -1580,10 +1580,10 @@ function PanelRelevo({ o, zona, onCerrar, onTractor }: { o: Operacion; zona: str
       {cambiaTractor && (
         <>
           <Campo label="Odómetro del tractor que viene (km)" error={campo('odometroSale')} ayuda="Solo si no hay telemetría.">
-            <input inputMode="decimal" value={f.odometroSale} onChange={(e) => setF({ ...f, odometroSale: e.target.value })} />
+            <input inputMode="decimal" data-miles value={f.odometroSale} onChange={(e) => setF({ ...f, odometroSale: e.target.value })} />
           </Campo>
           <Campo label="Odómetro del tractor nuevo (km)" error={campo('odometroEntra')} ayuda="Solo si no hay telemetría.">
-            <input inputMode="decimal" value={f.odometroEntra} onChange={(e) => setF({ ...f, odometroEntra: e.target.value })} />
+            <input inputMode="decimal" data-miles value={f.odometroEntra} onChange={(e) => setF({ ...f, odometroEntra: e.target.value })} />
           </Campo>
         </>
       )}

@@ -86,7 +86,7 @@ function Base({ b, puedeCambiar }: { b: BaseCotizador; puedeCambiar: boolean }) 
         {CAMPOS.map((c) => (
           <Campo key={c.clave} label={c.label}>
             <input
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               disabled={!puedeCambiar}
               value={textos[c.clave] ?? num(b[c.clave])}
               onChange={(e) => {
@@ -218,7 +218,7 @@ function FilaEstandar({ t, puedeCambiar }: { t: TramoEstandar; puedeCambiar: boo
   const celda = (clave: keyof typeof v, etiqueta: string) => (
     <input
       aria-label={`${etiqueta} de ${t.desde} → ${t.hasta}`}
-      inputMode="decimal"
+      inputMode="decimal" data-miles
       disabled={!puedeCambiar}
       className="h-8 w-full rounded-md border border-borde bg-panel px-2 text-sm tabular-nums"
       value={v[clave]}

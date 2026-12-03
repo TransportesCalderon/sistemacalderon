@@ -13,7 +13,7 @@ import { useCan } from '@/modules/core/permissions/can';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaHora, horaLocalAIso, hoyEnZona } from '@/shared/lib/fechas';
-import { formatearNumero } from '@/shared/lib/numeros';
+import { formatearNumero, leerNumero } from '@/shared/lib/numeros';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CONTROL_FILTRO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { NombreEnlazado } from '@/shared/ui/nombre-enlazado';
@@ -374,7 +374,7 @@ const dineroDeActa = (a: Acta, moneda: string | null, hoy: string): Dinero => ({
   importeDescuento: a.importeDescuento === null ? '' : String(a.importeDescuento),
   mes: (a.periodoDescuento ?? hoy).slice(0, 7),
 });
-const numero = (v: string) => (v.trim() === '' ? null : Number(v.replace(/\./g, '').replace(',', '.')));
+const numero = (v: string) => leerNumero(v);
 function dineroAEnviar(d: Dinero | null) {
   if (!d) return { monto: null, moneda: null, descontar: false, importeDescuento: null, periodoDescuento: null };
   const monto = numero(d.monto);
@@ -394,7 +394,7 @@ function CamposDinero({ d, onCambiar }: { d: Dinero; onCambiar: (d: Dinero) => v
       <legend className="px-1 text-sm font-medium text-tinta">Monto (Gerencia o jefe de Operaciones)</legend>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Campo label="Monto del daño o del consumo" ayuda="Opcional.">
-          <input inputMode="decimal" value={d.monto} onChange={(e) => onCambiar({ ...d, monto: e.target.value })} />
+          <input inputMode="decimal" data-miles value={d.monto} onChange={(e) => onCambiar({ ...d, monto: e.target.value })} />
         </Campo>
         <Campo label="Moneda">
           <select value={d.moneda} onChange={(e) => onCambiar({ ...d, moneda: e.target.value })}>
@@ -414,7 +414,7 @@ function CamposDinero({ d, onCambiar }: { d: Dinero; onCambiar: (d: Dinero) => v
       {d.descontar && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Campo label="Cuánto se descuenta" ayuda="Vacío = todo el monto.">
-            <input inputMode="decimal" value={d.importeDescuento} onChange={(e) => onCambiar({ ...d, importeDescuento: e.target.value })} />
+            <input inputMode="decimal" data-miles value={d.importeDescuento} onChange={(e) => onCambiar({ ...d, importeDescuento: e.target.value })} />
           </Campo>
           <Campo label="En la liquidación de">
             <input type="month" value={d.mes} onChange={(e) => onCambiar({ ...d, mes: e.target.value })} />

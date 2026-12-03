@@ -204,13 +204,13 @@ function GloboPaso({
         {error?.campos?.momento && <p className="text-xs text-error">{error.campos.momento}</p>}
         {pideOdometro && (
           <CampoGlobo etiqueta="Odómetro del tractor (km)" ayuda="Solo si no hay telemetría.">
-            <input inputMode="decimal" className={ENTRADA_GLOBO} value={odometro} onChange={(e) => setOdometro(e.target.value)} />
+            <input inputMode="decimal" data-miles className={ENTRADA_GLOBO} value={odometro} onChange={(e) => setOdometro(e.target.value)} />
           </CampoGlobo>
         )}
         {error?.campos?.odometroKm && <p className="text-xs text-error">{error.campos.odometroKm}</p>}
         {pideOdometro && paso === 'entrego' && (odometroSalida !== '' || error?.mensaje.includes('Odómetro de salida')) && (
           <CampoGlobo etiqueta="Odómetro de salida (km)" ayuda="Solo si el de salida está mal: lo corrige.">
-            <input inputMode="decimal" className={ENTRADA_GLOBO} value={odometroSalida} onChange={(e) => setOdometroSalida(e.target.value)} />
+            <input inputMode="decimal" data-miles className={ENTRADA_GLOBO} value={odometroSalida} onChange={(e) => setOdometroSalida(e.target.value)} />
           </CampoGlobo>
         )}
         <CampoGlobo etiqueta={paso === 'demora' ? 'Motivo' : 'Nota'}>

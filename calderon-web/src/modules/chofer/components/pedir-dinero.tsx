@@ -180,7 +180,7 @@ export function PedirDinero() {
               </select>
             </Campo>
             <Campo label="Cuánto necesitás">
-              <input className={campo} inputMode="decimal" placeholder="0" value={importe} onChange={(e) => setImporte(e.target.value)} />
+              <input className={campo} inputMode="decimal" data-miles placeholder="0" value={importe} onChange={(e) => setImporte(e.target.value)} />
             </Campo>
           </div>
           <Campo label="Para qué es">

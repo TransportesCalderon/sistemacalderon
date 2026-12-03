@@ -235,19 +235,19 @@ export function GastoFicha({ id }: { id: number | null }) {
             {f.tipoDocumento === 'factura' ? (
               <>
                 <Campo label="Neto (afecto a IVA)">
-                  <input inputMode="decimal" value={f.neto} onChange={(e) => cambiar({ neto: e.target.value })} />
+                  <input inputMode="decimal" data-miles value={f.neto} onChange={(e) => cambiar({ neto: e.target.value })} />
                 </Campo>
                 <Campo label="Exento (si tiene)">
-                  <input inputMode="decimal" value={f.exento} onChange={(e) => cambiar({ exento: e.target.value })} />
+                  <input inputMode="decimal" data-miles value={f.exento} onChange={(e) => cambiar({ exento: e.target.value })} />
                 </Campo>
               </>
             ) : f.tipoDocumento === 'boleta_honorarios' ? (
               <Campo label="Bruto de la boleta">
-                <input inputMode="decimal" value={f.neto} onChange={(e) => cambiar({ neto: e.target.value })} />
+                <input inputMode="decimal" data-miles value={f.neto} onChange={(e) => cambiar({ neto: e.target.value })} />
               </Campo>
             ) : (
               <Campo label="Total">
-                <input inputMode="decimal" value={f.total} onChange={(e) => cambiar({ total: e.target.value })} />
+                <input inputMode="decimal" data-miles value={f.total} onChange={(e) => cambiar({ total: e.target.value })} />
               </Campo>
             )}
           </fieldset>
@@ -291,7 +291,7 @@ export function GastoFicha({ id }: { id: number | null }) {
                   </Campo>
                   {pagoOtraMoneda && (
                     <Campo label={`Cuánto salió (${cuentaPago.moneda})`} ayuda={`El gasto está en ${f.moneda}: lo que cancela se calcula con el tipo de cambio del día.`}>
-                      <input inputMode="decimal" value={pagoMonto} onChange={(e) => setPagoMonto(e.target.value)} />
+                      <input inputMode="decimal" data-miles value={pagoMonto} onChange={(e) => setPagoMonto(e.target.value)} />
                     </Campo>
                   )}
                 </div>
@@ -552,11 +552,11 @@ export function PagarGasto({ gastoId, moneda, saldo, onListo }: { gastoId: numbe
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
         </Campo>
         <Campo label={`Monto pagado${cd ? ` (${cd.moneda})` : ''}`} ayuda={`Falta pagar ${dinero(saldo, moneda)}. Si se paga una parte, escribí solo esa parte.`}>
-          <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
+          <input inputMode="decimal" data-miles value={monto} onChange={(e) => setMonto(e.target.value)} />
         </Campo>
         {otraMoneda && (
           <Campo label={`Cuánto cancela (${moneda})`} ayuda="Vacío = se calcula con el tipo de cambio del día.">
-            <input inputMode="decimal" value={montoDoc} onChange={(e) => setMontoDoc(e.target.value)} />
+            <input inputMode="decimal" data-miles value={montoDoc} onChange={(e) => setMontoDoc(e.target.value)} />
           </Campo>
         )}
       </div>
@@ -574,13 +574,13 @@ export function PagarGasto({ gastoId, moneda, saldo, onListo }: { gastoId: numbe
       {conRecargos && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Campo label={`Interés por mora (${moneda})`}>
-            <input inputMode="decimal" value={mora} onChange={(e) => setMora(e.target.value)} />
+            <input inputMode="decimal" data-miles value={mora} onChange={(e) => setMora(e.target.value)} />
           </Campo>
           <Campo label={`Gastos de cobranza (${moneda})`}>
-            <input inputMode="decimal" value={cobranza} onChange={(e) => setCobranza(e.target.value)} />
+            <input inputMode="decimal" data-miles value={cobranza} onChange={(e) => setCobranza(e.target.value)} />
           </Campo>
           <Campo label={`Otros recargos (${moneda})`}>
-            <input inputMode="decimal" value={otros} onChange={(e) => setOtros(e.target.value)} />
+            <input inputMode="decimal" data-miles value={otros} onChange={(e) => setOtros(e.target.value)} />
           </Campo>
           <Campo label="De qué son los otros">
             <input value={otrosDetalle} maxLength={120} onChange={(e) => setOtrosDetalle(e.target.value)} />

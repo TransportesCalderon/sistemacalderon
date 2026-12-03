@@ -11,7 +11,7 @@ import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
 import { horaLocalAIso, isoAHoraLocal } from '@/shared/lib/fechas';
 import { borrarBorrador, guardarBorrador, leerBorrador } from '@/shared/lib/local';
-import { formatearNumero } from '@/shared/lib/numeros';
+import { formatearNumero, leerNumero } from '@/shared/lib/numeros';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { registroGensetFormSchema, type RegistroGensetFormEntrada } from '../../domain/genset.schemas';
@@ -96,8 +96,8 @@ export function RegistroGensetForm({
   const tipo = watch('tipo');
   const carga = tipo === 'carga';
   const aNumero = (v: unknown) => {
-    const t = String(v ?? '').trim().replace(',', '.');
-    return t === '' || Number.isNaN(Number(t)) ? null : Number(t);
+    const n = leerNumero(String(v ?? ''));
+    return n === null || Number.isNaN(n) ? null : n;
   };
   const litros = aNumero(watch('litros'));
   const precio = aNumero(watch('precioUnitario'));
@@ -189,10 +189,10 @@ export function RegistroGensetForm({
           <input type="datetime-local" {...register('fechaHoraLocal')} />
         </Campo>
         <Campo label="Horómetro (h) *" error={e.horometroH?.message} ayuda="Las horas que marca el genset en este momento.">
-          <input inputMode="decimal" {...register('horometroH')} />
+          <input inputMode="decimal" data-miles {...register('horometroH')} />
         </Campo>
         <Campo label={carga ? 'Litros cargados *' : 'Litros descargados *'} error={e.litros?.message}>
-          <input inputMode="decimal" {...register('litros')} />
+          <input inputMode="decimal" data-miles {...register('litros')} />
         </Campo>
         <Campo label={carga ? 'Chofer *' : 'Chofer'} error={e.choferId?.message} {...(carga ? { ayuda: 'Queda como responsable del combustible del genset.' } : {})}>
           <select {...register('choferId')}>
@@ -231,7 +231,7 @@ export function RegistroGensetForm({
               </select>
             </Campo>
             <Campo label="Precio unitario *" error={e.precioUnitario?.message}>
-              <input inputMode="decimal" {...register('precioUnitario')} />
+              <input inputMode="decimal" data-miles {...register('precioUnitario')} />
             </Campo>
             <Campo label="Moneda *" error={e.moneda?.message}>
               <select {...register('moneda')}>

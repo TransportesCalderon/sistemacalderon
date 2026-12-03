@@ -331,7 +331,7 @@ function NuevoPedido({ onCerrar }: { onCerrar: () => void }) {
           </select>
         </Campo>
         <Campo label="Importe *">
-          <input className={campo} inputMode="decimal" placeholder="0" value={importe} onChange={(e) => setImporte(e.target.value)} />
+          <input className={campo} inputMode="decimal" data-miles placeholder="0" value={importe} onChange={(e) => setImporte(e.target.value)} />
         </Campo>
       </div>
       <Campo label="Para qué es *">
@@ -721,7 +721,7 @@ function Pagar({
         {autorizar && (
           <label className="space-y-1 text-xs text-tinta-suave">
             Monto que se autoriza ({p.moneda})
-            <input className={campo} inputMode="decimal" value={importe} onChange={(e) => setImporte(e.target.value)} />
+            <input className={campo} inputMode="decimal" data-miles value={importe} onChange={(e) => setImporte(e.target.value)} />
           </label>
         )}
         <label className="space-y-1 text-xs text-tinta-suave">
@@ -757,7 +757,7 @@ function Pagar({
         {otraMoneda && (
           <label className="space-y-1 text-xs text-tinta-suave">
             Cuánto salió de la cuenta ({cuenta?.moneda})
-            <input className={campo} inputMode="decimal" placeholder="0" value={montoCuenta} onChange={(e) => setMontoCuenta(e.target.value)} />
+            <input className={campo} inputMode="decimal" data-miles placeholder="0" value={montoCuenta} onChange={(e) => setMontoCuenta(e.target.value)} />
           </label>
         )}
         <label className="space-y-1 text-xs text-tinta-suave">

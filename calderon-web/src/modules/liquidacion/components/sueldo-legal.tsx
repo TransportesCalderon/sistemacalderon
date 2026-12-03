@@ -77,7 +77,7 @@ export function SueldoLegal({ l }: { l: Liquidacion }) {
             {(datos.data?.conceptos ?? []).map((c) => (
               <Campo key={c.codigo} label={`${c.nombre}${c.imponible ? '' : ' (no imponible)'}`}>
                 <input
-                  inputMode="numeric"
+                  inputMode="numeric" data-miles
                   value={importes[c.codigo] ?? ''}
                   placeholder="0"
                   onChange={(e) => setImportes({ ...importes, [c.codigo]: e.target.value })}

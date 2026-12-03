@@ -567,7 +567,7 @@ export function NuevaOrden({
           label={`Litros aproximados${enChile && pago === 'transferencia' ? ' *' : ' (opcional)'}`}
           ayuda="El sistema no sabe cuánto le falta a este camión. Escribí más o menos cuántos litros va a cargar: con eso se calcula la plata."
         >
-          <input className="h-12 text-base" inputMode="decimal" value={litrosEstTxt} onChange={(e) => setLitrosEstTxt(e.target.value)} placeholder="Ej. 600" />
+          <input className="h-12 text-base" inputMode="decimal" data-miles value={litrosEstTxt} onChange={(e) => setLitrosEstTxt(e.target.value)} placeholder="Ej. 600" />
         </Campo>
       )}
 
@@ -581,7 +581,7 @@ export function NuevaOrden({
               : 'Sin cargas anteriores en esa estación: escribí a cuánto está.'
           }
         >
-          <input className="h-12 text-base" inputMode="decimal" value={precioMostrado} onChange={(e) => setPrecioTxt(e.target.value)} />
+          <input className="h-12 text-base" inputMode="decimal" data-miles value={precioMostrado} onChange={(e) => setPrecioTxt(e.target.value)} />
         </Campo>
       )}
 
@@ -911,7 +911,7 @@ export function Litros({ valor, onCambiar, etiqueta, ejemplo }: { valor: string;
       <span className="sr-only">{etiqueta}</span>
       <input
         className="h-12 min-w-0 flex-1 border-0 bg-transparent text-lg outline-none"
-        inputMode="decimal"
+        inputMode="decimal" data-miles
         autoFocus
         value={valor}
         onChange={(e) => onCambiar(e.target.value)}

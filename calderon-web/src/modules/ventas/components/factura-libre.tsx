@@ -64,10 +64,10 @@ export function FacturaLibre({ onCreada, onCerrar }: { onCreada: (id: number) =>
               />
             </Campo>
             <Campo label={i === 0 ? 'Cantidad' : ''}>
-              <input inputMode="decimal" value={f.cantidad} onChange={(e) => cambiar(f.clave, { cantidad: e.target.value })} />
+              <input inputMode="decimal" data-miles value={f.cantidad} onChange={(e) => cambiar(f.clave, { cantidad: e.target.value })} />
             </Campo>
             <Campo label={i === 0 ? 'Precio USD' : ''}>
-              <input inputMode="decimal" value={f.precio} onChange={(e) => cambiar(f.clave, { precio: e.target.value })} />
+              <input inputMode="decimal" data-miles value={f.precio} onChange={(e) => cambiar(f.clave, { precio: e.target.value })} />
             </Campo>
             <button
               type="button"

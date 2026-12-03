@@ -135,7 +135,7 @@ export function ReciboForm({
               </td>
               <td className={cn(TD, "text-right")}>
                 <input
-                  inputMode="decimal"
+                  inputMode="decimal" data-miles
                   aria-label={`Monto de ${x.numeroFiscal ?? x.numero}`}
                   className={cn(CONTROL_FILTRO, "w-32 text-right")}
                   value={montos[x.id] ?? String(x.saldo)}

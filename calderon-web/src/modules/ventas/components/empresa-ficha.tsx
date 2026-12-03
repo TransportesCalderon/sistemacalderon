@@ -555,10 +555,10 @@ function FormNegocio({ e, n, onListo }: { e: Empresa; n: Negocio | null; onListo
         </select>
       </Campo>
       <Campo label="Viajes por mes (estimado)">
-        <input inputMode="decimal" value={v.viajesMes} onChange={(x) => setV({ ...v, viajesMes: x.target.value })} />
+        <input inputMode="decimal" data-miles value={v.viajesMes} onChange={(x) => setV({ ...v, viajesMes: x.target.value })} />
       </Campo>
       <Campo label="Valor por mes (USD, estimado)">
-        <input inputMode="decimal" value={v.valorMensualUsd} onChange={(x) => setV({ ...v, valorMensualUsd: x.target.value })} />
+        <input inputMode="decimal" data-miles value={v.valorMensualUsd} onChange={(x) => setV({ ...v, valorMensualUsd: x.target.value })} />
       </Campo>
       <Campo label="Cierre estimado">
         <input type="date" value={v.cierreEstimado} onChange={(x) => setV({ ...v, cierreEstimado: x.target.value })} />
