@@ -2437,6 +2437,10 @@ export type Database = {
       // Cambio 360: órdenes de Chile vencidas sin ticket
       fn_ordenes_vencidas_sin_ticket: { Args: Record<string, never>; Returns: Json };
       fn_registrar_carga_orden: { Args: { p_orden: number; p_inicia_viaje: boolean; p_ajustes?: Json }; Returns: Json };
+      // Migración 424: carga registrada a mano y orden de carga
+      fn_registrar_carga_orden_otra: { Args: { p_orden: number; p_inicia_viaje: boolean; p_ajustes?: Json }; Returns: Json };
+      fn_unir_orden_con_carga: { Args: { p_orden: number; p_carga: number }; Returns: Json };
+      fn_cargas_parecidas: { Args: Record<string, never>; Returns: Json };
       // Migración 252: órdenes de carga para gensets
       fn_gensets_para_orden: { Args: Record<string, never>; Returns: Json };
       fn_preparar_orden_genset: { Args: { p_genset: number; p_estacion?: number | null }; Returns: Json };
