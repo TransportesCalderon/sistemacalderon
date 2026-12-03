@@ -36,5 +36,13 @@ export const useRepartoCaja = (opciones: OpcionesReparto) =>
     queryFn: () => planCajaRepository(browserDb()).reparto(opciones),
     placeholderData: keepPreviousData,
   });
+/** Migración 418 · «Iris recomienda» (con la caja de hoy, o con plata que entra). */
+export const useIrisCaja = (entra: number | null) =>
+  useQuery({
+    queryKey: ['finanzas', 'plan-caja', 'iris', entra],
+    queryFn: () => planCajaRepository(browserDb()).consejoIris(entra),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
 export const useGuardarReglasReparto = () => useEscritura(guardarReglasReparto);
 export const useGuardarMoraCaja = () => useEscritura(guardarMoraCaja);

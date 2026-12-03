@@ -35,6 +35,7 @@ import {
 import { useAjustarPlanCaja, useCerrarPartidaCaja, useGuardarPartidaCaja, usePlanCaja } from '../queries/plan-caja.hooks';
 import { Aviso, Indicador, SeccionPlegada } from './comun';
 import { DisponibleHoy, RepartoCaja } from './reparto-caja';
+import { IrisCaja } from './iris-caja';
 
 const diaMes = (d: string | null) => (d ? formatearFechaDia(d).slice(0, 5) : '—');
 const MONEDAS_PARTIDA = ['CLP', 'USD', 'ARS'] as const;
@@ -126,6 +127,9 @@ export function PlanCaja({ onVerPorCobrar, onVerPorPagar }: { onVerPorCobrar?: (
           <FormPartida key={alta} plan={plan} tipo={alta} onCerrar={() => setAlta(null)} />
         </section>
       )}
+
+      {/* Migración 418: Iris, asesora de caja: qué pagar primero */}
+      <IrisCaja onVerPorPagar={onVerPorPagar} />
 
       {/* Migración 369: cuánta plata hay libre hoy, antes que nada */}
       <DisponibleHoy />

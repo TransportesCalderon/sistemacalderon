@@ -108,6 +108,8 @@ export interface CuentaDinero {
   saldoInicial: number;
   saldoInicialFecha: string;
   activa: boolean;
+  /** Migración 422 · cuenta interna de ajustes o conciliaciones: no se muestra en Bancos ni en «Hoy». */
+  deAjuste: boolean;
   saldo: number;
   saldoClp: number | null;
   cartolaSaldo: number | null;
@@ -146,6 +148,7 @@ export const parsearCuentasDinero = (raw: unknown): CuentaDinero[] =>
     saldoInicial: num(c.saldo_inicial),
     saldoInicialFecha: String(c.saldo_inicial_fecha),
     activa: c.activa !== false,
+    deAjuste: c.de_ajuste === true,
     saldo: num(c.saldo),
     saldoClp: numN(c.saldo_clp),
     cartolaSaldo: numN(c.cartola_saldo),

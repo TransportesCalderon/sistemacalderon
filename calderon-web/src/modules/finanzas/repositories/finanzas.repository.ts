@@ -132,6 +132,7 @@ export const finanzasRepository = (db: Db) => {
             saldo_inicial: c.saldoInicial ?? 0,
             saldo_inicial_fecha: c.saldoInicialFecha,
             activa: c.activa,
+            ...(c.deAjuste === undefined ? {} : { de_ajuste: c.deAjuste }),
           } as Json,
         }),
       );
