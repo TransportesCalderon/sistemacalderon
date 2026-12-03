@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { browserDb } from '@/shared/supabase/browser';
 import { invalidar } from '@/shared/query/invalidar';
-import { anularOrdenCarga, aprobarSolicitudCarga, crearOrdenCarga, rechazarSolicitudCarga, crearOrdenGenset, registrarCargaOrden, guardarCorreoEstacion, revisarOrdenCarga, terminarOrdenCarga, terminarOrdenCargaOficina, informarCargaTarjeta, noCargueOrden } from '../actions/orden-carga.actions';
+import { anularOrdenCarga, aprobarSolicitudCarga, crearOrdenCarga, rechazarSolicitudCarga, crearOrdenGenset, registrarCargaOrden, guardarCorreoEstacion, revisarOrdenCarga, terminarOrdenCarga, terminarOrdenCargaOficina, informarCargaTarjeta, noCargueOrden, unirOrdenConCarga } from '../actions/orden-carga.actions';
 import { ordenCargaRepository } from '../repositories/orden-carga.repository';
 
 /** Migración 234 · Órdenes de carga de combustible. */
@@ -61,6 +61,10 @@ export const useInformarCargaTarjeta = () => useAccion(informarCargaTarjeta, 'ch
 export const useVencidasSinTicket = (activo: boolean) =>
   useQuery({ queryKey: ['combustible', 'ordenes', 'vencidas-sin-ticket'] as const, queryFn: () => repo().vencidasSinTicket(), enabled: activo, refetchInterval: activo ? 60_000 : false });
 export const useNoCargueOrden = () => useAccion(noCargueOrden, 'chofer_portal');
+// Migración 424: la orden cuyo tractor ya tiene la carga registrada a mano, y «Es esta carga»
+export const useCargasParecidas = (activo: boolean) =>
+  useQuery({ queryKey: ['combustible', 'ordenes', 'cargas-parecidas'] as const, queryFn: () => repo().cargasParecidas(), enabled: activo, refetchInterval: activo ? 60_000 : false });
+export const useUnirOrdenConCarga = () => useAccion(unirOrdenConCarga, 'combustible');
 // Migración 259: solicitudes de carga pedidas desde Seguimiento de viaje
 export const useSolicitudesCarga = (activo: boolean) =>
   useQuery({ queryKey: ['combustible', 'ordenes', 'solicitudes'] as const, queryFn: () => repo().solicitudes(), enabled: activo, refetchInterval: activo ? 30_000 : false });

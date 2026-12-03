@@ -503,3 +503,41 @@ export const parsearVencidasSinTicket = (d: unknown): VencidasSinTicket => {
 };
 /** Motivo que se propone al anular desde la oficina una orden vencida sin ticket. */
 export const MOTIVO_NO_CARGO = 'No cargó: la orden venció sin ticket';
+
+/**
+ * Migración 424 · Orden abierta cuyo tractor ya tiene una carga registrada sin orden en ese momento (la registraron a
+ * mano desde Cargas). «Es esta carga» las une; «Es otra carga» registra igual la de la orden. Sin esto, la orden
+ * quedaba pidiendo el ticket y, al registrarla, se duplicaba la carga (OC-000039 y OC-000040, 25/11/2026).
+ */
+export interface CargaParecida {
+  ordenId: number;
+  numero: string;
+  cargaId: number;
+  fechaHora: FechaISO | null;
+  litros: number | null;
+  estacion: string | null;
+  /** La carga es de la misma estación que la orden. */
+  mismaEstacion: boolean;
+  medioPago: string | null;
+  importe: number | null;
+  moneda: string | null;
+}
+/** Por orden: la carga que ya está registrada. */
+export const parsearCargasParecidas = (d: unknown): Map<number, CargaParecida> =>
+  new Map(
+    a(d).map((x): [number, CargaParecida] => {
+      const c: CargaParecida = {
+        ordenId: Number(x.orden_id),
+        numero: t(x.numero) ?? '',
+        cargaId: Number(x.carga_id),
+        fechaHora: t(x.fecha_hora) as FechaISO | null,
+        litros: n(x.litros),
+        estacion: t(x.estacion),
+        mismaEstacion: x.misma_estacion !== false,
+        medioPago: t(x.medio_pago),
+        importe: n(x.importe),
+        moneda: t(x.moneda),
+      };
+      return [c.ordenId, c];
+    }),
+  );

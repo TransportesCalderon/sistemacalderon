@@ -85,8 +85,17 @@ export const registrarCargaOrden = createAction({
       faltante_lleno_l: z.number().finite().min(0).nullable().optional(),
       faltante_observacion: z.string().max(500).nullable().optional(),
     }),
+    /** Migración 424: el tractor ya tenía una carga parecida sin orden y quien registra dijo que es otra. */
+    esOtraCarga: z.boolean().optional(),
   }),
-  handler: (d, { db }) => ordenCargaRepository(db).registrarCarga(d.ordenId, d.iniciaViaje, d.ajustes),
+  handler: (d, { db }) => ordenCargaRepository(db).registrarCarga(d.ordenId, d.iniciaViaje, d.ajustes, d.esOtraCarga === true),
+});
+
+/** Migración 424 · «Es esta carga»: la orden queda cerrada con la carga que ya estaba registrada (la base decide quién). */
+export const unirOrdenConCarga = createAction({
+  permiso: ['combustible.cargas:editar', 'combustible.ordenes:editar'],
+  schema: z.object({ ordenId: id, cargaId: id }),
+  handler: (d, { db }) => ordenCargaRepository(db).unirConCarga(d.ordenId, d.cargaId),
 });
 
 /** Migración 252: orden de carga para un genset (aparte de la del camión). */

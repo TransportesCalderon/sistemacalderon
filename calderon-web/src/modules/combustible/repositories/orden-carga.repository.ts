@@ -18,6 +18,8 @@ import {
   parsearCargaTarjetaInformada,
   parsearVencidasSinTicket,
   type VencidasSinTicket,
+  parsearCargasParecidas,
+  type CargaParecida,
   type OpcionesCargaTarjeta,
   type CargaTarjetaInformada,
   type SolicitudCarga,
@@ -97,8 +99,21 @@ export const ordenCargaRepository = (db: Db) => {
       if (r.error && FUNCION_INEXISTENTE.has(r.error.code)) return null;
       return parsearVencidasSinTicket(ok(r));
     },
-    registrarCarga: async (ordenId: number, iniciaViaje: boolean, ajustes: Record<string, unknown>) =>
-      ok(await fue().rpc('fn_registrar_carga_orden', { p_orden: ordenId, p_inicia_viaje: iniciaViaje, p_ajustes: ajustes as Json })) as { carga_id: number },
+    // Migración 424: con «Es otra carga» se registra igual aunque el tractor ya tenga una carga parecida sin orden
+    registrarCarga: async (ordenId: number, iniciaViaje: boolean, ajustes: Record<string, unknown>, esOtraCarga = false) => {
+      const args = { p_orden: ordenId, p_inicia_viaje: iniciaViaje, p_ajustes: ajustes as Json };
+      const r = esOtraCarga ? await fue().rpc('fn_registrar_carga_orden_otra', args) : await fue().rpc('fn_registrar_carga_orden', args);
+      return ok(r) as { carga_id: number };
+    },
+    // Migración 424: órdenes abiertas cuyo tractor ya tiene la carga registrada a mano (null si la base no lo tiene)
+    cargasParecidas: async (): Promise<Map<number, CargaParecida> | null> => {
+      const r = await fue().rpc('fn_cargas_parecidas');
+      if (r.error && FUNCION_INEXISTENTE.has(r.error.code)) return null;
+      return parsearCargasParecidas(ok(r));
+    },
+    // Migración 424: «Es esta carga»
+    unirConCarga: async (ordenId: number, cargaId: number) =>
+      ok(await fue().rpc('fn_unir_orden_con_carga', { p_orden: ordenId, p_carga: cargaId })) as { orden: string; carga_id: number },
     // Migración 252: órdenes para gensets
     gensets: async (): Promise<GensetOpcion[]> => parsearGensetsOrden(ok(await fue().rpc('fn_gensets_para_orden'))),
     prepararGenset: async (gensetId: number, estacionId: number | null): Promise<PreparadoGenset> =>
