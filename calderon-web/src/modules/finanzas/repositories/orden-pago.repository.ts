@@ -7,6 +7,7 @@ import {
   type OrdenPagoCreada,
   type SaldoProveedor,
 } from '../domain/orden-pago';
+import { parsearMayorProveedor, type MayorProveedor, type OpcionesMayor } from '../domain/mayor-proveedor';
 
 const ok = <T>(r: { data: T; error: unknown }): T => {
   if (r.error) throw new RepoError(r.error as never);
@@ -33,6 +34,18 @@ export function ordenPagoRepository(db: Db) {
     saldos: async (): Promise<SaldoProveedor[]> => parsearSaldosProveedores(ok(await fin().rpc('fn_cuenta_proveedores'))),
     cuenta: async (proveedorId: number, moneda: string): Promise<CuentaProveedor> =>
       parsearCuentaProveedor(ok(await fin().rpc('fn_cuenta_proveedor', { p_proveedor: proveedorId, p_moneda: moneda }))),
+    /** Migración 417 · Los movimientos por fecha (el mayor del proveedor), con o sin los remitos. null = la base todavía no la tiene. */
+    mayor: async (proveedorId: number, moneda: string, o: OpcionesMayor): Promise<MayorProveedor | null> => {
+      const r = await fin().rpc('fn_cuenta_proveedor_movimientos', {
+        p_proveedor: proveedorId,
+        p_moneda: moneda,
+        p_desde: o.desde,
+        p_hasta: o.hasta,
+        p_remitos: o.remitos,
+      });
+      if (r.error && ['PGRST202', '42883'].includes((r.error as { code?: string }).code ?? '')) return null;
+      return parsearMayorProveedor(ok(r));
+    },
     registrar: async (d: OrdenPagoEntrada): Promise<OrdenPagoCreada> =>
       parsearOrdenPagoCreada(
         ok(
