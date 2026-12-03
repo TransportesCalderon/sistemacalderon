@@ -10,7 +10,7 @@ import { mesDe, nombreMes } from '@/shared/lib/meses';
 import { formatearNumero } from '@/shared/lib/numeros';
 import { TARJETA } from '@/shared/ui/clases';
 import { ElegirMes } from '@/shared/ui/elegir-mes';
-import { ETIQUETA_SITUACION, operacionesQueFaltan, situacionMeta, situacionPlata, type MetaMes, type SituacionCamion, type TableroOperaciones as Datos } from '../domain/tablero';
+import { ETIQUETA_SITUACION, situacionMeta, type MetaMes, type SituacionCamion, type TableroOperaciones as Datos } from '../domain/tablero';
 import { useTableroOperaciones } from '../queries/tablero.hooks';
 
 const COLOR_SITUACION: Record<SituacionCamion, string> = {
@@ -25,7 +25,6 @@ type ColorTema = 'error' | 'exito' | 'tinta-suave';
 const TRAZO: Record<ColorTema, string> = { error: 'stroke-error', exito: 'stroke-exito', 'tinta-suave': 'stroke-tinta-suave' };
 const RELLENO: Record<ColorTema, string> = { error: 'fill-error', exito: 'fill-exito', 'tinta-suave': 'fill-tinta-suave' };
 const num = (v: number | null | undefined, d = 0) => formatearNumero(v, d);
-const usd = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${formatearNumero(v, 0)} USD`);
 const diaMes = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
 
 /**
@@ -63,6 +62,8 @@ export function TableroOperaciones() {
     );
   }
   const mes = nombreMes(data.mes);
+  // A Operaciones no se le muestran montos: los avisos de la cuenta de Iris que hablan de plata no van acá
+  const avisos = data.avisos.filter((x) => !/USD|CLP|\$|dólar/i.test(x));
   const cerrado = data.cerrado;
   return (
     <div className={cn('space-y-5', mesElegido && pedido.isPlaceholderData && 'opacity-60')}>
@@ -78,8 +79,8 @@ export function TableroOperaciones() {
       </p>
       {cerrado && (
         <p className="rounded-lg border border-borde bg-fondo p-3 text-xs text-tinta-suave">
-          Las operaciones, la eficiencia, los clientes y los km son los de ese mes. El equilibrio, lo que deja cada operación y los camiones disponibles son
-          los de hoy: la base no guarda cómo eran ese mes.
+          Las operaciones, la eficiencia, los clientes y los km son los de ese mes. Los camiones disponibles son los de hoy: la base no guarda cuántos había
+          ese mes.
         </p>
       )}
       <Meta d={data} />
@@ -97,11 +98,11 @@ export function TableroOperaciones() {
         <Clientes d={data} />
         <Camiones d={data} />
       </div>
-      {!cerrado && data.avisos.length > 0 && (
+      {!cerrado && avisos.length > 0 && (
         <section className="rounded-lg border border-alerta/30 bg-alerta-suave p-3 text-sm text-alerta">
           <p className="font-medium">Para que los números sean más justos</p>
           <ul className="mt-1 list-inside list-disc space-y-1">
-            {data.avisos.map((a) => (
+            {avisos.map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ul>
@@ -128,7 +129,7 @@ function BarraMeta({ m, cerrado = false }: { m: MetaMes; cerrado?: boolean }) {
   const marcas = [
     m.piso !== null ? { v: m.piso, texto: `Equilibrio ${m.piso}`, color: 'error' as const } : null,
     { v: m.meta, texto: `Meta ${m.meta}`, color: 'exito' as const },
-    m.referencia !== null ? { v: m.referencia, texto: `${m.referenciaMargenPct} % de ganancia: ${m.referencia}`, color: 'tinta-suave' as const } : null,
+    m.referencia !== null ? { v: m.referencia, texto: `Objetivo de Gerencia: ${m.referencia}`, color: 'tinta-suave' as const } : null,
   ].filter((x): x is { v: number; texto: string; color: ColorTema } => x !== null);
   const max = Math.max(m.capacidad, m.proyeccion, m.meta, m.referencia ?? 0, m.piso ?? 0, m.hechas, 10) * 1.08;
   const W = 1000;
@@ -169,10 +170,7 @@ function BarraMeta({ m, cerrado = false }: { m: MetaMes; cerrado?: boolean }) {
 
 function Meta({ d }: { d: Datos }) {
   const m = d.meta;
-  // Migración 427: si la base trae la cuenta en plata, la meta se mira en plata (el conjunto), no en cantidad
-  const p = d.plata;
-  const sit = p ? situacionPlata(p, d.cerrado, m.hechas) : situacionMeta(m, d.cerrado);
-  const faltanOps = p ? operacionesQueFaltan(p, p.faltaMeta) : null;
+  const sit = situacionMeta(m, d.cerrado);
   const tono = sit.tono === 'bien' ? 'border-exito/30 bg-exito/10 text-exito' : sit.tono === 'justo' ? 'border-alerta/30 bg-alerta-suave text-alerta' : 'border-error/30 bg-error-suave text-error';
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')}>
@@ -183,46 +181,13 @@ function Meta({ d }: { d: Datos }) {
       <p role="status" className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm font-medium', tono)}>
         {sit.tono === 'bien' ? <Check className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />} {sit.texto}
       </p>
-      {p && (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Dato
-              titulo={d.cerrado ? 'Facturaron las operaciones' : 'Facturan las operaciones (a este ritmo)'}
-              valor={usd(d.cerrado ? p.ingreso : p.ingresoProyectado)}
-              detalle={d.cerrado ? `${m.hechas} operaciones, cada una con su precio` : `hasta hoy ${usd(p.ingreso)} en ${m.hechas} operaciones`}
-            />
-            <Dato
-              titulo={d.cerrado ? 'Dejaron, después de hacerlas' : 'Dejan, después de hacerlas'}
-              valor={usd(d.cerrado ? p.aporte : p.aporteProyectado)}
-              detalle={`menos combustible, frío, canon y gastos de viaje${d.cerrado ? ` (${usd(p.gastoDeLosViajes)})` : ''}`}
-            />
-            <Dato titulo={d.cerrado ? 'Había que cubrir' : 'Hay que cubrir en el mes'} valor={usd(p.aCubrir)} detalle={p.conCuotas ? 'gastos fijos, choferes y cuotas' : 'gastos fijos y choferes'} />
-            <Dato
-              titulo={p.resultadoProyectado >= 0 ? (d.cerrado ? 'Quedó' : 'Queda') : d.cerrado ? 'Faltó' : 'Falta'}
-              valor={usd(Math.abs(p.resultadoProyectado))}
-              detalle={
-                p.faltaMeta <= 0
-                  ? `meta cumplida: ganar ${p.metaMargenPct} % de lo facturado`
-                  : `para la meta (ganar ${p.metaMargenPct} %) ${d.cerrado ? 'faltaron' : 'faltan'} ${usd(p.faltaMeta)}${faltanOps ? `, unas ${faltanOps} operaciones como las de este mes` : ''}`
-              }
-              tono={p.faltaMeta <= 0 ? 'bien' : p.faltaEquilibrio <= 0 ? 'alerta' : 'mal'}
-            />
-          </div>
-          {p.sinPrecio > 0 && (
-            <p className="text-xs text-alerta">
-              {p.sinPrecio} {p.sinPrecio === 1 ? 'operación del mes no tiene' : 'operaciones del mes no tienen'} precio ni factura: se {p.sinPrecio === 1 ? 'contó' : 'contaron'} con el precio promedio. Cargar el precio afina la cuenta.
-            </p>
-          )}
-          <p className="text-xs font-medium text-tinta-suave">En cantidad de operaciones (referencia)</p>
-        </>
-      )}
       <BarraMeta m={m} cerrado={d.cerrado} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato
-          titulo={p ? 'En cantidad' : d.cerrado ? 'Faltaron para la meta' : 'Faltan para la meta'}
-          valor={p ? `${m.hechas} de ${m.meta} operaciones` : m.faltan === 0 ? 'Meta cumplida' : `${m.faltan} operaciones`}
-          detalle={p ? 'la meta se mira en plata; la cantidad es una referencia' : d.cerrado ? `se hicieron ${m.hechas} de ${m.meta}` : m.faltan > 0 && m.porDia !== null ? `${num(m.porDia, 1)} por día en lo que queda (venimos haciendo ${num(m.ritmoPorDia, 1)})` : null}
-          tono={p ? undefined : m.faltan === 0 || (!d.cerrado && m.porDia !== null && m.ritmoPorDia !== null && m.ritmoPorDia >= m.porDia) ? 'bien' : 'alerta'}
+          titulo={d.cerrado ? 'Faltaron para la meta' : 'Faltan para la meta'}
+          valor={m.faltan === 0 ? 'Meta cumplida' : `${m.faltan} operaciones`}
+          detalle={d.cerrado ? `se hicieron ${m.hechas} de ${m.meta}` : m.faltan > 0 && m.porDia !== null ? `${num(m.porDia, 1)} por día en lo que queda (venimos haciendo ${num(m.ritmoPorDia, 1)})` : null}
+          tono={m.faltan === 0 || (!d.cerrado && m.porDia !== null && m.ritmoPorDia !== null && m.ritmoPorDia >= m.porDia) ? 'bien' : 'alerta'}
         />
         <Dato
           titulo={d.cerrado ? 'Lo máximo posible en el mes' : 'Lo máximo posible este mes'}
@@ -235,16 +200,25 @@ function Meta({ d }: { d: Datos }) {
           detalle={m.metaPorCamion !== null ? `la meta pide ${num(m.metaPorCamion, 1)} en el mes` : null}
         />
         <Dato
-          titulo="Lo que deja cada operación"
-          valor={usd(m.aportePorOperacion)}
-          detalle={m.ingresoPorOperacion !== null ? `precio ${num(m.ingresoPorOperacion)} − gasto de hacerla ${num(m.gastoPorOperacion)}` : null}
+          titulo="La meta, por semana"
+          valor={`${num(m.metaPorSemana, 1)} operaciones`}
+          detalle={m.pisoPorSemana !== null ? `para no perder plata, ${num(m.pisoPorSemana, 1)} por semana` : null}
         />
       </div>
+      {/* 03/12/2026: a Operaciones se le habla en cantidad de operaciones, no en plata. La plata se usa solo para calcular la meta. */}
       <p className="text-xs text-tinta-suave">
-        <b>Equilibrio</b>: las operaciones que cubren {m.pisoConCuotas ? 'los gastos fijos y las cuotas' : 'los gastos fijos'} ({usd(m.aCubrir)} por mes ÷ lo que deja cada una)
-        {m.pisoConCuotas && m.equilibrioSoloGastos !== null ? `; solo los gastos piden ${m.equilibrioSoloGastos}` : ''}. <b>Meta</b>: lo hecho en las últimas 4 semanas ({m.ultimas4Semanas},{' '}
-        {num(m.porSemanaUltimas4, 1)} por semana) llevado al mes + {m.mejoraPct} %, nunca menos que el equilibrio ni más de lo máximo posible
-        {m.gananciaConLaMeta !== null ? `. Con la meta quedan ${usd(m.gananciaConLaMeta)} (${num(m.margenConLaMetaPct, 1)} % de lo facturado)` : ''}.
+        {m.metaSegun === 'rentabilidad' ? (
+          <>
+            <b>Equilibrio</b>: las operaciones que hacen falta para que la empresa no pierda plata. <b>Meta</b>: las que hacen falta para cubrir todo y además ganar
+            lo que pide Gerencia. Las dos salen de la rentabilidad de las operaciones del mes tomadas en conjunto (su precio y el gasto de hacerlas) contra los gastos
+            fijos: si las operaciones del mes dejan más, hacen falta menos; si dejan menos, hacen falta más. Nunca más de lo máximo posible.
+          </>
+        ) : (
+          <>
+            <b>Equilibrio</b>: las operaciones que hacen falta para que la empresa no pierda plata. <b>Meta</b>: lo hecho en las últimas 4 semanas ({m.ultimas4Semanas},{' '}
+            {num(m.porSemanaUltimas4, 1)} por semana) llevado al mes + {m.mejoraPct} %, nunca menos que el equilibrio ni más de lo máximo posible.
+          </>
+        )}
       </p>
     </section>
   );
@@ -430,17 +404,18 @@ function Orden({ d }: { d: Datos }) {
 }
 
 function Clientes({ d }: { d: Datos }) {
-  const filas = d.clientes;
-  const max = Math.max(...filas.map((c) => c.aporteUsd ?? 0), 1);
-  const total = filas.reduce((t, c) => t + Math.max(c.aporteUsd ?? 0, 0), 0);
-  const primero = filas[0];
-  const conc = primero && total > 0 && (primero.aporteUsd ?? 0) > 0 ? Math.round((100 * (primero.aporteUsd ?? 0)) / total) : null;
+  // 03/12/2026: en cantidad de operaciones (a Operaciones no se le muestra plata)
+  const filas = [...d.clientes].sort((x, y) => Number(x.clienteId === null) - Number(y.clienteId === null) || y.operaciones - x.operaciones);
+  const max = Math.max(...filas.map((c) => c.operaciones), 1);
+  const total = filas.reduce((t, c) => t + c.operaciones, 0);
+  const primero = filas.find((c) => c.clienteId !== null);
+  const conc = primero && total > 0 ? Math.round((100 * primero.operaciones) / total) : null;
   return (
     <section className={cn(TARJETA, 'space-y-2 p-4')}>
-      <h2 className="font-semibold text-tinta">Lo que deja cada cliente · {d.cerrado ? 'en el mes' : 'últimos 30 días'}</h2>
+      <h2 className="font-semibold text-tinta">Operaciones por cliente · {d.cerrado ? 'en el mes' : 'últimos 30 días'}</h2>
       {conc !== null && primero && (
         <p className={cn('text-xs', conc >= 40 ? 'text-alerta' : 'text-tinta-suave')}>
-          {primero.cliente} es el {conc} % de lo que dejan los clientes{conc >= 40 ? ': si se cae, el mes queda corto.' : '.'}
+          {primero.cliente} es el {conc} % de las operaciones{conc >= 40 ? ': si se cae, el mes queda corto.' : '.'}
         </p>
       )}
       {filas.length === 0 ? (
@@ -452,11 +427,13 @@ function Clientes({ d }: { d: Datos }) {
               <div className="flex flex-wrap justify-between gap-2">
                 <span className="font-medium text-tinta">{c.cliente}</span>
                 <span className="text-tinta-suave tabular-nums">
-                  {usd(c.aporteUsd)} · {c.operaciones} op.{c.sinPrecio > 0 ? ` · ${c.sinPrecio} sin precio` : ''}
+                  {c.operaciones} {c.operaciones === 1 ? 'operación' : 'operaciones'}
+                  {total > 0 ? ` · ${Math.round((100 * c.operaciones) / total)} %` : ''}
+                  {c.sinPrecio > 0 ? ` · ${c.sinPrecio} sin precio cargado` : ''}
                 </span>
               </div>
               <span className="block h-2 overflow-hidden rounded-full bg-fondo" aria-hidden>
-                <span className="block h-full rounded-full bg-marca" style={{ width: `${Math.max(2, Math.round((100 * Math.max(c.aporteUsd ?? 0, 0)) / max))}%` }} />
+                <span className="block h-full rounded-full bg-marca" style={{ width: `${Math.max(2, Math.round((100 * c.operaciones) / max))}%` }} />
               </span>
             </li>
           ))}
