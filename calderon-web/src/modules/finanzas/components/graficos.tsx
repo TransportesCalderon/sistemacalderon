@@ -9,12 +9,12 @@ import { dinero, dineroCorto, mesCorto, mesEje } from '../domain/finanzas.types'
  * (paleta de referencia: azul #2a78d6, naranja #eb6834, rojo #e34948 sobre blanco).
  * Cada barra tiene su ayuda al pasar el mouse; los textos van en tinta, no en el color de la serie.
  */
-const AZUL = '#2a78d6';
-const NARANJA = '#eb6834';
-const ROJO = '#e34948';
+export const AZUL = '#2a78d6';
+export const NARANJA = '#eb6834';
+export const ROJO = '#e34948';
 
 /** Escala «linda» para el eje: 0 y 3 o 4 marcas redondas. */
-function escala(min: number, max: number) {
+export function escala(min: number, max: number) {
   const lo = Math.min(0, min);
   const hi = Math.max(0, max);
   const rango = hi - lo || 1;
@@ -29,7 +29,7 @@ function escala(min: number, max: number) {
 }
 
 /** Barra con la punta redondeada (4px) y la base pegada al cero. */
-function barra(x: number, y0: number, y1: number, ancho: number) {
+export function barra(x: number, y0: number, y1: number, ancho: number) {
   const r = Math.min(4, ancho / 2, Math.abs(y1 - y0));
   if (Math.abs(y1 - y0) < 0.5) return '';
   if (y1 < y0) {
@@ -42,7 +42,7 @@ const AN = 560;
 const AL = 230;
 const M = { izq: 62, der: 8, arr: 12, aba: 28 };
 
-function Ayuda({ x, children }: { x: number; children: React.ReactNode }) {
+export function Ayuda({ x, children }: { x: number; children: React.ReactNode }) {
   const izq = `${(x / AN) * 100}%`;
   return (
     <div
@@ -55,7 +55,7 @@ function Ayuda({ x, children }: { x: number; children: React.ReactNode }) {
   );
 }
 
-function Leyenda({ items }: { items: { color: string; texto: string }[] }) {
+export function Leyenda({ items }: { items: { color: string; texto: string }[] }) {
   return (
     <div className="flex flex-wrap gap-4 text-xs text-tinta-suave">
       {items.map((i) => (
