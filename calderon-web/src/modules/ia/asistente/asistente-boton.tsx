@@ -4,12 +4,12 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
-import { LoaderCircle, MessageSquarePlus, Mic, Printer, Send, Square, ThumbsDown, ThumbsUp, TriangleAlert, Users, Volume2, X } from 'lucide-react';
+import { History, LoaderCircle, MessageSquarePlus, Mic, Printer, Send, Square, ThumbsDown, ThumbsUp, TriangleAlert, Users, Volume2, X } from 'lucide-react';
 import Image from 'next/image';
 import { useCan } from '@/modules/core/permissions/can';
 import { cn } from '@/shared/lib/cn';
 import { browserDb } from '@/shared/supabase/browser';
-import { asistenteRepository, textoPeriodo, textoSemana, type Fuente, type Turno } from './asistente';
+import { asistenteRepository, cuandoConversacion, textoPeriodo, textoSemana, type Fuente, type Turno } from './asistente';
 import { generarInforme, preguntarAsistente, valorarRespuesta } from './asistente.actions';
 import { parsearMarkdown, type Bloque, type Trozo } from './markdown';
 import { imprimirRespuesta } from './imprimir';
@@ -18,6 +18,28 @@ import { esOrdenDeCallar, PAUSA_REUNION_MS, pareceIncompleta, pedidoParaIris, qu
 import { useEscuchar, useEscucharSiempre, useHablar } from './voz-hooks';
 
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+
+/**
+ * Iris 23 · La conversación abierta se recuerda en este navegador: si el panel se cierra, se recarga la página o se
+ * entra de nuevo, vuelve la misma (la conversación está guardada en la base; acá solo se guarda su número).
+ */
+const CLAVE_CONVERSACION = 'iris.conversacion';
+function leerConversacionGuardada(): number | null {
+  try {
+    const n = Number(window.localStorage.getItem(CLAVE_CONVERSACION));
+    return Number.isInteger(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+function guardarConversacion(id: number | null) {
+  try {
+    if (id) window.localStorage.setItem(CLAVE_CONVERSACION, String(id));
+    else window.localStorage.removeItem(CLAVE_CONVERSACION);
+  } catch {
+    // sin almacenamiento (modo privado): igual queda en «Anteriores»
+  }
+}
 
 /** Iris 22 · Si la base cortó la consulta por tiempo, se dice en castellano y qué hacer. */
 function textoDeCorte(e: unknown): string {
@@ -74,7 +96,9 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [vista, setVista] = useState<'preguntar' | 'informes'>('preguntar');
+  const [vista, setVista] = useState<'preguntar' | 'informes' | 'anteriores'>('preguntar');
+  // Iris 23: abriendo una conversación guardada (la última al abrir el panel, o una de «Anteriores»)
+  const [abriendo, setAbriendo] = useState(false);
   const [reunion, setReunion] = useState(false);
   const nombrada = useRef(0);
   const fondo = useRef<HTMLDivElement>(null);
@@ -94,8 +118,40 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
   }, [turnos, hablar]);
   useEffect(() => callar, [callar]);
 
+  // Iris 23: al abrir el panel vuelve la última conversación (cerrar el panel o recargar la página no la pierde)
+  const abrirConversacion = async (id: number, alAbrirPanel = false) => {
+    callar();
+    setError(null);
+    setAbriendo(true);
+    try {
+      const ts = await repo().conversacion(id);
+      setConversacion(id);
+      setTurnos(ts);
+      setVista('preguntar');
+    } catch {
+      if (alAbrirPanel) guardarConversacion(null);
+      else setError('No se pudo abrir esa conversación.');
+    } finally {
+      setAbriendo(false);
+    }
+  };
+  const abrirRef = useRef(abrirConversacion);
+  abrirRef.current = abrirConversacion;
   useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && onCerrar();
+    const guardada = leerConversacionGuardada();
+    if (guardada) void abrirRef.current(guardada, true);
+  }, []);
+  useEffect(() => {
+    if (conversacion) guardarConversacion(conversacion);
+  }, [conversacion]);
+
+  useEffect(() => {
+    // Iris 23: Esc no cierra mientras se escribe (en un cuadro de texto, Esc es «dejar de escribir»). Igual, cerrar no pierde nada.
+    const alTeclear = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const escribiendo = !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable);
+      if (e.key === 'Escape' && !e.defaultPrevented && !escribiendo) onCerrar();
+    };
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
   }, [onCerrar]);
@@ -303,6 +359,9 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
     setConversacion(null);
     setTurnos([]);
     setError(null);
+    setVista('preguntar');
+    // La anterior no se pierde: queda en «Anteriores»
+    guardarConversacion(null);
   };
 
   const apagado = est && (!est.activo || !est.conClave || !est.conPgNet);
@@ -338,7 +397,19 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
             <Users className="size-4" /> {reunion ? 'Salir de reunión' : 'Modo reunión'}
           </button>
         )}
-        {vista === 'preguntar' && turnos.length > 0 && (
+        {/* Iris 23: las conversaciones guardadas, para volver a abrirlas */}
+        {!reunion && (
+          <button
+            type="button"
+            onClick={() => setVista(vista === 'anteriores' ? 'preguntar' : 'anteriores')}
+            aria-pressed={vista === 'anteriores'}
+            title="Conversaciones anteriores"
+            className={cn('flex items-center gap-1 rounded-md px-2 py-1 text-sm hover:bg-hover', vista === 'anteriores' ? 'bg-marca-suave font-medium text-tinta' : 'text-tinta-suave')}
+          >
+            <History className="size-4" /> Anteriores
+          </button>
+        )}
+        {vista !== 'informes' && turnos.length > 0 && (
           <button type="button" onClick={nueva} className="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-tinta-suave hover:bg-hover">
             <MessageSquarePlus className="size-4" /> Nueva
           </button>
@@ -385,6 +456,8 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
       )}
       {vista === 'informes' ? (
         <InformesVista />
+      ) : vista === 'anteriores' ? (
+        <ConversacionesVista actual={conversacion} abriendo={abriendo} error={error} onAbrir={(id) => void abrirConversacion(id)} onVolver={() => setVista('preguntar')} />
       ) : (
       <>
       <div className="flex-1 space-y-5 overflow-y-auto p-4">
@@ -397,7 +470,12 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
                 : 'La base no tiene pg_net: Iris no puede llamar a la API.'}
           </p>
         )}
-        {turnos.length === 0 && !apagado && (
+        {abriendo && (
+          <p className="flex items-center gap-2 text-sm text-tinta-suave">
+            <LoaderCircle className="size-4 animate-spin" /> Abriendo la conversación…
+          </p>
+        )}
+        {turnos.length === 0 && !apagado && !abriendo && (
           <div className="space-y-3">
             <p className="text-sm text-tinta-suave">
               Hola, soy Iris, el asistente inteligente de IronTrack. Respondo con los números del sistema y te digo de dónde sale cada dato. Solo leo: no cambio nada.
@@ -581,6 +659,73 @@ function PestanaPanel({ activa, onClick, children }: { activa: boolean; onClick:
  * IA-4 · Los informes de los lunes (semana anterior, lunes a domingo). Se arman solos a las 7:00;
  * Gerencia o TI pueden armar el de la semana pasada si no está o dio error.
  */
+/**
+ * Iris 23 · Las conversaciones anteriores (guardadas en la base, solo las propias). Al tocar una, se abre en el chat y se
+ * puede seguir preguntando en ella.
+ */
+function ConversacionesVista({
+  actual,
+  abriendo,
+  error,
+  onAbrir,
+  onVolver,
+}: {
+  actual: number | null;
+  abriendo: boolean;
+  error: string | null;
+  onAbrir: (id: number) => void;
+  onVolver: () => void;
+}) {
+  const lista = useQuery({ queryKey: ['ia', 'asistente', 'conversaciones'], queryFn: () => repo().conversaciones(), staleTime: 0 });
+  return (
+    <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <button type="button" onClick={onVolver} className="text-sm text-marca hover:underline">
+        ← Volver al chat
+      </button>
+      <p className="text-sm text-tinta-suave">Tus conversaciones con Iris quedan guardadas. Tocá una para abrirla y seguir preguntando en ella.</p>
+      {error && <p className="text-sm text-error">{error}</p>}
+      {lista.isPending && (
+        <p className="flex items-center gap-2 text-sm text-tinta-suave">
+          <LoaderCircle className="size-4 animate-spin" /> Buscando…
+        </p>
+      )}
+      {lista.isError && (
+        <p className="text-sm text-error">
+          No se pudo leer la lista. Si dice que la función no existe, falta correr la migración <b>iris_23_conversaciones_anteriores</b>.
+        </p>
+      )}
+      {lista.data && lista.data.length === 0 && <p className="text-sm text-tinta-suave">Todavía no hay conversaciones guardadas.</p>}
+      <ul className="divide-y divide-borde">
+        {(lista.data ?? []).map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              disabled={abriendo}
+              onClick={() => onAbrir(c.id)}
+              className={cn('w-full space-y-0.5 px-2 py-2.5 text-left text-sm hover:bg-hover disabled:opacity-60', c.id === actual && 'bg-marca-suave/50')}
+            >
+              <span className="flex items-center gap-2 text-xs text-tinta-suave">
+                <span>{cuandoConversacion(c.ultima)}</span>
+                <span>
+                  · {c.preguntas} {c.preguntas === 1 ? 'pregunta' : 'preguntas'}
+                </span>
+                {c.id === actual && <span className="font-medium text-marca">· abierta</span>}
+                {c.pensando && (
+                  <span className="flex items-center gap-1">
+                    · <LoaderCircle className="size-3 animate-spin" /> respondiendo
+                  </span>
+                )}
+              </span>
+              <span className="line-clamp-2 block font-medium text-tinta">{c.primera.replace(/^\[Reunión\]\s*/, '')}</span>
+              {c.preguntas > 1 && <span className="line-clamp-1 block text-xs text-tinta-suave">Última: {c.ultimaPregunta.replace(/^\[Reunión\]\s*/, '')}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function InformesVista() {
   const [abierto, setAbierto] = useState<number | null>(null);
   const [armando, setArmando] = useState(false);

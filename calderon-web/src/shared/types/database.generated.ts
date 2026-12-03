@@ -1346,6 +1346,8 @@ export type Database = {
       fn_ia_respuesta: { Args: { p_turno: number }; Returns: Json };
       fn_ia_valorar: { Args: { p_turno: number; p_util: boolean; p_comentario?: string | null }; Returns: undefined };
       fn_ia_conversacion: { Args: { p_conversacion: number }; Returns: Json };
+      // Iris 23: las conversaciones anteriores de quien pregunta
+      fn_ia_conversaciones: { Args: { p_limite?: number }; Returns: Json };
       fn_ia_uso_asistente: { Args: { p_desde: string; p_hasta: string }; Returns: Json };
       // Migración 127 (IA-4): informe semanal
       fn_ia_informes: { Args: { p_limite?: number }; Returns: Json };
