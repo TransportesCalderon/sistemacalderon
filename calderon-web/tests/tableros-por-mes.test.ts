@@ -81,6 +81,11 @@ describe('tableros por mes', () => {
     expect(t.meta.metaSegun).toBe('rentabilidad');
     expect(situacionMeta(t.meta, true).texto).toBe('El mes cerró en 52 operaciones: se cumplió la meta (40).');
     expect(parsearTablero({ meta: { meta: 59 } }).meta.metaSegun).toBe('ritmo');
+    // Migración 432: la meta sale de la contabilidad del mes de referencia
+    const c = parsearTablero({ meta: { hechas: 58, meta: 47, piso: 38, meta_segun: 'contabilidad', meta_mes_referencia: '2026-11-01' } });
+    expect(c.meta.metaSegun).toBe('contabilidad');
+    expect(c.meta.metaMesReferencia).toBe('2026-11-01');
+    expect(situacionMeta(c.meta, true).tono).toBe('bien');
     const pantalla = readFileSync('src/modules/logistica/components/tablero-operaciones.tsx', 'utf8');
     expect(pantalla).not.toMatch(/ USD|usd\(|aporteUsd|ingresoUsd|aCubrir|gananciaConLaMeta/);
     expect(pantalla).toContain('Operaciones por cliente');

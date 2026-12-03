@@ -207,7 +207,14 @@ function Meta({ d }: { d: Datos }) {
       </div>
       {/* 03/12/2026: a Operaciones se le habla en cantidad de operaciones, no en plata. La plata se usa solo para calcular la meta. */}
       <p className="text-xs text-tinta-suave">
-        {m.metaSegun === 'rentabilidad' ? (
+        {m.metaSegun === 'contabilidad' ? (
+          <>
+            <b>Equilibrio</b>: las operaciones que hacen falta para que la empresa no pierda plata. <b>Meta</b>: las que hacen falta para cubrir todo y además ganar
+            lo que pide Gerencia. Las dos salen de los números reales de {m.metaMesReferencia ? nombreMes(m.metaMesReferencia) : 'el último mes cerrado'} (los mismos
+            del tablero de Finanzas): lo que se facturó, lo que costó hacer las operaciones y los gastos fijos, sueldos y cuotas. Si las operaciones dejan más, hacen
+            falta menos; si dejan menos, hacen falta más. Nunca más de lo máximo posible.
+          </>
+        ) : m.metaSegun === 'rentabilidad' ? (
           <>
             <b>Equilibrio</b>: las operaciones que hacen falta para que la empresa no pierda plata. <b>Meta</b>: las que hacen falta para cubrir todo y además ganar
             lo que pide Gerencia. Las dos salen de la rentabilidad de las operaciones del mes tomadas en conjunto (su precio y el gasto de hacerlas) contra los gastos

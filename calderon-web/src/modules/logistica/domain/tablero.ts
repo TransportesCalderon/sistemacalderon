@@ -27,7 +27,9 @@ export interface MetaMes {
   equilibrioSoloGastos: number | null;
   meta: number;
   /** Migración 430 · de dónde sale la meta: de la rentabilidad del conjunto de operaciones del mes, o del ritmo de las últimas 4 semanas. */
-  metaSegun: 'rentabilidad' | 'ritmo';
+  metaSegun: 'contabilidad' | 'rentabilidad' | 'ritmo';
+  /** Migración 432 · el mes cuyos números reales se usaron para la meta («AAAA-MM-01»); null si no vino. */
+  metaMesReferencia: string | null;
   metaSinTopes: number;
   ultimas4Semanas: number;
   porSemanaUltimas4: number;
@@ -153,7 +155,8 @@ export function parsearTablero(raw: unknown): TableroOperaciones {
       pisoConCuotas: m.piso_con_cuotas === true,
       equilibrioSoloGastos: n(m.equilibrio_solo_gastos),
       meta: n(m.meta) ?? 0,
-      metaSegun: m.meta_segun === 'rentabilidad' ? 'rentabilidad' : 'ritmo',
+      metaSegun: m.meta_segun === 'contabilidad' ? 'contabilidad' : m.meta_segun === 'rentabilidad' ? 'rentabilidad' : 'ritmo',
+      metaMesReferencia: s(m.meta_mes_referencia),
       metaSinTopes: n(m.meta_sin_topes) ?? 0,
       ultimas4Semanas: n(m.ultimas_4_semanas) ?? 0,
       porSemanaUltimas4: n(m.por_semana_ultimas_4) ?? 0,
