@@ -99,9 +99,33 @@ export interface Eficiencia {
   operacionesPorCamion: number | null;
 }
 
+/**
+ * Migración 427 · La meta en plata (USD): lo que deja el conjunto de las operaciones del mes contra lo que hay que cubrir.
+ * En el mes en curso, «proyectado» es a este ritmo; en un mes cerrado es lo que pasó.
+ */
+export interface PlataMes {
+  ingreso: number;
+  gastoDeLosViajes: number;
+  aporte: number;
+  aCubrir: number;
+  conCuotas: boolean;
+  ingresoProyectado: number;
+  aporteProyectado: number;
+  resultadoProyectado: number;
+  margenProyectadoPct: number | null;
+  metaMargenPct: number;
+  metaAporte: number;
+  faltaEquilibrio: number;
+  faltaMeta: number;
+  aportePorOperacion: number | null;
+  sinPrecio: number;
+}
+
 export interface TableroOperaciones {
   hoy: string;
   mes: string;
+  /** Migración 427 · null si la base no la tiene o Iris no pudo medir el gasto por operación. */
+  plata: PlataMes | null;
   /** Migración 425 · es un mes anterior, ya terminado (el tablero está parado en su último día). */
   cerrado: boolean;
   /** Migración 425 · el primer mes con operaciones (para elegir mes); null si la base no lo informa. */
@@ -130,6 +154,53 @@ const camion = (x: Obj): CamionTablero => ({
   kmVaciosPct: n(x.km_vacios_pct),
 });
 
+function plata(raw: unknown): PlataMes | null {
+  const p = o(raw);
+  if (n(p.a_cubrir_usd) === null || n(p.aporte_usd) === null) return null;
+  return {
+    ingreso: n(p.ingreso_usd) ?? 0,
+    gastoDeLosViajes: n(p.gasto_de_los_viajes_usd) ?? 0,
+    aporte: n(p.aporte_usd) ?? 0,
+    aCubrir: n(p.a_cubrir_usd) ?? 0,
+    conCuotas: p.con_cuotas === true,
+    ingresoProyectado: n(p.ingreso_proyectado_usd) ?? 0,
+    aporteProyectado: n(p.aporte_proyectado_usd) ?? 0,
+    resultadoProyectado: n(p.resultado_proyectado_usd) ?? 0,
+    margenProyectadoPct: n(p.margen_proyectado_pct),
+    metaMargenPct: n(p.meta_margen_pct) ?? 12,
+    metaAporte: n(p.meta_aporte_usd) ?? 0,
+    faltaEquilibrio: n(p.falta_equilibrio_usd) ?? 0,
+    faltaMeta: n(p.falta_meta_usd) ?? 0,
+    aportePorOperacion: n(p.aporte_por_operacion_del_mes_usd),
+    sinPrecio: n(p.sin_precio) ?? 0,
+  };
+}
+
+const usdTexto = (v: number) => `${Math.round(v).toLocaleString('es-AR')} USD`;
+
+/**
+ * Migración 427 · La frase de la meta mirando la plata del conjunto, no la cantidad de operaciones:
+ * bien = cubre todo y deja el margen pedido; justo = cubre todo pero no llega al margen; mal = no cubre.
+ */
+export function situacionPlata(p: PlataMes, cerrado: boolean, operaciones: number): { tono: 'bien' | 'justo' | 'mal'; texto: string } {
+  const cubrir = p.conCuotas ? 'los gastos fijos y las cuotas' : 'los gastos fijos';
+  const margen = p.margenProyectadoPct === null ? '' : ` (${p.margenProyectadoPct.toLocaleString('es-AR')} % de lo facturado)`;
+  const inicio = cerrado
+    ? `Las ${operaciones} operaciones del mes dejaron ${usdTexto(p.aporte)} después de los gastos de hacerlas y había que cubrir ${usdTexto(p.aCubrir)} de ${cubrir}`
+    : `A este ritmo, las operaciones del mes dejan ${usdTexto(p.aporteProyectado)} después de los gastos de hacerlas y hay que cubrir ${usdTexto(p.aCubrir)} de ${cubrir}`;
+  if (p.faltaMeta <= 0)
+    return { tono: 'bien', texto: `${inicio}: ${cerrado ? 'quedaron' : 'quedan'} ${usdTexto(p.resultadoProyectado)}${margen}. ${cerrado ? 'Se cumplió la meta' : 'Vamos bien: se cumple la meta'} de ganar ${p.metaMargenPct} %.` };
+  if (p.faltaEquilibrio <= 0)
+    return { tono: 'justo', texto: `${inicio}: ${cerrado ? 'quedaron' : 'quedan'} ${usdTexto(p.resultadoProyectado)}${margen}. ${cerrado ? 'Se cubrió todo, pero faltaron' : 'Se cubre todo, pero faltan'} ${usdTexto(p.faltaMeta)} para la meta de ganar ${p.metaMargenPct} %.` };
+  return { tono: 'mal', texto: `${inicio}: ${cerrado ? 'faltaron' : 'faltan'} ${usdTexto(p.faltaEquilibrio)} para no perder plata.` };
+}
+
+/** Cuántas operaciones como las del mes hacen falta para juntar esa plata; null si no se puede decir. */
+export function operacionesQueFaltan(p: PlataMes, falta: number): number | null {
+  if (falta <= 0 || !p.aportePorOperacion || p.aportePorOperacion <= 0) return null;
+  return Math.ceil(falta / p.aportePorOperacion);
+}
+
 export function parsearTablero(raw: unknown): TableroOperaciones {
   const r = o(raw);
   const m = o(r.meta);
@@ -138,6 +209,7 @@ export function parsearTablero(raw: unknown): TableroOperaciones {
   return {
     hoy: s(r.hoy) ?? '',
     mes: s(r.mes) ?? '',
+    plata: plata(r.plata),
     cerrado: r.cerrado === true,
     primerMes: s(r.primer_mes),
     dia: n(r.dia) ?? 1,

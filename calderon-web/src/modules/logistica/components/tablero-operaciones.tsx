@@ -10,7 +10,7 @@ import { mesDe, nombreMes } from '@/shared/lib/meses';
 import { formatearNumero } from '@/shared/lib/numeros';
 import { TARJETA } from '@/shared/ui/clases';
 import { ElegirMes } from '@/shared/ui/elegir-mes';
-import { ETIQUETA_SITUACION, situacionMeta, type MetaMes, type SituacionCamion, type TableroOperaciones as Datos } from '../domain/tablero';
+import { ETIQUETA_SITUACION, operacionesQueFaltan, situacionMeta, situacionPlata, type MetaMes, type SituacionCamion, type TableroOperaciones as Datos } from '../domain/tablero';
 import { useTableroOperaciones } from '../queries/tablero.hooks';
 
 const COLOR_SITUACION: Record<SituacionCamion, string> = {
@@ -169,7 +169,10 @@ function BarraMeta({ m, cerrado = false }: { m: MetaMes; cerrado?: boolean }) {
 
 function Meta({ d }: { d: Datos }) {
   const m = d.meta;
-  const sit = situacionMeta(m, d.cerrado);
+  // Migración 427: si la base trae la cuenta en plata, la meta se mira en plata (el conjunto), no en cantidad
+  const p = d.plata;
+  const sit = p ? situacionPlata(p, d.cerrado, m.hechas) : situacionMeta(m, d.cerrado);
+  const faltanOps = p ? operacionesQueFaltan(p, p.faltaMeta) : null;
   const tono = sit.tono === 'bien' ? 'border-exito/30 bg-exito/10 text-exito' : sit.tono === 'justo' ? 'border-alerta/30 bg-alerta-suave text-alerta' : 'border-error/30 bg-error-suave text-error';
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')}>
@@ -180,13 +183,46 @@ function Meta({ d }: { d: Datos }) {
       <p role="status" className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm font-medium', tono)}>
         {sit.tono === 'bien' ? <Check className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />} {sit.texto}
       </p>
+      {p && (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Dato
+              titulo={d.cerrado ? 'Facturaron las operaciones' : 'Facturan las operaciones (a este ritmo)'}
+              valor={usd(d.cerrado ? p.ingreso : p.ingresoProyectado)}
+              detalle={d.cerrado ? `${m.hechas} operaciones, cada una con su precio` : `hasta hoy ${usd(p.ingreso)} en ${m.hechas} operaciones`}
+            />
+            <Dato
+              titulo={d.cerrado ? 'Dejaron, después de hacerlas' : 'Dejan, después de hacerlas'}
+              valor={usd(d.cerrado ? p.aporte : p.aporteProyectado)}
+              detalle={`menos combustible, frío, canon y gastos de viaje${d.cerrado ? ` (${usd(p.gastoDeLosViajes)})` : ''}`}
+            />
+            <Dato titulo={d.cerrado ? 'Había que cubrir' : 'Hay que cubrir en el mes'} valor={usd(p.aCubrir)} detalle={p.conCuotas ? 'gastos fijos, choferes y cuotas' : 'gastos fijos y choferes'} />
+            <Dato
+              titulo={p.resultadoProyectado >= 0 ? (d.cerrado ? 'Quedó' : 'Queda') : d.cerrado ? 'Faltó' : 'Falta'}
+              valor={usd(Math.abs(p.resultadoProyectado))}
+              detalle={
+                p.faltaMeta <= 0
+                  ? `meta cumplida: ganar ${p.metaMargenPct} % de lo facturado`
+                  : `para la meta (ganar ${p.metaMargenPct} %) ${d.cerrado ? 'faltaron' : 'faltan'} ${usd(p.faltaMeta)}${faltanOps ? `, unas ${faltanOps} operaciones como las de este mes` : ''}`
+              }
+              tono={p.faltaMeta <= 0 ? 'bien' : p.faltaEquilibrio <= 0 ? 'alerta' : 'mal'}
+            />
+          </div>
+          {p.sinPrecio > 0 && (
+            <p className="text-xs text-alerta">
+              {p.sinPrecio} {p.sinPrecio === 1 ? 'operación del mes no tiene' : 'operaciones del mes no tienen'} precio ni factura: se {p.sinPrecio === 1 ? 'contó' : 'contaron'} con el precio promedio. Cargar el precio afina la cuenta.
+            </p>
+          )}
+          <p className="text-xs font-medium text-tinta-suave">En cantidad de operaciones (referencia)</p>
+        </>
+      )}
       <BarraMeta m={m} cerrado={d.cerrado} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato
-          titulo={d.cerrado ? 'Faltaron para la meta' : 'Faltan para la meta'}
-          valor={m.faltan === 0 ? 'Meta cumplida' : `${m.faltan} operaciones`}
-          detalle={d.cerrado ? `se hicieron ${m.hechas} de ${m.meta}` : m.faltan > 0 && m.porDia !== null ? `${num(m.porDia, 1)} por día en lo que queda (venimos haciendo ${num(m.ritmoPorDia, 1)})` : null}
-          tono={m.faltan === 0 || (!d.cerrado && m.porDia !== null && m.ritmoPorDia !== null && m.ritmoPorDia >= m.porDia) ? 'bien' : 'alerta'}
+          titulo={p ? 'En cantidad' : d.cerrado ? 'Faltaron para la meta' : 'Faltan para la meta'}
+          valor={p ? `${m.hechas} de ${m.meta} operaciones` : m.faltan === 0 ? 'Meta cumplida' : `${m.faltan} operaciones`}
+          detalle={p ? 'la meta se mira en plata; la cantidad es una referencia' : d.cerrado ? `se hicieron ${m.hechas} de ${m.meta}` : m.faltan > 0 && m.porDia !== null ? `${num(m.porDia, 1)} por día en lo que queda (venimos haciendo ${num(m.ritmoPorDia, 1)})` : null}
+          tono={p ? undefined : m.faltan === 0 || (!d.cerrado && m.porDia !== null && m.ritmoPorDia !== null && m.ritmoPorDia >= m.porDia) ? 'bien' : 'alerta'}
         />
         <Dato
           titulo={d.cerrado ? 'Lo máximo posible en el mes' : 'Lo máximo posible este mes'}

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cajaDelMes, contraElMesAnterior, ejercicioDelMes } from '@/modules/finanzas/domain/ejercicio-mes';
 import type { EstadoResultados, FlujoCaja } from '@/modules/finanzas/domain/finanzas.types';
-import { parsearTablero, situacionMeta } from '@/modules/logistica/domain/tablero';
+import { operacionesQueFaltan, parsearTablero, situacionMeta, situacionPlata } from '@/modules/logistica/domain/tablero';
 import { finDeMes, mesDe, mesesParaElegir, nombreMes, sumarMeses } from '@/shared/lib/meses';
 
 /** Migración 425 · los tableros de Operaciones y de Finanzas se pueden ver por mes. */
@@ -74,6 +74,30 @@ describe('tableros por mes', () => {
     expect(t.primerMes).toBe('2026-08-01');
     expect(situacionMeta(t.meta, true).texto).toBe('El mes cerró en 58 operaciones: cubrió los gastos (55) pero no llegó a la meta (59).');
     expect(parsearTablero({ hoy: '2026-12-03', mes: '2026-12-01' }).cerrado).toBe(false);
+  });
+
+  it('Operaciones (427): la meta se mira en plata, con las operaciones como conjunto', () => {
+    const base = { hoy: '2026-11-30', mes: '2026-11-01', cerrado: true, meta: { hechas: 52, meta: 58, piso: 55, proyeccion: 52 } };
+    // Pocas operaciones, pero caras: en cantidad «faltaron 6»; en plata se cubrió todo y quedó el margen
+    const bien = parsearTablero({
+      ...base,
+      plata: { ingreso_usd: 250000, gasto_de_los_viajes_usd: 67000, aporte_usd: 183000, a_cubrir_usd: 99500, con_cuotas: true, ingreso_proyectado_usd: 250000,
+        aporte_proyectado_usd: 183000, resultado_proyectado_usd: 83500, margen_proyectado_pct: 33.4, meta_margen_pct: 12, meta_aporte_usd: 129500,
+        falta_equilibrio_usd: 0, falta_meta_usd: 0, aporte_por_operacion_del_mes_usd: 3519, sin_precio: 0 },
+    });
+    expect(situacionMeta(bien.meta, true).tono).toBe('mal');
+    expect(bien.plata).not.toBeNull();
+    const s = situacionPlata(bien.plata!, true, 52);
+    expect(s.tono).toBe('bien');
+    expect(s.texto).toContain('Las 52 operaciones del mes dejaron 183.000 USD');
+    expect(s.texto).toContain('Se cumplió la meta de ganar 12 %');
+    const justo = { ...bien.plata!, aporte: 105000, aporteProyectado: 105000, resultadoProyectado: 5500, faltaMeta: 24500, aportePorOperacion: 2019 };
+    expect(situacionPlata(justo, true, 52).tono).toBe('justo');
+    expect(operacionesQueFaltan(justo, justo.faltaMeta)).toBe(13);
+    const mal = { ...justo, faltaEquilibrio: 4000, resultadoProyectado: -4000 };
+    expect(situacionPlata(mal, false, 20).texto).toContain('faltan 4.000 USD para no perder plata');
+    // Sin la migración (o si Iris no pudo medir el gasto), sigue la cuenta en cantidad
+    expect(parsearTablero(base).plata).toBeNull();
   });
 
   it('las pantallas: las dos tienen para elegir el mes', () => {
