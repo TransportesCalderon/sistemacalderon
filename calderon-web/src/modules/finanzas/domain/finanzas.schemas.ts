@@ -74,6 +74,8 @@ export const gastoSchema = z.object({
     })
     .nullable()
     .optional(),
+  /** Migración 417: factura nueva de combustible con los remitos (cargas) que entran en ella. La base valida que sean del proveedor. */
+  cargas: z.array(z.number().int().positive()).max(500, 'Son demasiados remitos.').optional(),
 });
 export type GastoEntrada = z.infer<typeof gastoSchema>;
 

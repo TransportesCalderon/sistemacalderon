@@ -14,7 +14,7 @@ import { hoyEnZona } from '@/shared/lib/fechas';
 import { useBaseTiene } from '@/shared/hooks/use-version-base';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
-import { cuentasParaGasto, dinero, TIPOS_DOCUMENTO, type Gasto, type TipoDocumento } from '../domain/finanzas.types';
+import { cuentasParaGasto, dinero, TIPOS_DOCUMENTO, type CargaCombustible, type Gasto, type TipoDocumento } from '../domain/finanzas.types';
 import { leerListadoRemitos, renglonesPdf, type CruceRemitos, type ListadoRemitos } from '../domain/listado-remitos';
 import { textosPdf } from '@/shared/lib/pdf-texto';
 import { formatearNumero } from '@/shared/lib/numeros';
@@ -88,6 +88,8 @@ export function GastoFicha({ id }: { id: number | null }) {
   const [pagoCuenta, setPagoCuenta] = useState<number | null>(null);
   const [pagoMonto, setPagoMonto] = useState('');
   const { data: cuentasDinero } = useCuentasDinero(!id);
+  // Migración 417: los remitos (cargas en cuenta corriente) que entran en la factura nueva
+  const [remitos, setRemitos] = useState<number[]>([]);
   const [f, setF] = useState<Form>({
     fecha: hoy,
     vence: '',
@@ -139,6 +141,7 @@ export function GastoFicha({ id }: { id: number | null }) {
         total: f.total,
         devengado: f.devengado && f.devengado < f.fecha.slice(0, 7) ? f.devengado : null,
         pago: !g && contado ? { cuentaDineroId: pagoCuenta ?? 0, monto: pagoOtraMoneda ? pagoMonto : null } : null,
+        ...(!g && remitos.length > 0 ? { cargas: remitos } : {}),
       }).then((r) => {
         if (r.ok && !g) router.replace(`/finanzas/gastos/${r.data}`);
         return r;
@@ -194,7 +197,7 @@ export function GastoFicha({ id }: { id: number | null }) {
               valor={f.proveedorId}
               texto={f.proveedorNombre}
               obligatorio={conProveedor}
-              onCambiar={(proveedorId, proveedorNombre) => cambiar({ proveedorId, proveedorNombre })}
+              onCambiar={(proveedorId, proveedorNombre) => (cambiar({ proveedorId, proveedorNombre }), setRemitos([]))}
             />
             <Campo label={conProveedor ? 'N° del documento' : 'N° del documento (si tiene)'}>
               <input value={f.numeroDocumento} maxLength={30} onChange={(e) => cambiar({ numeroDocumento: e.target.value })} />
@@ -223,7 +226,7 @@ export function GastoFicha({ id }: { id: number | null }) {
               <input type="month" value={f.devengado} max={f.fecha.slice(0, 7)} onChange={(e) => cambiar({ devengado: e.target.value })} />
             </Campo>
             <Campo label="Moneda">
-              <select value={f.moneda} onChange={(e) => cambiar({ moneda: e.target.value })}>
+              <select value={f.moneda} onChange={(e) => (cambiar({ moneda: e.target.value }), setRemitos([]))}>
                 {MONEDAS.map((m) => (
                   <option key={m}>{m}</option>
                 ))}
@@ -294,6 +297,17 @@ export function GastoFicha({ id }: { id: number | null }) {
                 </div>
               )}
             </div>
+          )}
+
+          {/* Migración 417: en la factura nueva se eligen los remitos que entran (antes solo se podía después de guardarla) */}
+          {!g && editable && f.proveedorId !== null && (
+            <RemitosDeLaFacturaNueva
+              proveedorId={f.proveedorId}
+              moneda={f.moneda}
+              esCombustible={(plan ?? []).some((c) => c.id === f.cuentaId && c.uso === 'COMBUSTIBLE')}
+              elegidos={remitos}
+              onCambiar={setRemitos}
+            />
           )}
 
           {g && (
@@ -612,6 +626,101 @@ export function PagarGasto({ gastoId, moneda, saldo, onListo }: { gastoId: numbe
       >
         {pagar.isPending && <LoaderCircle className="size-4 animate-spin" />} Registrar el pago
       </button>
+    </div>
+  );
+}
+
+/**
+ * Migración 417 · Al cargar la factura de combustible se tildan los remitos que entran en ella (las cargas en cuenta
+ * corriente de ese proveedor que todavía no tienen factura). Se guardan junto con la factura; la base controla que sean
+ * del proveedor y que no estén en otra factura. El listado en PDF de la estación se puede leer después, en la ficha.
+ */
+function RemitosDeLaFacturaNueva({
+  proveedorId,
+  moneda,
+  esCombustible,
+  elegidos,
+  onCambiar,
+}: {
+  proveedorId: number;
+  moneda: string;
+  esCombustible: boolean;
+  elegidos: number[];
+  onCambiar: (ids: number[]) => void;
+}) {
+  const { data, isLoading } = useCargasPorFacturar(proveedorId, null);
+  if (isLoading) return null;
+  const todas: CargaCombustible[] = data ?? [];
+  const lista = todas.filter((c) => c.moneda === moneda);
+  const otraMoneda = todas.length - lista.length;
+  if (lista.length === 0) {
+    if (!esCombustible && otraMoneda === 0) return null;
+    return (
+      <p className="rounded-lg border border-borde p-3 text-sm text-tinta-suave">
+        {otraMoneda > 0
+          ? `Este proveedor tiene ${otraMoneda} ${otraMoneda === 1 ? 'remito' : 'remitos'} sin factura en otra moneda: elegí la moneda de la factura para verlos.`
+          : 'Este proveedor no tiene remitos sin factura. Los remitos aparecen acá si la carga se registró en cuenta corriente y la estación tiene a este proveedor (Configuración › Estaciones de servicio).'}
+      </p>
+    );
+  }
+  const suma = lista.filter((c) => elegidos.includes(c.id)).reduce((s, c) => s + c.importe, 0);
+  const alternar = (id: number) => onCambiar(elegidos.includes(id) ? elegidos.filter((x) => x !== id) : [...elegidos, id]);
+  return (
+    <div className="space-y-2 rounded-lg border border-borde p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium text-tinta">Remitos que entran en esta factura</p>
+        <span className="flex gap-3 text-xs">
+          {elegidos.length < lista.length && (
+            <button type="button" className="text-marca hover:underline" onClick={() => onCambiar(lista.map((c) => c.id))}>
+              Tildar todos ({lista.length})
+            </button>
+          )}
+          {elegidos.length > 0 && (
+            <button type="button" className="text-tinta-suave hover:underline" onClick={() => onCambiar([])}>
+              Destildar todos
+            </button>
+          )}
+        </span>
+      </div>
+      <p className="text-xs text-tinta-suave">Son las cargas en cuenta corriente de este proveedor que todavía no tienen factura. Tildá las que vienen en esta.</p>
+      <div className="max-h-72 overflow-auto">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 bg-panel text-xs text-tinta-suave">
+            <tr>
+              <th className="w-8 py-1" />
+              <th className="py-1 text-left font-medium">Fecha</th>
+              <th className="py-1 text-left font-medium">Camión</th>
+              <th className="py-1 text-left font-medium">Remito</th>
+              <th className="py-1 text-right font-medium">Litros</th>
+              <th className="py-1 text-right font-medium">Importe</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-borde tabular-nums">
+            {lista.map((c) => (
+              <tr key={c.id} className={cn('cursor-pointer hover:bg-hover', elegidos.includes(c.id) && 'bg-marca-suave/40')} onClick={() => alternar(c.id)}>
+                <td className="py-1" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-marca"
+                    checked={elegidos.includes(c.id)}
+                    aria-label={`Remito del ${fecha(c.fecha)}`}
+                    onChange={() => alternar(c.id)}
+                  />
+                </td>
+                <td className="py-1">{fecha(c.fecha)}</td>
+                <td className="py-1">{c.camion ?? '—'}</td>
+                <td className="py-1">{c.guia ?? '—'}</td>
+                <td className="py-1 text-right">{c.litros}</td>
+                <td className="py-1 text-right">{dinero(c.importe, c.moneda)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm">
+        {elegidos.length} {elegidos.length === 1 ? 'remito tildado' : 'remitos tildados'} · <span className="font-semibold tabular-nums">{dinero(suma, moneda)}</span>
+        <span className="text-tinta-suave"> · se guardan junto con la factura</span>
+      </p>
     </div>
   );
 }

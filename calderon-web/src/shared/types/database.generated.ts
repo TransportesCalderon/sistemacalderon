@@ -1868,6 +1868,9 @@ export type Database = {
       // Migración 281: órdenes de pago y cuenta corriente de proveedores
       fn_cuenta_proveedores: { Args: Record<string, never>; Returns: Json };
       fn_cuenta_proveedor: { Args: { p_proveedor: number; p_moneda: string }; Returns: Json };
+      // Migración 417: movimientos del proveedor por fecha y factura nueva con sus remitos
+      fn_cuenta_proveedor_movimientos: { Args: { p_proveedor: number; p_moneda: string; p_desde?: string; p_hasta?: string; p_remitos?: boolean }; Returns: Json };
+      fn_guardar_gasto_con_cargas: { Args: { p_datos: Json; p_pago: Json; p_cargas: number[] }; Returns: number };
       fn_registrar_orden_pago: { Args: { p_datos: Json }; Returns: Json };
       fn_aplicar_pagos_a_cuenta: { Args: { p_proveedor: number }; Returns: number };
       fn_anular_orden_pago: { Args: { p_op: number; p_motivo: string }; Returns: undefined };

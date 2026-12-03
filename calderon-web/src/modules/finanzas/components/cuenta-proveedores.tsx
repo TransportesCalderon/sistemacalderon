@@ -23,6 +23,7 @@ import { PagarVarios } from './pagar-varios';
 import { aNumero } from '../domain/pagar-varios';
 import { useEquivalente } from '../queries/equivalente.hooks';
 import { formatearNumero } from '@/shared/lib/numeros';
+import { MayorProveedor } from './mayor-proveedor';
 
 /**
  * Migración 281 · Por pagar › Cuenta corriente de proveedores: por proveedor, el saldo (facturas sin pagar + cargas sin
@@ -111,7 +112,7 @@ function CuentaProveedoresLista() {
                     {abierto === clave && (
                       <tr>
                         <td colSpan={6} className="bg-fondo px-3 py-2">
-                          <Movimientos proveedorId={x.proveedorId} moneda={x.moneda} puede={puede} />
+                          <CuentaDelProveedor proveedorId={x.proveedorId} moneda={x.moneda} puede={puede} />
                         </td>
                       </tr>
                     )}
@@ -174,6 +175,40 @@ function Fila({
         )}
       </td>
     </tr>
+  );
+}
+
+/**
+ * Migración 417 · La cuenta de un proveedor se ve de dos maneras: lo que se le debe, por vencimiento (para pagar), o los
+ * movimientos por fecha, como el mayor de un ERP (saldo anterior, debe, haber, saldo), con o sin los remitos.
+ */
+function CuentaDelProveedor({ proveedorId, moneda, puede }: { proveedorId: number; moneda: string; puede: boolean }) {
+  const [vista, setVista] = useState<'debe' | 'movimientos'>('debe');
+  return (
+    <div className="space-y-3">
+      {(
+        <div role="tablist" aria-label="Cómo ver la cuenta" className="inline-flex overflow-hidden rounded-md border border-borde text-sm">
+          {(
+            [
+              ['debe', 'Lo que se debe (por vencimiento)'],
+              ['movimientos', 'Movimientos (por fecha)'],
+            ] as const
+          ).map(([v, etiqueta]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={vista === v}
+              className={cn('px-3 py-1.5', vista === v ? 'bg-marca-suave font-medium text-marca' : 'text-tinta-suave hover:bg-hover hover:text-tinta')}
+              onClick={() => setVista(v)}
+            >
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+      )}
+      {vista === 'movimientos' ? <MayorProveedor proveedorId={proveedorId} moneda={moneda} /> : <Movimientos proveedorId={proveedorId} moneda={moneda} puede={puede} />}
+    </div>
   );
 }
 

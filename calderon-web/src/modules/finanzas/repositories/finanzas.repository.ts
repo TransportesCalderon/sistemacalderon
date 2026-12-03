@@ -154,6 +154,15 @@ export const finanzasRepository = (db: Db) => {
         // Migración 408: siempre va (vacío = el mes del documento)
         devengado: g.devengado ?? null,
       } as Json;
+      // Migración 417: factura nueva con sus remitos → todo junto (si un remito no corresponde, no se guarda nada)
+      if (g.id === null && g.cargas && g.cargas.length > 0)
+        return leer(
+          fin().rpc('fn_guardar_gasto_con_cargas', {
+            p_datos: datos,
+            p_pago: (g.pago ? { cuenta_dinero_id: g.pago.cuentaDineroId, monto: g.pago.monto } : null) as Json,
+            p_cargas: g.cargas,
+          }),
+        );
       // Migración 406: gasto nuevo al contado → se guarda con su pago, todo junto
       if (g.id === null && g.pago)
         return leer(fin().rpc('fn_guardar_gasto_contado', { p_datos: datos, p_pago: { cuenta_dinero_id: g.pago.cuentaDineroId, monto: g.pago.monto } as Json }));
