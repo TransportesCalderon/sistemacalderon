@@ -14,7 +14,8 @@ export function planCajaRepository(db: Db) {
     /** El plan; null si la base todavía no lo tiene. */
     async leer(o: OpcionesPlan): Promise<PlanCaja | null> {
       const { data, error } = await fin().rpc('fn_plan_caja', {
-        p_opciones: { moneda: o.moneda, semanas: o.semanas, con_viajes: o.conViajes, con_dudosas: o.conDudosas },
+        // con_variables (migración 433): el plan suma los gastos de operar estimados de cada semana (combustible, peajes y canon)
+        p_opciones: { moneda: o.moneda, semanas: o.semanas, con_viajes: o.conViajes, con_dudosas: o.conDudosas, con_variables: true },
       });
       if (error) {
         if (FUNCION_INEXISTENTE.has((error as { code?: string }).code ?? '')) return null;

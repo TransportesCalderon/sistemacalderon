@@ -24,7 +24,8 @@ const certeza = (v: unknown): Certeza => (CERTEZAS.find((c) => c === v) ?? 'prob
 /** De dónde sale cada partida del plan. Las que salen del sistema se ajustan (fecha, contar o no); las «partida» se cargan a mano. */
 export const ORIGENES_AJUSTABLES = ['factura', 'prefactura', 'servicio', 'gasto', 'fijo', 'liquidacion', 'pago_carga', 'pedido_fondo', 'cargas_proveedor'] as const;
 export type OrigenAjustable = (typeof ORIGENES_AJUSTABLES)[number];
-export type OrigenPlan = OrigenAjustable | 'partida';
+/** 'variable' (migración 433): gastos de operar estimados de una semana; no se ajusta. */
+export type OrigenPlan = OrigenAjustable | 'partida' | 'variable';
 export type Sentido = 'entrada' | 'salida';
 /** Dónde cae: en una semana del plan, sin fecha (vencido sin fecha cargada), después del plan, sin contar o sin tipo de cambio. */
 export type Cubo = 'semana' | 'sin_fecha' | 'despues' | 'no_contar' | 'sin_cambio';
@@ -277,6 +278,7 @@ export const GRUPOS_PLAN: readonly { codigo: string; sentido: Sentido; nombre: s
   { codigo: 'fijos', sentido: 'salida', nombre: 'Cuotas y gastos fijos' },
   { codigo: 'sueldos', sentido: 'salida', nombre: 'Sueldos de choferes' },
   { codigo: 'combustible', sentido: 'salida', nombre: 'Combustible y fondos a choferes' },
+  { codigo: 'operar', sentido: 'salida', nombre: 'Gastos de operar estimados (combustible, peajes y canon)' },
   { codigo: 'previstas_salida', sentido: 'salida', nombre: 'Otras salidas previstas' },
 ];
 
