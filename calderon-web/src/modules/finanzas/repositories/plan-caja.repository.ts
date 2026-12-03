@@ -1,6 +1,7 @@
 import { RepoError, type Db } from '@/shared/repository/types';
 import type { Json } from '@/shared/types/database.generated';
 import { parsearPlanCaja, type AjustePlanEntrada, type CerrarPartidaEntrada, type OpcionesPlan, type PartidaCajaEntrada, type PlanCaja } from '../domain/plan-caja';
+import { parsearConsejoIris, type ConsejoIris } from '../domain/iris-caja';
 import { parsearRepartoCaja, type MoraCajaEntrada, type OpcionesReparto, type ReglasRepartoEntrada, type RepartoCaja } from '../domain/reparto-caja';
 
 /** La base todavía no tiene la migración 367 (la función no existe). */
@@ -20,6 +21,15 @@ export function planCajaRepository(db: Db) {
         throw new RepoError(error);
       }
       return parsearPlanCaja(data);
+    },
+    /** Migración 418 · «Iris recomienda»; null si la base todavía no lo tiene. */
+    async consejoIris(entra: number | null): Promise<ConsejoIris | null> {
+      const { data, error } = await fin().rpc('fn_iris_caja', { p_opciones: (entra !== null && entra > 0 ? { entra, entra_moneda: 'CLP' } : {}) as Json });
+      if (error) {
+        if (FUNCION_INEXISTENTE.has((error as { code?: string }).code ?? '')) return null;
+        throw new RepoError(error);
+      }
+      return parsearConsejoIris(data);
     },
     /** Fecha esperada, si se cuenta y qué tan segura es una partida que sale del sistema. Todo vacío = volver a lo automático. */
     async ajustar(d: AjustePlanEntrada): Promise<void> {

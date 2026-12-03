@@ -1897,6 +1897,7 @@ export type Database = {
       fn_plan_caja: { Args: { p_opciones?: Json }; Returns: Json };
       // Migración 368: qué hacer con la plata (propuesta), las reglas del reparto y el interés de cada deuda
       fn_plan_caja_reparto: { Args: { p_opciones?: Json }; Returns: Json };
+      fn_iris_caja: { Args: { p_opciones?: Json }; Returns: Json };
       fn_plan_caja_reglas_guardar: { Args: { p_datos: Json }; Returns: Json };
       fn_plan_caja_mora_guardar: { Args: { p_tipo: string; p_id: number; p_datos: Json }; Returns: Json };
       fn_plan_caja_ajustar: { Args: { p_origen: string; p_id: number; p_datos: Json }; Returns: Json };
