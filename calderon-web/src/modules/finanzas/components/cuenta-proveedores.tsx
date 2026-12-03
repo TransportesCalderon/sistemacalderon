@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisoCartola } from './aviso-cartola';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
@@ -485,6 +486,7 @@ function OrdenPagoForm({ proveedorId, moneda, onCerrar }: { proveedorId: number 
         <Campo label="Fecha">
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
         </Campo>
+        <AvisoCartola cuentaId={cuenta} fecha={f} />
         {otraMoneda && (
           <Campo label={`Cuánto se le pagó al proveedor (${mon})`} ayuda="Es lo que baja de la deuda.">
             <input inputMode="decimal" data-miles value={montoDeuda} onChange={(e) => setMontoDeuda(e.target.value)} />

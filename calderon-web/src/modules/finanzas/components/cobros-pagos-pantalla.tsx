@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoCartola } from "./aviso-cartola";
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -423,6 +424,7 @@ function Cobrar({
         <Campo label="Fecha">
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
         </Campo>
+        <AvisoCartola cuentaId={cuenta} fecha={f} cobro />
         <Campo label={`Monto que entró${cd ? ` (${cd.moneda})` : ""}`}>
           <input
             inputMode="decimal" data-miles

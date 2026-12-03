@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoCartola } from "./aviso-cartola";
 import { useEffect, useState } from "react";
 import { FileText, LoaderCircle, Paperclip, ReceiptText, X } from "lucide-react";
 import { abrirArchivo, borrarArchivo } from "@/modules/chofer/components/archivos";
@@ -105,6 +106,7 @@ export function ReciboForm({
         <Campo label="Fecha del recibo">
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
         </Campo>
+        <AvisoCartola cuentaId={cuenta} fecha={f} cobro />
         <Campo label="Observación">
           <input
             value={obs}

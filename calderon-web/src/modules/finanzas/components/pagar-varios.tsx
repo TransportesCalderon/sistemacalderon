@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisoCartola } from './aviso-cartola';
 import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { useEnvio } from '@/modules/catalogos/components/comun';
@@ -60,6 +61,7 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
         <Campo label="Fecha">
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
         </Campo>
+        <AvisoCartola cuentaId={cuenta} fecha={f} />
         <Campo label="Observación (opcional)">
           <input value={obs} maxLength={500} placeholder="N° de transferencia…" onChange={(e) => setObs(e.target.value)} />
         </Campo>

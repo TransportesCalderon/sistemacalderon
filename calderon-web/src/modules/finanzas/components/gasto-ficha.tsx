@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisoCartola } from './aviso-cartola';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -289,6 +290,7 @@ export function GastoFicha({ id }: { id: number | null }) {
                       ))}
                     </select>
                   </Campo>
+                  <AvisoCartola cuentaId={pagoCuenta} fecha={f.fecha} />
                   {pagoOtraMoneda && (
                     <Campo label={`Cuánto salió (${cuentaPago.moneda})`} ayuda={`El gasto está en ${f.moneda}: lo que cancela se calcula con el tipo de cambio del día.`}>
                       <input inputMode="decimal" data-miles value={pagoMonto} onChange={(e) => setPagoMonto(e.target.value)} />
@@ -551,6 +553,7 @@ export function PagarGasto({ gastoId, moneda, saldo, onListo }: { gastoId: numbe
         <Campo label="Fecha">
           <input type="date" value={f} onChange={(e) => setF(e.target.value)} />
         </Campo>
+        <AvisoCartola cuentaId={cuenta} fecha={f} />
         <Campo label={`Monto pagado${cd ? ` (${cd.moneda})` : ''}`} ayuda={`Falta pagar ${dinero(saldo, moneda)}. Si se paga una parte, escribí solo esa parte.`}>
           <input inputMode="decimal" data-miles value={monto} onChange={(e) => setMonto(e.target.value)} />
         </Campo>

@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisoCartola } from './aviso-cartola';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRightLeft, Check, CreditCard, Fuel, LoaderCircle, X } from 'lucide-react';
@@ -224,6 +225,7 @@ function FormTransferencia({ p, onCerrar, onListo }: { p: PagoCarga; onCerrar: (
       <Campo label="Fecha">
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </Campo>
+      <AvisoCartola cuentaId={cuenta} fecha={fecha} />
       <Campo label={`Cuánto salió${monedaCuenta ? ` (${monedaCuenta})` : ''}`}>
         <input inputMode="decimal" data-miles value={monto} onChange={(e) => setMonto(e.target.value)} />
       </Campo>
