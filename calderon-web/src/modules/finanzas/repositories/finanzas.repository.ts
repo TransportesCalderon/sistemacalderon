@@ -69,6 +69,13 @@ export const finanzasRepository = (db: Db) => {
     async cuentasDinero() {
       return parsearCuentasDinero(await leer(fin().rpc('fn_cuentas_dinero')));
     },
+    /** Migración 429: si la cartola de la cuenta ya llega a esa fecha (null si la base todavía no lo tiene o no hay permiso). */
+    async cartolaCubre(cuentaId: number, fecha: string): Promise<{ cubre: boolean; hasta: string | null } | null> {
+      const r = await fin().rpc('fn_cartola_cubre', { p_cuenta: cuentaId, p_fecha: fecha });
+      if (r.error) return null;
+      const x = (r.data ?? {}) as { cubre?: unknown; hasta?: unknown };
+      return { cubre: x.cubre === true, hasta: typeof x.hasta === 'string' ? x.hasta : null };
+    },
     async gastos(f: FiltroGastos) {
       return parsearGastos(
         await leer(fin().rpc('fn_gastos', { p_filtro: { estado: f.estado, desde: f.desde, hasta: f.hasta, texto: f.texto, cuenta_id: f.cuentaId } as Json })),

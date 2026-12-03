@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisoCartola } from '@/modules/finanzas/components/aviso-cartola';
 import { ElegirCuentaDinero } from '@/modules/finanzas/components/elegir-cuenta';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, ExternalLink, LoaderCircle, Lock, Unlock, Wallet, X } from 'lucide-react';
@@ -588,6 +589,7 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
         onCambio={(c) => setV({ ...v, cuentaId: c })}
         etiqueta={tipo === 'entrega' ? 'Sale de (banco o caja)' : 'Entra a (banco o caja)'}
       />
+      <AvisoCartola cuentaId={v.cuentaId} fecha={v.fecha} cobro={tipo !== 'entrega'} />
       {/* Migración 288: la cuenta del chofer en esa moneda, sola */}
       {tipo === 'entrega' && v.moneda && (
         <div className="sm:col-span-4">

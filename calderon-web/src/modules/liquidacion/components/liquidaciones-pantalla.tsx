@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisoCartola } from '@/modules/finanzas/components/aviso-cartola';
 import { ElegirCuentaDinero } from '@/modules/finanzas/components/elegir-cuenta';
 import { TrazaContable } from '@/modules/finanzas/components/traza';
 import { useState } from 'react';
@@ -330,6 +331,7 @@ function FichaLiquidacion({ id, periodo, onCerrar }: { id: number; periodo: stri
               <input value={pago.numero} maxLength={40} onChange={(e) => setPago({ ...pago, numero: e.target.value })} />
             </Campo>
             <ElegirCuentaDinero valor={pago.cuentaId} onCambio={(c) => setPago({ ...pago, cuentaId: c })} />
+            <AvisoCartola cuentaId={pago.cuentaId} fecha={pago.fecha} />
             <button
               type="button"
               className={BOTON_PRIMARIO}

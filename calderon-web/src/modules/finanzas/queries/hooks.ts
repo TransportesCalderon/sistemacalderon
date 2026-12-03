@@ -42,6 +42,15 @@ export const useTableroFinanzas = () => useQuery({ queryKey: [...CLAVE, 'tablero
 export const usePlanCuentas = () => useQuery({ queryKey: [...CLAVE, 'plan'], queryFn: () => repo().plan(), staleTime: 300_000 });
 export const useCuentasDinero = (enabled = true) =>
   useQuery({ queryKey: [...CLAVE, 'cuentas-dinero'], queryFn: () => repo().cuentasDinero(), enabled, staleTime: 60_000 });
+// Migración 429: ¿la cartola de la cuenta ya llega a esa fecha?
+export const useCartolaCubre = (cuentaId: number | null, fecha: string | null) =>
+  useQuery({
+    queryKey: [...CLAVE, 'cartola-cubre', cuentaId, fecha],
+    queryFn: () => repo().cartolaCubre(cuentaId!, fecha!),
+    enabled: cuentaId !== null && cuentaId > 0 && !!fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha),
+    staleTime: 60_000,
+    retry: false,
+  });
 export const useGastos = (f: FiltroGastos) =>
   useQuery({ queryKey: [...CLAVE, 'gastos', f], queryFn: () => repo().gastos(f), placeholderData: keepPreviousData });
 export const useGasto = (id: number | null) => useQuery({ queryKey: [...CLAVE, 'gasto', id], queryFn: () => repo().gasto(id!), enabled: !!id });

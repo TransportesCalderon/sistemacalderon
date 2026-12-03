@@ -1799,6 +1799,8 @@ export type Database = {
       // Migración 73: finanzas y contabilidad
       fn_plan_cuentas: { Args: Record<string, never>; Returns: Json };
       fn_cuentas_dinero: { Args: Record<string, never>; Returns: Json };
+      // Migración 429: pago de un período con la cartola ya cargada
+      fn_cartola_cubre: { Args: { p_cuenta: number; p_fecha: string }; Returns: Json };
       // Migración 388: las cuentas en «Hoy» y transferir entre cuentas (también dólares a pesos)
       fn_cuentas_hoy: { Args: Record<string, never>; Returns: Json };
       fn_pasar_plata: { Args: { p_datos: Json }; Returns: Json };
