@@ -6,8 +6,10 @@ import { ArrowLeft, ArrowRight, Check, EyeOff, FileSpreadsheet, LoaderCircle, Un
 import { TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
 import { Cargando, Chip, Encabezado, ErrorBase, ErrorLectura, Seccion, Vacio } from '@/modules/combustible/components/comun/ui';
 import { useCan } from '@/modules/core/permissions/can';
+import { useSesion } from '@/modules/core/session/session-provider';
 import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
+import { hoyEnZona } from '@/shared/lib/fechas';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CONTROL_FILTRO, TARJETA } from '@/shared/ui/clases';
 import {
   buscarTitulos,
@@ -20,6 +22,7 @@ import {
   type Columna,
   type Mapeo,
 } from '../domain/cartola';
+import { desdeHace, entroYSalio, ultimosMovimientos } from '../domain/bancos';
 import { cuentasParaMovimiento, dinero, type CuentaDinero, type LineaCartola, type ResultadoImportacion } from '../domain/finanzas.types';
 import {
   useCartola,
@@ -38,6 +41,8 @@ import { fecha, OpcionesCuentas } from './comun';
  * Bancos › cuenta: importar la cartola y conciliar cada línea.
  * 20/11/2026 (plan de simplificación, cambio 5): conciliación en cadena, con el paso a la siguiente cuenta que tiene
  * líneas por conciliar (en el orden de Bancos › Cuentas, dando la vuelta).
+ * 03/12/2026 (migración 422): de un lado lo pendiente de conciliar y del otro los últimos movimientos de la cuenta;
+ * la cadena no pasa por las cuentas internas de ajustes.
  */
 export function CartolaPantalla({ cuentaId }: { cuentaId: number }) {
   const { data: cuentas, isLoading } = useCuentasDinero();
@@ -48,7 +53,7 @@ export function CartolaPantalla({ cuentaId }: { cuentaId: number }) {
   if (!c) return <ErrorLectura texto="La cuenta no existe." onReintentar={() => undefined} />;
   const lista = cuentas ?? [];
   const i = lista.findIndex((x) => x.id === cuentaId);
-  const conLineas = (x: CuentaDinero) => x.id !== cuentaId && x.activa && x.porConciliar > 0;
+  const conLineas = (x: CuentaDinero) => x.id !== cuentaId && x.activa && !x.deAjuste && x.porConciliar > 0;
   const siguiente = lista.slice(i + 1).find(conLineas) ?? lista.slice(0, i).find(conLineas);
   return (
     <div className="space-y-5">
@@ -76,17 +81,74 @@ export function CartolaPantalla({ cuentaId }: { cuentaId: number }) {
         )}
       </div>
       {puede && c.tipo === 'banco' && <Importar cuenta={c} />}
-      <Seccion
-        titulo={todas ? 'Todas las líneas de la cartola' : 'Líneas por conciliar'}
-        acciones={
-          <label className="flex items-center gap-2 text-sm text-tinta-suave">
-            <input type="checkbox" className="size-4 accent-marca" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Ver también las conciliadas
-          </label>
-        }
-      >
-        <Lineas cuenta={c} todas={todas} />
-      </Seccion>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Seccion
+          titulo={todas ? 'Todas las líneas de la cartola' : 'Pendientes de conciliar'}
+          acciones={
+            <label className="flex items-center gap-2 text-sm text-tinta-suave">
+              <input type="checkbox" className="size-4 accent-marca" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Ver también las conciliadas
+            </label>
+          }
+        >
+          <Lineas cuenta={c} todas={todas} />
+        </Seccion>
+        <UltimosMovimientos cuenta={c} />
+      </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Últimos movimientos: qué pasó con la plata de esta cuenta
+// ---------------------------------------------------------------------------
+const DIAS_ULTIMOS = 60;
+const CUANTOS_ULTIMOS = 25;
+
+function UltimosMovimientos({ cuenta }: { cuenta: CuentaDinero }) {
+  const { zonaHoraria } = useSesion();
+  const desde = desdeHace(hoyEnZona(zonaHoraria) as string, DIAS_ULTIMOS);
+  const { data, isLoading, isError, error, refetch } = useMovimientos(cuenta.id, desde, null);
+  const ultimos = ultimosMovimientos(data ?? [], CUANTOS_ULTIMOS);
+  const { entro, salio } = entroYSalio(ultimos);
+  return (
+    <Seccion
+      titulo="Últimos movimientos"
+      acciones={
+        <Link href={`/conciliacion?vista=movimientos&cuenta=${cuenta.id}`} className="text-sm font-medium text-marca hover:underline">
+          Ver todos →
+        </Link>
+      }
+    >
+      {isLoading ? (
+        <Cargando texto="Leyendo los movimientos…" />
+      ) : isError ? (
+        <ErrorLectura texto="No se pudieron leer los movimientos." onReintentar={() => void refetch()} error={error} />
+      ) : ultimos.length === 0 ? (
+        <p className="text-sm text-tinta-suave">No hubo movimientos en los últimos {DIAS_ULTIMOS} días.</p>
+      ) : (
+        <>
+          <p className="text-xs text-tinta-suave">
+            En estos {ultimos.length}: entró <span className="font-medium text-exito tabular-nums">{dinero(entro, cuenta.moneda)}</span> y salió{' '}
+            <span className="font-medium text-tinta tabular-nums">{dinero(salio, cuenta.moneda)}</span>.
+          </p>
+          <ul className="divide-y divide-borde text-sm">
+            {ultimos.map((m) => (
+              <li key={m.id} className="flex items-start justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block text-tinta">{m.detalle || m.numero}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tinta-suave">
+                    <span className="tabular-nums">{fecha(m.fecha)}</span>
+                    <span>{m.numero}</span>
+                    {cuenta.tipo === 'banco' && cuenta.cartolaFecha !== null && !m.conciliado && <Chip tono="alerta">No está en la cartola</Chip>}
+                  </span>
+                </span>
+                <span className={cn('shrink-0 font-medium tabular-nums', m.monto > 0 ? 'text-exito' : 'text-tinta')}>{dinero(m.monto, cuenta.moneda)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Seccion>
   );
 }
 
@@ -275,7 +337,7 @@ function Lineas({ cuenta, todas }: { cuenta: CuentaDinero; todas: boolean }) {
     <div className="space-y-3">
       <ErrorBase error={err} />
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="w-full min-w-[680px] text-sm">
           <thead className="border-y border-borde bg-fondo">
             <tr>
               <th className={TH}>Fecha</th>
@@ -318,7 +380,7 @@ function FilaLinea({ l, cuenta, onError }: { l: LineaCartola; cuenta: CuentaDine
         {l.documento && <span className="block text-xs text-tinta-suave">Doc. {l.documento}</span>}
       </td>
       <td className={cn(TD, 'text-right font-medium tabular-nums', l.monto > 0 ? 'text-exito' : 'text-tinta')}>{dinero(l.monto, cuenta.moneda)}</td>
-      <td className={cn(TD, 'min-w-[340px]')}>
+      <td className={cn(TD, 'min-w-[280px]')}>
         {l.movimientoId ? (
           <div className="flex flex-wrap items-center gap-2">
             <Chip tono="exito">Conciliada con {l.movimiento}</Chip>

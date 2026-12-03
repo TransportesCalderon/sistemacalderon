@@ -11,6 +11,7 @@ import { cn } from '@/shared/lib/cn';
 import { hoyEnZona } from '@/shared/lib/fechas';
 import { BOTON_ICONO, BOTON_PRIMARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
+import { separarCuentas } from '../domain/bancos';
 import { dinero, type CuentaDinero } from '../domain/finanzas.types';
 import { useCuentasDinero, useGuardarCuentaDinero } from '../queries/hooks';
 import { fecha, MONEDAS } from './comun';
@@ -25,12 +26,14 @@ interface Form {
   saldoInicial: string;
   saldoInicialFecha: string;
   activa: boolean;
+  deAjuste: boolean;
 }
 
 /**
  * Bancos › Cuentas: cada cuenta con su saldo según el sistema y según la última cartola.
  * 20/11/2026 (plan de simplificación, cambios 4 y 5): primero las que tienen líneas por conciliar; un banco lleva a su
  * cartola y una caja, a sus movimientos (Bancos › Movimientos).
+ * 03/12/2026 (migración 422): solo las cuentas reales; las internas de ajustes quedan detrás de «Ver las cuentas de ajuste».
  */
 export function BancosPantalla() {
   const { zonaHoraria } = useSesion();
@@ -39,6 +42,7 @@ export function BancosPantalla() {
   const guardar = useGuardarCuentaDinero();
   const envio = useEnvio();
   const [form, setForm] = useState<Form | null>(null);
+  const [verAjuste, setVerAjuste] = useState(false);
   const hoy = hoyEnZona(zonaHoraria) as string;
 
   if (isLoading) return <Cargando texto="Cargando las cuentas…" />;
@@ -54,7 +58,10 @@ export function BancosPantalla() {
     saldoInicial: String(c.saldoInicial),
     saldoInicialFecha: c.saldoInicialFecha,
     activa: c.activa,
+    deAjuste: c.deAjuste,
   });
+  const { reales, deAjuste } = separarCuentas(data);
+  const visibles = verAjuste ? [...reales, ...deAjuste] : reales;
 
   return (
     <div className="space-y-5">
@@ -65,7 +72,7 @@ export function BancosPantalla() {
             type="button"
             className={BOTON_PRIMARIO}
             onClick={() =>
-              setForm({ id: null, nombre: '', tipo: 'banco', banco: '', numero: '', moneda: 'CLP', saldoInicial: '', saldoInicialFecha: hoy, activa: true })
+              setForm({ id: null, nombre: '', tipo: 'banco', banco: '', numero: '', moneda: 'CLP', saldoInicial: '', saldoInicialFecha: hoy, activa: true, deAjuste: false })
             }
           >
             <Plus className="size-4" /> Nueva cuenta
@@ -120,6 +127,10 @@ export function BancosPantalla() {
               <input type="checkbox" className="size-4 accent-marca" checked={form.activa} onChange={(e) => setForm({ ...form, activa: e.target.checked })} /> Activa
             </label>
           )}
+          <label className="flex items-center gap-2 self-end pb-2 text-sm">
+            <input type="checkbox" className="size-4 accent-marca" checked={form.deAjuste} onChange={(e) => setForm({ ...form, deAjuste: e.target.checked })} />
+            Cuenta interna de ajustes (no se muestra en Bancos)
+          </label>
         </Panel>
       )}
 
@@ -127,7 +138,7 @@ export function BancosPantalla() {
         <Vacio icono={<Landmark className="size-6" />} texto="Todavía no hay cuentas. Cargá cada cuenta bancaria y la caja, con el saldo de hoy." />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {[...data]
+          {[...visibles]
             .sort((a, b) => Number(b.porConciliar > 0) - Number(a.porConciliar > 0))
             .map((c) => {
               const dif = c.cartolaSaldo === null ? null : c.saldo - c.cartolaSaldo;
@@ -143,6 +154,7 @@ export function BancosPantalla() {
                         {c.tarjeta ? `Tarjeta prepaga de ${c.tarjeta.proveedor}` : c.tipo === 'caja' ? 'Caja' : [c.banco, c.numero].filter(Boolean).join(' · ') || 'Banco'} ·{' '}
                         {c.moneda}
                         {!c.activa && ' · inactiva'}
+                        {c.deAjuste && ' · de ajuste'}
                       </p>
                     </div>
                     {puede && (
@@ -189,6 +201,14 @@ export function BancosPantalla() {
                 </div>
               );
             })}
+        </div>
+      )}
+      {deAjuste.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" className="font-medium text-marca hover:underline" onClick={() => setVerAjuste(!verAjuste)}>
+            {verAjuste ? 'Ocultar las cuentas de ajuste' : `Ver las cuentas de ajuste (${deAjuste.length})`}
+          </button>
+          {deAjuste.some((c) => Math.abs(c.saldo) >= 1) && <Chip tono="alerta">Alguna tiene saldo: conviene revisarla</Chip>}
         </div>
       )}
     </div>

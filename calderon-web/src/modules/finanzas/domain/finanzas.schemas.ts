@@ -40,6 +40,8 @@ export const cuentaDineroSchema = z.object({
   saldoInicial: numeroOpc,
   saldoInicialFecha: fecha,
   activa: z.boolean(),
+  /** Migración 422: si no viene, la base no cambia la marca. */
+  deAjuste: z.boolean().optional(),
 });
 export type CuentaDineroEntrada = z.infer<typeof cuentaDineroSchema>;
 
