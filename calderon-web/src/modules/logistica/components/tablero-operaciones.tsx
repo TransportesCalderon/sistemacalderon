@@ -1,16 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Check, ChevronRight } from 'lucide-react';
 import { Cargando, Encabezado, ErrorLectura } from '@/modules/combustible/components/comun/ui';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia } from '@/shared/lib/fechas';
+import { mesDe, nombreMes } from '@/shared/lib/meses';
 import { formatearNumero } from '@/shared/lib/numeros';
 import { TARJETA } from '@/shared/ui/clases';
+import { ElegirMes } from '@/shared/ui/elegir-mes';
 import { ETIQUETA_SITUACION, situacionMeta, type MetaMes, type SituacionCamion, type TableroOperaciones as Datos } from '../domain/tablero';
 import { useTableroOperaciones } from '../queries/tablero.hooks';
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const COLOR_SITUACION: Record<SituacionCamion, string> = {
   en_ruta_cargado: '#0f5fa8',
   en_ruta: '#6b9fd4',
@@ -30,38 +32,72 @@ const diaMes = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(
  * Migración 399 · Viajes › Tablero (maqueta aprobada el 01/12/2026). Arriba la pregunta del mes: ¿llegamos a la meta?
  * La meta es alcanzable (pedido del usuario): lo hecho en las últimas 4 semanas + 10 %, nunca menos que el equilibrio
  * ni más de lo que puede hacer la flota. Todos los números los calcula la base.
+ * Migración 425 (03/12/2026): se puede elegir un mes anterior y ver cómo cerró. En un mes cerrado no se muestran la flota
+ * de hoy ni los pendientes (son de hoy, no de ese mes).
  */
 export function TableroOperaciones() {
-  const { data, isPending, isError, error, refetch } = useTableroOperaciones();
+  const [mesElegido, setMesElegido] = useState<string | null>(null);
+  const actual = useTableroOperaciones(null);
+  const pedido = useTableroOperaciones(mesElegido);
+  const { data, isPending, isError, error, refetch } = mesElegido ? pedido : actual;
+  const hoy = actual.data?.hoy ?? null;
+  const elegir = hoy ? <ElegirMes mes={mesElegido} actual={mesDe(hoy)} primero={actual.data?.primerMes ?? null} onCambiar={setMesElegido} /> : null;
   if (isPending) return <Cargando texto="Armando el tablero…" />;
   if (isError) return <ErrorLectura texto="No se pudo armar el tablero de operaciones." error={error} onReintentar={() => void refetch()} />;
   if (!data) {
     return (
-      <p className="rounded-lg border border-alerta/30 bg-alerta-suave p-3 text-sm text-alerta">
-        El tablero todavía no está en la base: falta correr la migración <b>20261201160000_tablero_operaciones.sql</b>.
-      </p>
+      <div className="space-y-3">
+        {mesElegido && elegir}
+        <p className="rounded-lg border border-alerta/30 bg-alerta-suave p-3 text-sm text-alerta">
+          {mesElegido ? (
+            <>
+              Para ver meses anteriores falta correr la migración <b>20261204100000_tablero_operaciones_por_mes.sql</b>.
+            </>
+          ) : (
+            <>
+              El tablero todavía no está en la base: falta correr la migración <b>20261201160000_tablero_operaciones.sql</b>.
+            </>
+          )}
+        </p>
+      </div>
     );
   }
-  const mes = `${MESES[Number(data.mes.slice(5, 7)) - 1]} ${data.mes.slice(0, 4)}`;
+  const mes = nombreMes(data.mes);
+  const cerrado = data.cerrado;
   return (
-    <div className="space-y-5">
-      <Encabezado titulo="Tablero de operaciones" subtitulo="Viajes" />
+    <div className={cn('space-y-5', mesElegido && pedido.isPlaceholderData && 'opacity-60')}>
+      <Encabezado titulo="Tablero de operaciones" subtitulo="Viajes">
+        {elegir}
+      </Encabezado>
       <p className="-mt-3 text-sm text-tinta-suave">
         {mes[0]?.toUpperCase()}
-        {mes.slice(1)} · al {formatearFechaDia(data.hoy)} · quedan {data.diasQueQuedan} {data.diasQueQuedan === 1 ? 'día' : 'días'}
+        {mes.slice(1)} ·{' '}
+        {cerrado
+          ? `mes cerrado (del 1 al ${formatearFechaDia(data.hoy)})`
+          : `al ${formatearFechaDia(data.hoy)} · quedan ${data.diasQueQuedan} ${data.diasQueQuedan === 1 ? 'día' : 'días'}`}
       </p>
+      {cerrado && (
+        <p className="rounded-lg border border-borde bg-fondo p-3 text-xs text-tinta-suave">
+          Las operaciones, la eficiencia, los clientes y los km son los de ese mes. El equilibrio, lo que deja cada operación y los camiones disponibles son
+          los de hoy: la base no guarda cómo eran ese mes.
+        </p>
+      )}
       <Meta d={data} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      {cerrado ? (
         <Semanas d={data} />
-        <Flota d={data} />
-      </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Semanas d={data} />
+          <Flota d={data} />
+        </div>
+      )}
       <Eficiencia d={data} />
-      <Orden d={data} />
+      {!cerrado && <Orden d={data} />}
       <div className="grid gap-4 lg:grid-cols-2">
         <Clientes d={data} />
         <Camiones d={data} />
       </div>
-      {data.avisos.length > 0 && (
+      {!cerrado && data.avisos.length > 0 && (
         <section className="rounded-lg border border-alerta/30 bg-alerta-suave p-3 text-sm text-alerta">
           <p className="font-medium">Para que los números sean más justos</p>
           <ul className="mt-1 list-inside list-disc space-y-1">
@@ -88,7 +124,7 @@ function Dato({ titulo, valor, detalle, tono }: { titulo: string; valor: string;
 }
 
 /** La barra del mes: hechas, a este ritmo, y las marcas del piso, la meta, el 12 % y lo máximo posible. */
-function BarraMeta({ m }: { m: MetaMes }) {
+function BarraMeta({ m, cerrado = false }: { m: MetaMes; cerrado?: boolean }) {
   const marcas = [
     m.piso !== null ? { v: m.piso, texto: `Equilibrio ${m.piso}`, color: 'error' as const } : null,
     { v: m.meta, texto: `Meta ${m.meta}`, color: 'exito' as const },
@@ -110,9 +146,11 @@ function BarraMeta({ m }: { m: MetaMes }) {
           {m.hechas} hechas
         </text>
       )}
-      <text x={x(m.proyeccion) + 6} y={58} fontSize={11} className="fill-marca" fontWeight={600}>
-        {m.proyeccion} a este ritmo
-      </text>
+      {!cerrado && (
+        <text x={x(m.proyeccion) + 6} y={58} fontSize={11} className="fill-marca" fontWeight={600}>
+          {m.proyeccion} a este ritmo
+        </text>
+      )}
       {ordenadas.map((k, i) => (
         <g key={k.texto}>
           <line x1={x(k.v)} x2={x(k.v)} y1={i % 2 === 0 ? 30 : 16} y2={72} className={TRAZO[k.color]} strokeWidth={2} strokeDasharray={k.color === 'tinta-suave' ? '4 3' : undefined} />
@@ -131,27 +169,27 @@ function BarraMeta({ m }: { m: MetaMes }) {
 
 function Meta({ d }: { d: Datos }) {
   const m = d.meta;
-  const sit = situacionMeta(m);
+  const sit = situacionMeta(m, d.cerrado);
   const tono = sit.tono === 'bien' ? 'border-exito/30 bg-exito/10 text-exito' : sit.tono === 'justo' ? 'border-alerta/30 bg-alerta-suave text-alerta' : 'border-error/30 bg-error-suave text-error';
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold text-tinta">¿Llegamos a la meta del mes?</h2>
-        {m.mesPasado !== null && <p className="text-xs text-tinta-suave">El mes pasado: {m.mesPasado} operaciones</p>}
+        <h2 className="text-lg font-semibold text-tinta">{d.cerrado ? '¿Se llegó a la meta del mes?' : '¿Llegamos a la meta del mes?'}</h2>
+        {m.mesPasado !== null && <p className="text-xs text-tinta-suave">{d.cerrado ? 'El mes anterior' : 'El mes pasado'}: {m.mesPasado} operaciones</p>}
       </div>
       <p role="status" className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm font-medium', tono)}>
         {sit.tono === 'bien' ? <Check className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />} {sit.texto}
       </p>
-      <BarraMeta m={m} />
+      <BarraMeta m={m} cerrado={d.cerrado} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Dato
-          titulo="Faltan para la meta"
+          titulo={d.cerrado ? 'Faltaron para la meta' : 'Faltan para la meta'}
           valor={m.faltan === 0 ? 'Meta cumplida' : `${m.faltan} operaciones`}
-          detalle={m.faltan > 0 && m.porDia !== null ? `${num(m.porDia, 1)} por día en lo que queda (venimos haciendo ${num(m.ritmoPorDia, 1)})` : null}
-          tono={m.faltan === 0 || (m.porDia !== null && m.ritmoPorDia !== null && m.ritmoPorDia >= m.porDia) ? 'bien' : 'alerta'}
+          detalle={d.cerrado ? `se hicieron ${m.hechas} de ${m.meta}` : m.faltan > 0 && m.porDia !== null ? `${num(m.porDia, 1)} por día en lo que queda (venimos haciendo ${num(m.ritmoPorDia, 1)})` : null}
+          tono={m.faltan === 0 || (!d.cerrado && m.porDia !== null && m.ritmoPorDia !== null && m.ritmoPorDia >= m.porDia) ? 'bien' : 'alerta'}
         />
         <Dato
-          titulo="Lo máximo posible este mes"
+          titulo={d.cerrado ? 'Lo máximo posible en el mes' : 'Lo máximo posible este mes'}
           valor={`${m.capacidad} operaciones`}
           detalle={`${d.flota.disponibles} camiones disponibles a ${num(d.eficiencia.diasPorOperacion, 1)} días por operación (${m.capacidadPct} %)`}
         />
@@ -300,7 +338,7 @@ function Eficiencia({ d }: { d: Datos }) {
     <section className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold text-tinta">¿Trabajamos de forma eficiente?</h2>
-        <p className="text-xs text-tinta-suave">Últimos 30 días contra los 30 anteriores</p>
+        <p className="text-xs text-tinta-suave">{d.cerrado ? 'El mes contra el mes anterior' : 'Últimos 30 días contra los 30 anteriores'}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Indicador
@@ -363,14 +401,14 @@ function Clientes({ d }: { d: Datos }) {
   const conc = primero && total > 0 && (primero.aporteUsd ?? 0) > 0 ? Math.round((100 * (primero.aporteUsd ?? 0)) / total) : null;
   return (
     <section className={cn(TARJETA, 'space-y-2 p-4')}>
-      <h2 className="font-semibold text-tinta">Lo que deja cada cliente · últimos 30 días</h2>
+      <h2 className="font-semibold text-tinta">Lo que deja cada cliente · {d.cerrado ? 'en el mes' : 'últimos 30 días'}</h2>
       {conc !== null && primero && (
         <p className={cn('text-xs', conc >= 40 ? 'text-alerta' : 'text-tinta-suave')}>
           {primero.cliente} es el {conc} % de lo que dejan los clientes{conc >= 40 ? ': si se cae, el mes queda corto.' : '.'}
         </p>
       )}
       {filas.length === 0 ? (
-        <p className="text-sm text-tinta-suave">No hay operaciones en los últimos 30 días.</p>
+        <p className="text-sm text-tinta-suave">{d.cerrado ? 'No hubo operaciones en el mes.' : 'No hay operaciones en los últimos 30 días.'}</p>
       ) : (
         <ul className="space-y-2 text-sm">
           {filas.map((c) => (
@@ -395,7 +433,7 @@ function Clientes({ d }: { d: Datos }) {
 function Camiones({ d }: { d: Datos }) {
   return (
     <section className={cn(TARJETA, 'space-y-2 p-4')}>
-      <h2 className="font-semibold text-tinta">Por camión · últimos 30 días</h2>
+      <h2 className="font-semibold text-tinta">Por camión · {d.cerrado ? 'en el mes' : 'últimos 30 días'}</h2>
       <p className="text-xs text-tinta-suave">Primero los que llevan más días parados.</p>
       <div className="max-h-96 overflow-auto">
         <table className="w-full text-sm tabular-nums">

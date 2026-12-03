@@ -12,7 +12,9 @@ import { fecha } from './comun';
 import { formatearNumero } from '@/shared/lib/numeros';
 import { Aviso, Indicador } from './comun';
 import { GraficoIngresosGastos, GraficoPrincipales, GraficoResultado } from './graficos';
-import { dolarDeCadaMes, tableroEn, type MonedaTablero } from '../domain/tablero-moneda';
+import { dolarDeCadaMes, dolarDelMes, tableroEn, type MonedaTablero } from '../domain/tablero-moneda';
+import { mesDe } from '@/shared/lib/meses';
+import { ElegirMes } from '@/shared/ui/elegir-mes';
 import Image from 'next/image';
 import irisLogo from '@/modules/ia/asistente/iris-logo.png';
 import type { ConsejoIris } from '../domain/iris-caja';
@@ -20,6 +22,7 @@ import { OPCIONES_PLAN_INICIAL, situacionPlan, type PlanCaja } from '../domain/p
 import { OPCIONES_REPARTO_INICIAL } from '../domain/reparto-caja';
 import { antiguedadPorCobrar, cascadaDelMes, mayoresDeudores, mesInicialCascada } from '../domain/tablero-financiero';
 import { useIrisCaja, usePlanCaja, useRepartoCaja } from '../queries/plan-caja.hooks';
+import { EjercicioMes } from './ejercicio-mes';
 import { BarrasAntiguedad, GraficoCajaSemanas, GraficoCascada } from './graficos-tablero';
 
 /**
@@ -39,6 +42,8 @@ export function TableroFinanzas() {
   const iris = useIrisCaja(null);
   const porCobrar = usePorCobrar();
   const [mesElegido, setMesElegido] = useState<number | null>(null);
+  // Pedido del 03/12/2026: revisar el ejercicio de un mes anterior (null = el tablero de hoy)
+  const [mesTablero, setMesTablero] = useState<string | null>(null);
   if (isLoading) return <Cargando texto="Armando el tablero…" />;
   if (isError || !t) return <ErrorLectura texto="No se pudo leer el tablero financiero." onReintentar={() => void refetch()} error={error} />;
 
@@ -66,8 +71,16 @@ export function TableroFinanzas() {
   return (
     <div className="space-y-5">
       <Encabezado titulo="Tablero financiero" subtitulo="Finanzas">
-        <ElegirMoneda moneda={moneda} onCambiar={setMoneda} t={t} />
+        <div className="flex flex-wrap items-start justify-end gap-3">
+          <ElegirMes mes={mesTablero} actual={mesDe(t.hoy)} onCambiar={setMesTablero} />
+          <ElegirMoneda moneda={moneda} onCambiar={setMoneda} t={t} />
+        </div>
       </Encabezado>
+
+      {mesTablero ? (
+        <EjercicioMes mes={mesTablero} dolar={m === 'USD' ? dolarDelMes(t, mesTablero) : null} />
+      ) : (
+        <>
 
       {sinDatos && (
         <Aviso>
@@ -386,6 +399,8 @@ export function TableroFinanzas() {
           </table>
         </div>
       </details>
+        </>
+      )}
     </div>
   );
 }

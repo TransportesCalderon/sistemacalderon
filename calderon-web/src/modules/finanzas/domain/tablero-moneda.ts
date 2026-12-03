@@ -18,6 +18,13 @@ export function dolarDeCadaMes(t: TableroFinanzas): number[] {
   });
 }
 
+/** El dólar de un mes («AAAA-MM-01»): el de ese mes si está entre los del tablero; si no, el de hoy. null sin dólar cargado. */
+export function dolarDelMes(t: TableroFinanzas, mes: string): number | null {
+  const i = t.meses.findIndex((m) => m.slice(0, 7) === mes.slice(0, 7));
+  const v = i >= 0 ? dolarDeCadaMes(t)[i] : t.tcUsd;
+  return v && v > 0 ? v : null;
+}
+
 /** El tablero pasado a dólares. Sin dólar cargado, lo deja en pesos. */
 export function tableroEnUsd(t: TableroFinanzas): TableroFinanzas {
   const hoy = t.tcUsd;

@@ -102,6 +102,10 @@ export interface Eficiencia {
 export interface TableroOperaciones {
   hoy: string;
   mes: string;
+  /** Migración 425 · es un mes anterior, ya terminado (el tablero está parado en su último día). */
+  cerrado: boolean;
+  /** Migración 425 · el primer mes con operaciones (para elegir mes); null si la base no lo informa. */
+  primerMes: string | null;
   dia: number;
   diasDelMes: number;
   diasQueQuedan: number;
@@ -134,6 +138,8 @@ export function parsearTablero(raw: unknown): TableroOperaciones {
   return {
     hoy: s(r.hoy) ?? '',
     mes: s(r.mes) ?? '',
+    cerrado: r.cerrado === true,
+    primerMes: s(r.primer_mes),
     dia: n(r.dia) ?? 1,
     diasDelMes: n(r.dias_del_mes) ?? 30,
     diasQueQuedan: n(r.dias_que_quedan) ?? 0,
@@ -211,7 +217,16 @@ export function parsearTablero(raw: unknown): TableroOperaciones {
 }
 
 /** La frase de arriba: cómo viene el mes contra la meta y el piso. */
-export function situacionMeta(m: MetaMes): { tono: 'bien' | 'justo' | 'mal'; texto: string } {
+export function situacionMeta(m: MetaMes, cerrado = false): { tono: 'bien' | 'justo' | 'mal'; texto: string } {
+  // Migración 425 · un mes que ya terminó: cómo cerró
+  if (cerrado) {
+    if (m.hechas >= m.meta) return { tono: 'bien', texto: `El mes cerró en ${m.hechas} operaciones: se cumplió la meta (${m.meta}).` };
+    if (m.piso !== null && m.hechas >= m.piso)
+      return { tono: 'justo', texto: `El mes cerró en ${m.hechas} operaciones: cubrió los gastos (${m.piso}) pero no llegó a la meta (${m.meta}).` };
+    if (m.piso !== null)
+      return { tono: 'mal', texto: `El mes cerró en ${m.hechas} operaciones y para cubrir los gastos hacían falta ${m.piso}: faltaron ${m.piso - m.hechas}.` };
+    return { tono: 'justo', texto: `El mes cerró en ${m.hechas} operaciones; la meta era ${m.meta}.` };
+  }
   if (m.proyeccion >= m.meta) return { tono: 'bien', texto: `Vamos bien: a este ritmo cerramos el mes en ${m.proyeccion} operaciones y la meta es ${m.meta}.` };
   if (m.piso !== null && m.proyeccion >= m.piso)
     return { tono: 'justo', texto: `A este ritmo cerramos en ${m.proyeccion}: cubrimos los gastos (${m.piso}) pero no llegamos a la meta (${m.meta}).` };

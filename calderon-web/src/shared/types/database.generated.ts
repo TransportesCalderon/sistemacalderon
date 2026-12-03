@@ -1480,6 +1480,7 @@ export type Database = {
       fn_remito_pdf: { Args: { p_id: number }; Returns: Json };
       fn_operaciones_incompletas: { Args: Record<string, never>; Returns: Json };
       fn_tablero_operaciones: { Args: Record<string, never>; Returns: Json };
+      fn_tablero_operaciones_mes: { Args: { p_mes: string | null }; Returns: Json };
       fn_ven_cliente_resumen: { Args: { p_cliente: number }; Returns: Json };
       fn_enex_registrar: { Args: { p_id: number; p_estacion: number | null }; Returns: Json };
       fn_enex_corregir: { Args: { p_id: number }; Returns: Json };
