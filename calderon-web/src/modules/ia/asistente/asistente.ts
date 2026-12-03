@@ -80,6 +80,47 @@ export function parsearTurno(raw: unknown): Turno {
   };
 }
 
+/** Iris 23 · Una conversación anterior, para volver a abrirla. */
+export interface ConversacionResumen {
+  id: number;
+  creada: string;
+  /** Cuándo fue la última pregunta. */
+  ultima: string;
+  preguntas: number;
+  primera: string;
+  ultimaPregunta: string;
+  /** Iris todavía estaba respondiendo la última pregunta. */
+  pensando: boolean;
+}
+export function parsearConversaciones(raw: unknown): ConversacionResumen[] {
+  return arr(raw).map((c) => ({
+    id: Number(c.id),
+    creada: String(c.creada ?? ''),
+    ultima: String(c.ultima ?? c.creada ?? ''),
+    preguntas: Number(c.preguntas ?? 0),
+    primera: String(c.primera ?? ''),
+    ultimaPregunta: String(c.ultima_pregunta ?? c.primera ?? ''),
+    pensando: c.pensando === true,
+  }));
+}
+export function parsearTurnos(raw: unknown): Turno[] {
+  return arr(raw).map(parsearTurno);
+}
+
+/** «hoy 14:05», «ayer 09:30» o «28/11 18:40», en la hora del navegador. */
+export function cuandoConversacion(iso: string, ahora: Date = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const dos = (n: number) => String(n).padStart(2, '0');
+  const hora = `${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  const dia = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  if (dia(d) === dia(ahora)) return `hoy ${hora}`;
+  const ayer = new Date(ahora);
+  ayer.setDate(ayer.getDate() - 1);
+  if (dia(d) === dia(ayer)) return `ayer ${hora}`;
+  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}${d.getFullYear() !== ahora.getFullYear() ? `/${d.getFullYear()}` : ''} ${hora}`;
+}
+
 /** «01/10 al 30/10» o «2026-10» (el período que usó cada lectura). */
 export function textoPeriodo(p: Record<string, string> | null): string | null {
   if (!p) return null;
@@ -145,6 +186,14 @@ export const asistenteRepository = (db: Db) => {
     /** Se llama cada segundo y medio: la base avanza (lecturas, Claude) y devuelve cómo va. */
     async respuesta(turno: number) {
       return parsearTurno(await leer(ops().rpc('fn_ia_respuesta', { p_turno: turno })));
+    },
+    /** Iris 23 · Las conversaciones de quien pregunta, de la más reciente a la más vieja. */
+    async conversaciones(limite = 40) {
+      return parsearConversaciones(await leer(ops().rpc('fn_ia_conversaciones', { p_limite: limite })));
+    },
+    /** Una conversación entera (solo las propias), para volver a abrirla y seguirla. */
+    async conversacion(id: number) {
+      return parsearTurnos(await leer(ops().rpc('fn_ia_conversacion', { p_conversacion: id })));
     },
     async informes() {
       return parsearInformes(await leer(ops().rpc('fn_ia_informes', { p_limite: 12 })));
