@@ -114,7 +114,7 @@ function Agregar({ ot, onCerrar }: { ot: number; onCerrar: () => void }) {
         <input
           aria-label="Cantidad"
           className={cn(CONTROL_FILTRO, 'h-10')}
-          inputMode="decimal"
+          inputMode="decimal" data-miles
           placeholder={`Cantidad${sel ? ` (${sel.unidad})` : ''}${sel && panol ? ` · máx ${cant(stockEn(sel, Number(panol)))}` : ''}`}
           value={cantidad}
           onChange={(e) => setCantidad(e.target.value)}
@@ -149,7 +149,7 @@ function Devolver({ consumo, maximo, onCerrar }: { consumo: number; maximo: numb
   const [cantidad, setCantidad] = useState(cant(maximo));
   return (
     <div className="flex w-full flex-wrap items-center gap-2 pt-1">
-      <input aria-label="Cantidad a devolver" className={cn(CONTROL_FILTRO, 'h-9 w-28')} inputMode="decimal" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+      <input aria-label="Cantidad a devolver" className={cn(CONTROL_FILTRO, 'h-9 w-28')} inputMode="decimal" data-miles value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
       <button
         type="button"
         className={BOTON_SECUNDARIO}

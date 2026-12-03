@@ -600,7 +600,7 @@ function Terminar({ o, onCerrar }: { o: OrdenTrabajo; onCerrar: () => void }) {
         {o.equipo !== 'semi' && (
           <label className="space-y-1 text-sm">
             <span className="block text-xs text-tinta-suave">{o.equipo === 'genset' ? 'Horas del horómetro (vacío = las últimas anotadas)' : 'Km del tractor (vacío = el del GPS)'}</span>
-            <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="numeric" value={kmT} onChange={(e) => setKmT(e.target.value)} />
+            <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="numeric" data-miles value={kmT} onChange={(e) => setKmT(e.target.value)} />
           </label>
         )}
         <label className="space-y-1 text-sm">
@@ -610,7 +610,7 @@ function Terminar({ o, onCerrar }: { o: OrdenTrabajo; onCerrar: () => void }) {
         <div className="flex gap-2">
           <label className="flex-1 space-y-1 text-sm">
             <span className="block text-xs text-tinta-suave">Costo (opcional)</span>
-            <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" value={costo} onChange={(e) => setCosto(e.target.value)} />
+            <input className={cn(CONTROL_FILTRO, 'h-10 w-full')} inputMode="decimal" data-miles value={costo} onChange={(e) => setCosto(e.target.value)} />
           </label>
           <label className="space-y-1 text-sm">
             <span className="block text-xs text-tinta-suave">Moneda</span>

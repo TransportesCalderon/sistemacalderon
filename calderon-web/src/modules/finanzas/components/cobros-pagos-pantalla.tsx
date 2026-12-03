@@ -425,7 +425,7 @@ function Cobrar({
         </Campo>
         <Campo label={`Monto que entró${cd ? ` (${cd.moneda})` : ""}`}>
           <input
-            inputMode="decimal"
+            inputMode="decimal" data-miles
             value={monto}
             onChange={(e) => setMonto(e.target.value)}
           />
@@ -436,7 +436,7 @@ function Cobrar({
             ayuda="Vacío = con el tipo de cambio del día."
           >
             <input
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               value={montoDoc}
               onChange={(e) => setMontoDoc(e.target.value)}
             />

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { leerNumero } from '@/shared/lib/numeros';
 import { TIPOS_TANQUE } from './tanque.types';
 
 /**
@@ -13,7 +14,11 @@ const litros = (mensaje: string) =>
   z
     .string()
     .trim()
-    .transform((v) => v.replace(',', '.'))
+    // 03/12/2026: admite los puntos de miles («1.000» o «1.000,5»)
+    .transform((v) => {
+      const n = leerNumero(v);
+      return n !== null && Number.isFinite(n) ? String(n) : v;
+    })
     .refine((v) => /^\d{1,6}(\.\d{1,2})?$/.test(v), mensaje)
     .transform(Number);
 

@@ -10,7 +10,7 @@ import { AccionConMotivo, Cargando, Chip, CLASE_TEXTAREA, Dato, Encabezado, Erro
 import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia, formatearFechaHora } from '@/shared/lib/fechas';
-import { formatearNumero } from '@/shared/lib/numeros';
+import { formatearNumero, leerNumero } from '@/shared/lib/numeros';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CONTROL_FILTRO, TARJETA } from '@/shared/ui/clases';
 import {
   DATOS_OCULTOS,
@@ -420,7 +420,7 @@ function Resolver({ a }: { a: Alerta }) {
           </label>
           <label className="space-y-1.5 text-sm">
             <span className="block font-medium text-tinta">Litros a descontar</span>
-            <input inputMode="decimal" className={cn(CONTROL_FILTRO, 'h-10 w-full')} value={litros} onChange={(e) => setLitros(e.target.value)} />
+            <input inputMode="decimal" data-miles className={cn(CONTROL_FILTRO, 'h-10 w-full')} value={litros} onChange={(e) => setLitros(e.target.value)} />
             <span className="block text-xs text-tinta-suave">El importe sale del precio promedio del litro de ese camión en los últimos 60 días.</span>
           </label>
         </div>
@@ -439,13 +439,13 @@ function Resolver({ a }: { a: Alerta }) {
           disabled={resolver.isPending || texto.trim() === ''}
           onClick={async () => {
             setError(null);
-            const l = litros.trim().replace(',', '.');
+            const l = leerNumero(litros);
             const r = await resolver.mutateAsync({
               alertaId: a.id,
               decision,
               justificacion: texto.trim(),
               choferId: decision === 'a_descontar' && choferId ? Number(choferId) : null,
-              litros: decision === 'a_descontar' && l !== '' && Number.isFinite(Number(l)) && Number(l) > 0 ? Number(l) : null,
+              litros: decision === 'a_descontar' && l !== null && Number.isFinite(l) && l > 0 ? l : null,
             });
             if (!r.ok) setError(r.error);
           }}

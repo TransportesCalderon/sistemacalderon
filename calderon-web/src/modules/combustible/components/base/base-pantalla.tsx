@@ -245,7 +245,7 @@ function FormTanque({ tanque, onCerrar }: { tanque: TanqueBase | null; onCerrar:
         <input maxLength={200} value={v.nombre} onChange={set('nombre')} />
       </Campo>
       <Campo label="Capacidad (L) *" error={campo('capacidadL')}>
-        <input inputMode="decimal" value={v.capacidadL} onChange={set('capacidadL')} />
+        <input inputMode="decimal" data-miles value={v.capacidadL} onChange={set('capacidadL')} />
       </Campo>
       <Campo
         label="Surtidor propio *"
@@ -325,7 +325,7 @@ function FormControl({ t, onCerrar }: { t: TanqueBase; onCerrar: () => void }) {
         <input type="datetime-local" value={v.fechaHoraLocal} onChange={set('fechaHoraLocal')} />
       </Campo>
       <Campo label="Litros medidos *" error={campo('litros')}>
-        <input inputMode="decimal" value={v.litros} onChange={set('litros')} />
+        <input inputMode="decimal" data-miles value={v.litros} onChange={set('litros')} />
       </Campo>
       <CampoMetodo valor={v.metodo} error={campo('metodo')} onChange={set('metodo')} />
       <Campo label="Observaciones" error={campo('observaciones')}>
@@ -387,7 +387,7 @@ function FormMovimiento({ t, onCerrar }: { t: TanqueBase; onCerrar: () => void }
         <input type="datetime-local" value={v.fechaHoraLocal} onChange={set('fechaHoraLocal')} />
       </Campo>
       <Campo label="Litros *" error={campo('litros')}>
-        <input inputMode="decimal" value={v.litros} onChange={set('litros')} />
+        <input inputMode="decimal" data-miles value={v.litros} onChange={set('litros')} />
       </Campo>
       <Campo label="Detalle *" error={campo('motivo')} ayuda="Proveedor, quién lo hizo, qué pasó.">
         <input maxLength={500} value={v.motivo} onChange={set('motivo')} />
@@ -467,7 +467,7 @@ function FormTraspaso({ t, onCerrar }: { t: TanqueBase; onCerrar: () => void }) 
         <input type="datetime-local" value={v.fechaHoraLocal} onChange={set('fechaHoraLocal')} />
       </Campo>
       <Campo label="Litros medidos *" error={campo('litros')}>
-        <input inputMode="decimal" value={v.litros} onChange={set('litros')} />
+        <input inputMode="decimal" data-miles value={v.litros} onChange={set('litros')} />
       </Campo>
       <CampoMetodo valor={v.metodo} error={campo('metodo')} onChange={set('metodo')} />
       <Campo label="Observaciones" error={campo('observaciones')}>

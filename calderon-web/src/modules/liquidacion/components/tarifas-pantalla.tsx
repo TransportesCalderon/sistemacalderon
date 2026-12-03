@@ -119,10 +119,10 @@ function FormTarifa({ onListo }: { onListo: () => void }) {
         <input type="date" value={v.desde} onChange={(e) => setV({ ...v, desde: e.target.value })} />
       </Campo>
       <Campo label="Sueldo fijo mensual" error={envio.campo('sueldoFijo')} ayuda={v.choferId ? 'Vacío = el general' : undefined}>
-        <input inputMode="decimal" value={v.sueldoFijo} onChange={(e) => setV({ ...v, sueldoFijo: e.target.value })} />
+        <input inputMode="decimal" data-miles value={v.sueldoFijo} onChange={(e) => setV({ ...v, sueldoFijo: e.target.value })} />
       </Campo>
       <Campo label="Precio por km de línea" error={envio.campo('precioKm')} ayuda={v.choferId ? 'Vacío = el general' : undefined}>
-        <input inputMode="decimal" value={v.precioKm} onChange={(e) => setV({ ...v, precioKm: e.target.value })} />
+        <input inputMode="decimal" data-miles value={v.precioKm} onChange={(e) => setV({ ...v, precioKm: e.target.value })} />
       </Campo>
       <Campo label="Nota (opcional)">
         <input value={v.observacion} maxLength={300} onChange={(e) => setV({ ...v, observacion: e.target.value })} placeholder="Ej.: paritaria" />
@@ -259,7 +259,7 @@ function FormConcepto({ c, onListo }: { c: Concepto | null; onListo: () => void 
       </Campo>
       {v.calculo !== 'manual' && (
         <Campo label={v.calculo === 'porcentaje' ? 'Porcentaje' : 'Importe'} error={envio.campo('valor')}>
-          <input inputMode="decimal" value={v.valor} onChange={(e) => setV({ ...v, valor: e.target.value })} placeholder={v.calculo === 'porcentaje' ? '11' : '0,00'} />
+          <input inputMode="decimal" data-miles value={v.valor} onChange={(e) => setV({ ...v, valor: e.target.value })} placeholder={v.calculo === 'porcentaje' ? '11' : '0,00'} />
         </Campo>
       )}
       {v.calculo === 'porcentaje' && (

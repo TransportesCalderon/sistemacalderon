@@ -63,7 +63,7 @@ function Costos({ t }: { t: Tarifario }) {
       {puede && (
         <div className="grid gap-3 sm:grid-cols-3">
           <Campo label="Margen objetivo (% sobre el precio)">
-            <input inputMode="decimal" value={v.margen} onChange={(e) => setV({ ...v, margen: e.target.value })} />
+            <input inputMode="decimal" data-miles value={v.margen} onChange={(e) => setV({ ...v, margen: e.target.value })} />
           </Campo>
           <Campo label="Validez de una cotización (días)">
             <input inputMode="numeric" value={v.validez} onChange={(e) => setV({ ...v, validez: e.target.value })} />
@@ -224,7 +224,7 @@ function FormTarifa({ t, onListo }: { t: Tarifario; onListo: () => void }) {
         </select>
       </Campo>
       <Campo label="Precio (USD)" error={envio.campo('precioUsd')}>
-        <input inputMode="decimal" value={v.precioUsd} onChange={(e) => setV({ ...v, precioUsd: e.target.value })} />
+        <input inputMode="decimal" data-miles value={v.precioUsd} onChange={(e) => setV({ ...v, precioUsd: e.target.value })} />
       </Campo>
       <Campo label="Tipo de carga" ayuda="Sin elegir, vale para todos los tipos.">
         <SelectTipoCarga value={v.tipoContenedor} vacio="Todos" onValor={(t) => setV({ ...v, tipoContenedor: t })} />
@@ -310,7 +310,7 @@ function FilaAdicional({ a, puede, onListo }: { a: Adicional | null; puede: bool
         </select>
       </Campo>
       <Campo label={v.unidad === 'porcentaje' ? '%' : 'Precio USD'}>
-        <input inputMode="decimal" value={v.precioUsd} disabled={!puede} onChange={(e) => setV({ ...v, precioUsd: e.target.value })} />
+        <input inputMode="decimal" data-miles value={v.precioUsd} disabled={!puede} onChange={(e) => setV({ ...v, precioUsd: e.target.value })} />
       </Campo>
       <label className="flex h-10 items-center gap-1.5 text-sm">
         <input type="checkbox" className="size-4 accent-marca" checked={v.activo} disabled={!puede} onChange={(e) => setV({ ...v, activo: e.target.checked })} />

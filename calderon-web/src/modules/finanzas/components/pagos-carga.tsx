@@ -225,11 +225,11 @@ function FormTransferencia({ p, onCerrar, onListo }: { p: PagoCarga; onCerrar: (
         <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </Campo>
       <Campo label={`Cuánto salió${monedaCuenta ? ` (${monedaCuenta})` : ''}`}>
-        <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
+        <input inputMode="decimal" data-miles value={monto} onChange={(e) => setMonto(e.target.value)} />
       </Campo>
       {otraMoneda && (
         <Campo label={`Cuánto es en ${p.moneda}`}>
-          <input inputMode="decimal" value={deuda} onChange={(e) => setDeuda(e.target.value)} />
+          <input inputMode="decimal" data-miles value={deuda} onChange={(e) => setDeuda(e.target.value)} />
         </Campo>
       )}
       <Campo label="Observación (opcional)">

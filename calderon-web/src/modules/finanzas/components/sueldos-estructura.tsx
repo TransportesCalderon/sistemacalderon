@@ -129,7 +129,7 @@ export function SueldosEstructura({ fijos, plan, puede, mesActual }: { fijos: Ga
             <span className="hidden lg:block" />
           )}
           <Campo label="Sueldo del mes" ayuda="Lo que le cuesta a la empresa por mes.">
-            <input inputMode="decimal" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} />
+            <input inputMode="decimal" data-miles value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} />
           </Campo>
           <Campo label="Moneda">
             <select value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value })}>

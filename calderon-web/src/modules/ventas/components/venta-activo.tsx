@@ -175,10 +175,10 @@ function Formulario({ datos, onCreada, onCerrar }: { datos: ActivosVenta; onCrea
           </select>
         </Campo>
         <Campo label={`Total de la factura (${moneda})`} error={envio.campo('precio')}>
-          <input inputMode="decimal" value={precio} placeholder={moneda === 'CLP' ? 'Ej.: 45.000.000' : 'Ej.: 48.000'} onChange={(e) => setPrecio(e.target.value)} />
+          <input inputMode="decimal" data-miles value={precio} placeholder={moneda === 'CLP' ? 'Ej.: 45.000.000' : 'Ej.: 48.000'} onChange={(e) => setPrecio(e.target.value)} />
         </Campo>
         <Campo label={`IVA de la factura (${moneda}, si lleva)`} error={envio.campo('iva')} ayuda="Dejalo vacío si la factura no lleva IVA.">
-          <input inputMode="decimal" value={iva} onChange={(e) => setIva(e.target.value)} />
+          <input inputMode="decimal" data-miles value={iva} onChange={(e) => setIva(e.target.value)} />
         </Campo>
         <Campo label="N° de la factura (si ya lo tenés)" error={envio.campo('numeroFiscal')}>
           <input value={numero} maxLength={40} placeholder="Se puede cargar después" onChange={(e) => setNumero(e.target.value)} />

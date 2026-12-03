@@ -174,7 +174,7 @@ function FormSemi({ s, onCerrar }: { s?: Semi; onCerrar: () => void }) {
         </select>
       </Campo>
       <Campo label="Capacidad (kg) *" error={campo('capacidadKg')}>
-        <input inputMode="numeric" value={v.capacidadKg} onChange={set('capacidadKg')} />
+        <input inputMode="numeric" data-miles value={v.capacidadKg} onChange={set('capacidadKg')} />
       </Campo>
       <Campo label="Última tara" error={campo('taraFecha')}>
         <input type="date" value={v.taraFecha} onChange={set('taraFecha')} />

@@ -10,6 +10,7 @@ import { useCan } from '@/modules/core/permissions/can';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia, hoyEnZona } from '@/shared/lib/fechas';
+import { leerNumero } from '@/shared/lib/numeros';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { SelectTipoCarga } from '@/modules/catalogos/components/tipos-carga';
@@ -318,11 +319,11 @@ function FilaFlete({
           </select>
         </Campo>
         <Campo label={f.unidad === 'viaje' ? 'Viajes' : f.unidad === 'tonelada' ? 'Toneladas' : 'Kilos'}>
-          <input inputMode="decimal" value={f.cantidad} disabled={!editable} onChange={(e) => onCambiar({ cantidad: e.target.value })} />
+          <input inputMode="decimal" data-miles value={f.cantidad} disabled={!editable} onChange={(e) => onCambiar({ cantidad: e.target.value })} />
         </Campo>
         {f.unidad !== 'viaje' ? (
           <Campo label="En viajes">
-            <input inputMode="decimal" value={f.viajes} disabled={!editable} onChange={(e) => onCambiar({ viajes: e.target.value })} />
+            <input inputMode="decimal" data-miles value={f.viajes} disabled={!editable} onChange={(e) => onCambiar({ viajes: e.target.value })} />
           </Campo>
         ) : (
           <span />
@@ -331,7 +332,7 @@ function FilaFlete({
           <SelectTipoCarga value={f.tipoContenedor} disabled={!editable} vacio="Cualquiera" onValor={(v) => onCambiar({ tipoContenedor: v })} />
         </Campo>
         <Campo label="Precio USD">
-          <input inputMode="decimal" value={f.precioUsd} disabled={!editable} onChange={(e) => onCambiar({ precioUsd: e.target.value })} />
+          <input inputMode="decimal" data-miles value={f.precioUsd} disabled={!editable} onChange={(e) => onCambiar({ precioUsd: e.target.value })} />
         </Campo>
         {editable ? (
           <button type="button" aria-label="Quitar" className="self-end pb-2 text-tinta-suave hover:text-error" onClick={onQuitar}>
@@ -375,7 +376,7 @@ function FilaFlete({
                 Con {sug.margenObjetivoPct} % de margen: <b className="text-tinta">{usd(sug.precioConMargen)}</b>
               </span>
             )}
-            {sug.sugerido !== null && String(sug.sugerido) !== f.precioUsd && (
+            {sug.sugerido !== null && leerNumero(f.precioUsd) !== sug.sugerido && (
               <button type="button" className="font-medium text-marca hover:underline" onClick={() => onCambiar({ precioUsd: String(sug.sugerido) })}>
                 Usar {usd(sug.sugerido)}
               </button>
@@ -432,10 +433,10 @@ function FilaAdicional({
         <input value={f.descripcion} disabled={!editable} onChange={(e) => onCambiar({ descripcion: e.target.value })} />
       </Campo>
       <Campo label={a?.unidad === 'por_dia' ? 'Días' : a?.unidad === 'por_hora' ? 'Horas' : 'Cantidad'}>
-        <input inputMode="decimal" value={f.cantidad} disabled={!editable} onChange={(e) => onCambiar({ cantidad: e.target.value })} />
+        <input inputMode="decimal" data-miles value={f.cantidad} disabled={!editable} onChange={(e) => onCambiar({ cantidad: e.target.value })} />
       </Campo>
       <Campo label={a?.unidad === 'porcentaje' ? '% del flete' : 'Precio USD'}>
-        <input inputMode="decimal" value={f.precioUsd} disabled={!editable} onChange={(e) => onCambiar({ precioUsd: e.target.value })} />
+        <input inputMode="decimal" data-miles value={f.precioUsd} disabled={!editable} onChange={(e) => onCambiar({ precioUsd: e.target.value })} />
       </Campo>
       {editable ? (
         <button type="button" aria-label="Quitar" className="self-end pb-2 text-tinta-suave hover:text-error" onClick={onQuitar}>

@@ -158,7 +158,7 @@ function Contenido({ d }: { d: IvaPorRecuperar }) {
                 <input type="date" max={hoy} value={nueva.fecha} onChange={(e) => setNueva({ ...nueva, fecha: e.target.value })} />
               </Campo>
               <Campo label="Monto (CLP)">
-                <input inputMode="numeric" placeholder="0" value={nueva.monto} onChange={(e) => setNueva({ ...nueva, monto: e.target.value })} />
+                <input inputMode="numeric" data-miles placeholder="0" value={nueva.monto} onChange={(e) => setNueva({ ...nueva, monto: e.target.value })} />
               </Campo>
               <Campo label="Compras desde el mes (opcional)">
                 <input type="month" value={nueva.mesDesde} onChange={(e) => setNueva({ ...nueva, mesDesde: e.target.value })} />
@@ -216,7 +216,7 @@ function Contenido({ d }: { d: IvaPorRecuperar }) {
               </Campo>
               {resolviendo.recuperada && (
                 <Campo label="Monto que llegó (CLP)">
-                  <input inputMode="numeric" value={resolviendo.monto} onChange={(e) => setResolviendo({ ...resolviendo, monto: e.target.value })} />
+                  <input inputMode="numeric" data-miles value={resolviendo.monto} onChange={(e) => setResolviendo({ ...resolviendo, monto: e.target.value })} />
                 </Campo>
               )}
             </>

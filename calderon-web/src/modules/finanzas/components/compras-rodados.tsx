@@ -8,6 +8,7 @@ import { Chip, Seccion } from '@/modules/combustible/components/comun/ui';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia, hoyEnZona } from '@/shared/lib/fechas';
+import { formatearNumero } from '@/shared/lib/numeros';
 import { BOTON_SECUNDARIO } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { aNumero, cuentaCompra } from '../domain/compra-rodado';
@@ -175,9 +176,9 @@ export function ComprasRodados({ puede }: { puede: boolean }) {
           </Campo>
           <Campo label="Valor contado, sin IVA (pesos)" ayuda="Lo que vale el vehículo sin los intereses.">
             <input
-              inputMode="decimal"
+              inputMode="decimal" data-miles
               value={form.valorNeto}
-              onChange={(e) => setForm({ ...form, valorNeto: e.target.value, iva: form.conIva ? String(Math.round(aNumero(e.target.value) * IVA)) : form.iva })}
+              onChange={(e) => setForm({ ...form, valorNeto: e.target.value, iva: form.conIva ? formatearNumero(Math.round(aNumero(e.target.value) * IVA), 0) : form.iva })}
             />
           </Campo>
           <label className="flex items-center gap-2 self-end pb-2 text-sm">
@@ -185,19 +186,19 @@ export function ComprasRodados({ puede }: { puede: boolean }) {
               type="checkbox"
               className="size-4 accent-marca"
               checked={form.conIva}
-              onChange={(e) => setForm({ ...form, conIva: e.target.checked, iva: e.target.checked ? String(Math.round(aNumero(form.valorNeto) * IVA)) : '' })}
+              onChange={(e) => setForm({ ...form, conIva: e.target.checked, iva: e.target.checked ? formatearNumero(Math.round(aNumero(form.valorNeto) * IVA), 0) : '' })}
             />
             La compra lleva IVA para recuperar
           </label>
           {form.conIva ? (
             <Campo label="IVA" ayuda="Se calcula solo; corregilo si la factura dice otro monto.">
-              <input inputMode="decimal" value={form.iva} onChange={(e) => setForm({ ...form, iva: e.target.value })} />
+              <input inputMode="decimal" data-miles value={form.iva} onChange={(e) => setForm({ ...form, iva: e.target.value })} />
             </Campo>
           ) : (
             <span className="hidden lg:block" />
           )}
           <Campo label="Pie (pago inicial)" ayuda="Vacío si no hubo.">
-            <input inputMode="decimal" value={form.pie} onChange={(e) => setForm({ ...form, pie: e.target.value })} />
+            <input inputMode="decimal" data-miles value={form.pie} onChange={(e) => setForm({ ...form, pie: e.target.value })} />
           </Campo>
           <label className="flex items-center gap-2 self-end pb-2 text-sm">
             <input type="checkbox" className="size-4 accent-marca" checked={form.piePagadoAntes} onChange={(e) => setForm({ ...form, piePagadoAntes: e.target.checked })} />
@@ -208,7 +209,7 @@ export function ComprasRodados({ puede }: { puede: boolean }) {
             <input inputMode="numeric" value={form.documentos} onChange={(e) => setForm({ ...form, documentos: e.target.value })} />
           </Campo>
           <Campo label="Monto de cada cuota">
-            <input inputMode="decimal" value={form.montoDocumento} onChange={(e) => setForm({ ...form, montoDocumento: e.target.value })} />
+            <input inputMode="decimal" data-miles value={form.montoDocumento} onChange={(e) => setForm({ ...form, montoDocumento: e.target.value })} />
           </Campo>
           <Campo label="Vencimiento de la primera cuota" ayuda="La cuota 1, aunque ya esté pagada.">
             <input type="date" value={form.primerVencimiento} onChange={(e) => setForm({ ...form, primerVencimiento: e.target.value })} />
@@ -220,7 +221,7 @@ export function ComprasRodados({ puede }: { puede: boolean }) {
             <input inputMode="decimal" value={form.vidaUtilAnios} onChange={(e) => setForm({ ...form, vidaUtilAnios: e.target.value })} />
           </Campo>
           <Campo label="Valor residual" ayuda="Lo que valdrá al final de la vida útil. Vacío = 0.">
-            <input inputMode="decimal" value={form.valorResidual} onChange={(e) => setForm({ ...form, valorResidual: e.target.value })} />
+            <input inputMode="decimal" data-miles value={form.valorResidual} onChange={(e) => setForm({ ...form, valorResidual: e.target.value })} />
           </Campo>
           <Campo label="Nota">
             <input value={form.observacion} maxLength={500} onChange={(e) => setForm({ ...form, observacion: e.target.value })} />

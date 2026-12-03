@@ -575,7 +575,7 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
         </select>
       </Campo>
       <Campo label="Importe" error={envio.campo('importe')}>
-        <input inputMode="decimal" value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
+        <input inputMode="decimal" data-miles value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
       </Campo>
       <Campo label="Fecha" error={envio.campo('fecha')}>
         <input type="date" value={v.fecha} onChange={(e) => setV({ ...v, fecha: e.target.value })} />
@@ -666,7 +666,7 @@ function FormGastoOficina({ choferId, onListo }: { choferId: number; onListo: ()
         </select>
       </Campo>
       <Campo label="Importe" error={envio.campo('importe')}>
-        <input inputMode="decimal" value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
+        <input inputMode="decimal" data-miles value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
       </Campo>
       <Campo label="Fecha del ticket" error={envio.campo('fecha')}>
         <input type="date" value={v.fecha} onChange={(e) => setV({ ...v, fecha: e.target.value })} />

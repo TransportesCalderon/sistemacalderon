@@ -191,11 +191,11 @@ function FormTransferir({
         <input type="date" value={f} max={datos.hoy} onChange={(e) => setF(e.target.value)} />
       </Campo>
       <Campo label={`Salió${cDesde ? ` (${cDesde.moneda})` : ''}`} error={envio.campo('salio')}>
-        <input inputMode="decimal" value={salio} placeholder={cDesde?.moneda === 'CLP' ? 'Ej.: 2.000.000' : 'Ej.: 1.000,00'} onChange={(e) => setSalio(e.target.value)} />
+        <input inputMode="decimal" data-miles value={salio} placeholder={cDesde?.moneda === 'CLP' ? 'Ej.: 2.000.000' : 'Ej.: 1.000,00'} onChange={(e) => setSalio(e.target.value)} />
       </Campo>
       {par && (
         <Campo label={`Llegó (${par.hacia.moneda})`} error={envio.campo('llego')}>
-          <input inputMode="decimal" value={llego} placeholder={par.hacia.moneda === 'CLP' ? 'Ej.: 990.000' : 'Ej.: 1.000,00'} onChange={(e) => setLlego(e.target.value)} />
+          <input inputMode="decimal" data-miles value={llego} placeholder={par.hacia.moneda === 'CLP' ? 'Ej.: 990.000' : 'Ej.: 1.000,00'} onChange={(e) => setLlego(e.target.value)} />
         </Campo>
       )}
       <Campo label="Descripción (opcional)" error={envio.campo('descripcion')}>

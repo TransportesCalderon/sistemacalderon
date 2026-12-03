@@ -263,11 +263,11 @@ function NuevoMovimiento({ cuentas, cuentaInicial, onCerrar }: { cuentas: Cuenta
         </Campo>
       )}
       <Campo label={`Monto${cOrigen ? ` (${cOrigen.moneda})` : ''}`}>
-        <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
+        <input inputMode="decimal" data-miles value={monto} onChange={(e) => setMonto(e.target.value)} />
       </Campo>
       {otraMoneda && (
         <Campo label={`Llegó (${cDestino!.moneda})`}>
-          <input inputMode="decimal" value={montoDestino} onChange={(e) => setMontoDestino(e.target.value)} />
+          <input inputMode="decimal" data-miles value={montoDestino} onChange={(e) => setMontoDestino(e.target.value)} />
         </Campo>
       )}
       <Campo label="Descripción">

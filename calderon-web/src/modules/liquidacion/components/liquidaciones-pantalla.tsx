@@ -416,7 +416,7 @@ function FormRenglon({ liquidacionId, onListo }: { liquidacionId: number; onList
         <input value={v.descripcion} maxLength={200} onChange={(e) => setV({ ...v, descripcion: e.target.value })} placeholder="Ej.: premio por puntualidad" />
       </Campo>
       <Campo label="Importe" error={envio.campo('importe')}>
-        <input inputMode="decimal" value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
+        <input inputMode="decimal" data-miles value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
       </Campo>
       <div className="sm:col-span-4">
         <ErrorBase error={envio.error} />

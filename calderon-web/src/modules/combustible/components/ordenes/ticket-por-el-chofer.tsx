@@ -119,7 +119,7 @@ export function TicketPorElChofer({ ordenId, numero, chofer, onCerrar }: { orden
       )}
       {tickets.length > 0 && !ocupado && (faltaLeer || leidos === 0) && (
         <input
-          inputMode="decimal"
+          inputMode="decimal" data-miles
           className="h-9 w-56 rounded-md border border-borde bg-panel px-3 text-sm"
           placeholder="Litros, con los decimales del ticket"
           value={litros}

@@ -554,10 +554,10 @@ function FormCotizacion({ pedidoId, cotizacion, onCerrar }: { pedidoId: number; 
           </select>
         </Campo>
         <Campo label="Total con IVA">
-          <input inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} />
+          <input inputMode="decimal" data-miles value={total} onChange={(e) => setTotal(e.target.value)} />
         </Campo>
         <Campo label="Flete o envío con IVA (si se cobra aparte)">
-          <input inputMode="decimal" value={flete} placeholder="0" onChange={(e) => setFlete(e.target.value)} />
+          <input inputMode="decimal" data-miles value={flete} placeholder="0" onChange={(e) => setFlete(e.target.value)} />
         </Campo>
         <div className="space-y-1.5">
           <label className="flex items-center gap-2 pt-6 text-sm text-tinta">

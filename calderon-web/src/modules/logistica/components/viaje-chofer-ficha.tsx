@@ -517,11 +517,11 @@ function Ajustar({ i, onCerrar }: { i: ItemViaje; onCerrar: () => void }) {
       </label>
       <label className="space-y-1">
         <span className="block text-xs text-tinta-suave">Canon</span>
-        <input inputMode="decimal" value={canon} onChange={(e) => setCanon(e.target.value)} className="h-9 w-full rounded-md border border-borde bg-panel px-2" />
+        <input inputMode="decimal" data-miles value={canon} onChange={(e) => setCanon(e.target.value)} className="h-9 w-full rounded-md border border-borde bg-panel px-2" />
       </label>
       <label className="space-y-1">
         <span className="block text-xs text-tinta-suave">Km</span>
-        <input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} className="h-9 w-full rounded-md border border-borde bg-panel px-2" />
+        <input inputMode="decimal" data-miles value={km} onChange={(e) => setKm(e.target.value)} className="h-9 w-full rounded-md border border-borde bg-panel px-2" />
       </label>
       <label className="space-y-1">
         <span className="block text-xs text-tinta-suave">Motivo (si no es lo de la línea)</span>

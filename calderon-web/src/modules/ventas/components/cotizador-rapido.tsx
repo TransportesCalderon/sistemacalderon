@@ -252,10 +252,10 @@ export function CotizadorRapido() {
 
           <div className="grid gap-3 sm:grid-cols-[8rem_10rem_1fr]">
             <Campo label="Margen %">
-              <input inputMode="decimal" placeholder={String(r.margenPct)} value={margenTxt} onChange={(e) => { setMargenTxt(e.target.value); setPrecioTxt(''); }} />
+              <input inputMode="decimal" data-miles placeholder={String(r.margenPct)} value={margenTxt} onChange={(e) => { setMargenTxt(e.target.value); setPrecioTxt(''); }} />
             </Campo>
             <Campo label="Precio a ofrecer (USD)">
-              <input inputMode="decimal" placeholder={r.precioUsd !== null ? String(r.precioUsd) : ''} value={precioTxt} onChange={(e) => setPrecioTxt(e.target.value)} />
+              <input inputMode="decimal" data-miles placeholder={r.precioUsd !== null ? String(r.precioUsd) : ''} value={precioTxt} onChange={(e) => setPrecioTxt(e.target.value)} />
             </Campo>
             <p className="self-end pb-2 text-sm text-tinta">
               {precioOfrecido !== null && r.costoUsd !== null && (
@@ -299,7 +299,7 @@ export function CotizadorRapido() {
                   <input value={empresaNombre} disabled={!!empresaId} maxLength={150} onChange={(e) => setEmpresaNombre(e.target.value)} />
                 </Campo>
                 <Campo label="Viajes">
-                  <input inputMode="decimal" value={viajesTxt} onChange={(e) => setViajesTxt(e.target.value)} />
+                  <input inputMode="decimal" data-miles value={viajesTxt} onChange={(e) => setViajesTxt(e.target.value)} />
                 </Campo>
                 <button
                   type="button"
@@ -428,7 +428,7 @@ function NumeroTramo({
   return (
     <input
       aria-label={etiqueta}
-      inputMode="decimal"
+      inputMode="decimal" data-miles
       className={cn('h-8 w-full rounded-md border border-borde bg-panel px-2 text-sm tabular-nums', valor !== null && 'border-marca')}
       placeholder={sugerido !== null ? formatearNumero(sugerido, sugerido % 1 === 0 ? 0 : decimales) : ''}
       value={mostrado}

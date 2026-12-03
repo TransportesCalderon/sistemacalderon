@@ -1,4 +1,6 @@
 import { z } from 'zod';
+// Número escrito por el usuario: admite «1.234,56», «1.500.000» y «1234.56»; vacío = null (03/12/2026: el de ventas, con los puntos de miles)
+import { numeroOpc } from '@/modules/ventas/domain/ventas.schemas';
 
 /** Forma de los datos de los formularios. Las reglas (quién, cuándo, cuánto) las decide la base. */
 const id = z.number().int().positive();
@@ -10,17 +12,6 @@ const texto = (max: number) =>
     .max(max, `Máximo ${max} caracteres.`)
     .nullish()
     .transform((v) => (v ? v : null));
-/** Número escrito por el usuario: admite «1.234,56» y «1234.56»; vacío = null. */
-const numeroOpc = z
-  .union([z.number(), z.string(), z.null(), z.undefined()])
-  .transform((v) => {
-    if (v === null || v === undefined) return null;
-    if (typeof v === 'number') return v;
-    const t = v.trim();
-    if (t === '') return null;
-    return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
-  })
-  .refine((v) => v === null || Number.isFinite(v), 'Número no válido.');
 const motivo = z.string().trim().min(1, 'Escribí el motivo.').max(500);
 
 export const tarifaSchema = z.object({

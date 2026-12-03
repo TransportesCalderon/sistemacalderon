@@ -114,7 +114,7 @@ export function CuantoCargar({ camionId, patente, onCerrar }: { camionId: number
         Litros que tiene ahora
         <input
           className={cn(CONTROL_FILTRO, 'mt-0.5 w-full')}
-          inputMode="decimal"
+          inputMode="decimal" data-miles
           placeholder={r?.litrosSistema !== null && r?.litrosSistema !== undefined ? formatearNumero(r.litrosSistema, 0) : 'Los del sistema'}
           value={litrosTxt}
           onChange={(e) => setLitrosTxt(e.target.value)}

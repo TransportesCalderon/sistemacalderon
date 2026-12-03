@@ -179,7 +179,7 @@ function FormCargo({ choferId, onListo, onCancelar }: { choferId: number; onList
         </select>
       </Campo>
       <Campo label="Total">
-        <input inputMode="decimal" value={v.total} onChange={set('total')} />
+        <input inputMode="decimal" data-miles value={v.total} onChange={set('total')} />
       </Campo>
       <Campo label="Cuotas">
         <input type="number" min={1} max={36} value={v.cuotas} onChange={set('cuotas')} />

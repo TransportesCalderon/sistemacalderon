@@ -349,7 +349,7 @@ function DecidirTramo({ t, puede, liquidacionId, onListo }: { t: TramoLiquidacio
       </p>
       <div className="grid gap-3 sm:grid-cols-4">
         <Campo label="Bono del tramo">
-          <input inputMode="decimal" value={v.canon} onChange={(e) => setV({ ...v, canon: e.target.value })} />
+          <input inputMode="decimal" data-miles value={v.canon} onChange={(e) => setV({ ...v, canon: e.target.value })} />
         </Campo>
         <Campo label="Moneda">
           <select value={v.moneda} onChange={(e) => setV({ ...v, moneda: e.target.value })}>
@@ -359,7 +359,7 @@ function DecidirTramo({ t, puede, liquidacionId, onListo }: { t: TramoLiquidacio
           </select>
         </Campo>
         <Campo label="Km">
-          <input inputMode="decimal" value={v.km} onChange={(e) => setV({ ...v, km: e.target.value })} />
+          <input inputMode="decimal" data-miles value={v.km} onChange={(e) => setV({ ...v, km: e.target.value })} />
         </Campo>
         <Campo label="Por qué">
           <input value={v.motivo} maxLength={300} placeholder="Ej.: liquidado en octubre" onChange={(e) => setV({ ...v, motivo: e.target.value })} />
@@ -756,7 +756,7 @@ function FormBono({ l, onListo, onCancelar }: { l: Liquidacion; onListo: () => v
       <div className="grid gap-3 sm:grid-cols-3">
         {CAMPOS_BONO.map(([k, t]) => (
           <Campo key={k} label={t}>
-            <input inputMode="numeric" value={v[k]} placeholder="0" onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+            <input inputMode="numeric" data-miles value={v[k]} placeholder="0" onChange={(e) => setV({ ...v, [k]: e.target.value })} />
           </Campo>
         ))}
       </div>

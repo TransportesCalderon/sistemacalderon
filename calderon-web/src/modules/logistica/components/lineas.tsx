@@ -179,7 +179,7 @@ function FormLinea({ l, onCerrar }: { l?: Linea; onCerrar: () => void }) {
         <Lista valor={v.lugarAduanaId} opciones={op?.lugares} onCambiar={set('lugarAduanaId')} vacio="—" />
       </Campo>
       <Campo label="Distancia (km)" error={campo('distanciaKm')}>
-        <input inputMode="decimal" value={v.distanciaKm} onChange={(e) => set('distanciaKm')(e.target.value)} />
+        <input inputMode="decimal" data-miles value={v.distanciaKm} onChange={(e) => set('distanciaKm')(e.target.value)} />
       </Campo>
       <Campo label="Tiempo de tránsito (h)" error={campo('transitHoras')}>
         <input inputMode="numeric" value={v.transitHoras} onChange={(e) => set('transitHoras')(e.target.value)} />
@@ -189,7 +189,7 @@ function FormLinea({ l, onCerrar }: { l?: Linea; onCerrar: () => void }) {
         error={campo('consumoObjetivo')}
         ayuda="La meta de los choferes en esta línea cargada. Con esto el acta calcula cuánto debió consumir. Ej.: 33,5"
       >
-        <input inputMode="decimal" placeholder="Sin objetivo" value={v.consumoObjetivo} onChange={(e) => set('consumoObjetivo')(e.target.value)} />
+        <input inputMode="decimal" data-miles placeholder="Sin objetivo" value={v.consumoObjetivo} onChange={(e) => set('consumoObjetivo')(e.target.value)} />
       </Campo>
       <Campo label="Canon del chofer" error={campo('canonChofer') ?? campo('canonMoneda')} ayuda="Lo que cobra el chofer por hacer la línea. Se propone en el viaje de chofer.">
         <div className="flex gap-2">
@@ -200,7 +200,7 @@ function FormLinea({ l, onCerrar }: { l?: Linea; onCerrar: () => void }) {
               </option>
             ))}
           </select>
-          <input inputMode="decimal" placeholder="Sin canon" value={v.canonChofer} onChange={(e) => set('canonChofer')(e.target.value)} />
+          <input inputMode="decimal" data-miles placeholder="Sin canon" value={v.canonChofer} onChange={(e) => set('canonChofer')(e.target.value)} />
         </div>
       </Campo>
       <label className="flex items-center gap-2 text-sm text-tinta">

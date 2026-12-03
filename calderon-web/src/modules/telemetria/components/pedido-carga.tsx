@@ -47,7 +47,7 @@ export function PedidoCarga({ viajeId, camionId, registra, onCerrar }: { viajeId
       {etiqueta}
       <input
         className={`${CONTROL_FILTRO} mt-0.5 w-full`}
-        inputMode="decimal"
+        inputMode="decimal" data-miles
         placeholder={sugerido === null ? '' : formatearNumero(sugerido, k === 'programador' ? 1 : 0)}
         value={m[k]}
         onChange={(e) => setM({ ...m, [k]: e.target.value })}
@@ -217,7 +217,7 @@ function PieSolicitud({
           <span className="sr-only">Litros aproximados</span>
           <input
             className="h-12 min-w-0 flex-1 border-0 bg-transparent text-lg outline-none"
-            inputMode="decimal"
+            inputMode="decimal" data-miles
             value={litrosTxt}
             onChange={(e) => setLitros(e.target.value)}
             placeholder={f.aproximadoL === null ? 'Ej. 400' : formatearNumero(f.aproximadoL, 0)}
@@ -241,7 +241,7 @@ function PieSolicitud({
         {via === 'mensaje' && (
           <label className="block text-xs text-tinta-suave">
             Precio por litro {f.prep?.moneda ? `(${f.prep.moneda})` : ''}
-            <input className={`${CONTROL_FILTRO} mt-0.5 w-full`} inputMode="decimal" value={precioTxt} onChange={(e) => setPrecio(e.target.value)} />
+            <input className={`${CONTROL_FILTRO} mt-0.5 w-full`} inputMode="decimal" data-miles value={precioTxt} onChange={(e) => setPrecio(e.target.value)} />
             {f.estacionId !== null && f.prep?.precio === null && <span className="block">Sin cargas anteriores en esa estación: escribí el precio</span>}
           </label>
         )}

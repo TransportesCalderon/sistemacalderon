@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { leerNumero } from '@/shared/lib/numeros';
 import { ESTADOS_SEMI, TIPOS_SEMI } from './pizarra.types';
 
 /** Formularios de la Pizarra y sus catálogos: solo forma. Las reglas las aplica la base. */
@@ -20,11 +21,11 @@ const dia = z
   .transform((v) => (v === '' ? null : v))
   .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Fecha no válida.');
 
-/** Número decimal opcional (admite coma); vacío = null. */
+/** Número decimal opcional (admite coma y, desde el 03/12/2026, los puntos de miles); vacío = null. */
 const decimal = (mensaje: string) =>
   z
     .union([z.string(), z.number(), z.null()])
-    .transform((v) => (v === null || v === '' ? null : Number(String(v).trim().replace(',', '.'))))
+    .transform((v) => (v === null || v === '' ? null : (leerNumero(v) ?? NaN)))
     .refine((v) => v === null || (Number.isFinite(v) && v > 0), mensaje);
 
 /** Cantidad escrita en la celda: vacío = sin dato (null), si no un entero de 0 en adelante. */

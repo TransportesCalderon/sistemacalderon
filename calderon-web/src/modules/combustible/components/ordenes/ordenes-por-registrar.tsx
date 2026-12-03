@@ -226,15 +226,15 @@ function Fila({ p, parecida }: { p: PorRegistrar; parecida: CargaParecida | null
             </label>
             <label className="space-y-1 text-xs text-tinta-suave">
               Litros (con decimales)
-              <input className={campo} inputMode="decimal" value={litros} onChange={(e) => setLitros(e.target.value)} />
+              <input className={campo} inputMode="decimal" data-miles value={litros} onChange={(e) => setLitros(e.target.value)} />
             </label>
             <label className="space-y-1 text-xs text-tinta-suave">
               Precio por litro{p.moneda ? ` (${p.moneda})` : ''}
-              <input className={campo} inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)} />
+              <input className={campo} inputMode="decimal" data-miles value={precio} onChange={(e) => setPrecio(e.target.value)} />
             </label>
             <label className="space-y-1 text-xs text-tinta-suave">
               Odómetro (km)
-              <input className={campo} inputMode="decimal" value={odometro} onChange={(e) => setOdometro(e.target.value)} />
+              <input className={campo} inputMode="decimal" data-miles value={odometro} onChange={(e) => setOdometro(e.target.value)} />
             </label>
             <label className="space-y-1 text-xs text-tinta-suave">
               N.º de ticket
@@ -274,7 +274,7 @@ function Fila({ p, parecida }: { p: PorRegistrar; parecida: CargaParecida | null
               <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
                 <label className="space-y-1 text-xs text-tinta-suave">
                   Le faltaron (L) para quedar lleno
-                  <input className={campo} inputMode="decimal" placeholder="0" value={faltante} onChange={(e) => setFaltante(e.target.value)} />
+                  <input className={campo} inputMode="decimal" data-miles placeholder="0" value={faltante} onChange={(e) => setFaltante(e.target.value)} />
                 </label>
                 {(aNumero(faltante) ?? 0) > 0 && (
                   <label className="space-y-1 text-xs text-tinta-suave">

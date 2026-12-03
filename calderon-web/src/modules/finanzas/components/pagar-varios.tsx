@@ -78,10 +78,10 @@ export function PagarVarios({ cuotas, moneda, onListo, onCerrar }: { cuotas: Cuo
                 </p>
               </div>
               <Campo label={`Monto (${moneda})`}>
-                <input inputMode="decimal" value={v.monto} onChange={(e) => cambiar(c.id, { monto: e.target.value }, c)} />
+                <input inputMode="decimal" data-miles value={v.monto} onChange={(e) => cambiar(c.id, { monto: e.target.value }, c)} />
               </Campo>
               <Campo label="Interés por mora">
-                <input inputMode="decimal" placeholder="0" value={v.mora} onChange={(e) => cambiar(c.id, { mora: e.target.value }, c)} />
+                <input inputMode="decimal" data-miles placeholder="0" value={v.mora} onChange={(e) => cambiar(c.id, { mora: e.target.value }, c)} />
               </Campo>
             </li>
           );
