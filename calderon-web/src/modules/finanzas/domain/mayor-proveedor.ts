@@ -11,7 +11,7 @@ const num = (v: unknown): number => (v === null || v === undefined || v === '' ?
 const numN = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
 const txt = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
 
-export const TIPOS_RENGLON_MAYOR = ['factura', 'pago', 'orden_pago', 'remito'] as const;
+export const TIPOS_RENGLON_MAYOR = ['factura', 'pago', 'orden_pago', 'remito', 'remitos_facturados'] as const;
 export type TipoRenglonMayor = (typeof TIPOS_RENGLON_MAYOR)[number];
 const esTipo = (v: unknown): v is TipoRenglonMayor => TIPOS_RENGLON_MAYOR.some((t) => t === v);
 
@@ -20,6 +20,7 @@ export const ETIQUETA_RENGLON_MAYOR: Record<TipoRenglonMayor, string> = {
   pago: 'Pago',
   orden_pago: 'Orden de pago',
   remito: 'Remito',
+  remitos_facturados: 'Remitos facturados',
 };
 
 export interface RenglonMayor {
@@ -55,6 +56,10 @@ export interface MayorProveedor {
   desde: string;
   hasta: string;
   conRemitos: boolean;
+  /** Migración 435: con remitos, los remitos suman al saldo y cada factura descuenta los que trae. Antes (417) solo se informaban. */
+  remitosSuman: boolean;
+  /** Lo que se debe hoy solo por facturas y O/P (sin remitos). */
+  saldoFacturas: number | null;
   saldoAnterior: number;
   debe: number;
   haber: number;
@@ -73,6 +78,8 @@ export function parsearMayorProveedor(raw: unknown): MayorProveedor {
     desde: String(j.desde ?? ''),
     hasta: String(j.hasta ?? ''),
     conRemitos: j.con_remitos === true,
+    remitosSuman: j.remitos_suman === true,
+    saldoFacturas: numN(j.saldo_facturas),
     saldoAnterior: num(j.saldo_anterior),
     debe: num(j.debe),
     haber: num(j.haber),
