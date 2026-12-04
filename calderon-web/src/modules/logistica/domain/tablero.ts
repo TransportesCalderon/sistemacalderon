@@ -18,6 +18,41 @@ export const ETIQUETA_SITUACION: Record<SituacionCamion, string> = {
   sin_chofer: 'Sin chofer',
 };
 
+/**
+ * Migración 437 · La meta en escalera: parte de lo que venimos haciendo, sube un escalón cuando se cumple, se mantiene
+ * cuando no, y se reacomoda si pasan varios meses sin cumplirla. Queda fija todo el mes.
+ */
+export interface EscaleraMeta {
+  regla: 'inicio' | 'escalon' | 'se_mantiene' | 'reacomodo';
+  /** Lo que venimos haciendo, llevado a los días de este mes. */
+  nivel: number | null;
+  /** Meses seguidos sin cumplir la meta (contando el anterior). */
+  fallos: number;
+  /** Ya quedó guardada para el mes (false: un mes anterior sin meta guardada; es la que le habría tocado). */
+  fijada: boolean;
+  metaAnterior: number | null;
+  hechasAnterior: number | null;
+  mesesDelNivel: number | null;
+  escalonPct: number;
+}
+
+/** La explicación de la meta del mes, en palabras, sin plata. */
+export function textoEscalera(e: EscaleraMeta, meta: number, capacidad: number): string {
+  const paso = `un escalón (${e.escalonPct} % de lo que falta hasta lo máximo posible, ${capacidad})`;
+  const nivel = e.nivel !== null ? `${e.nivel} operaciones por mes` : 'lo que venimos haciendo';
+  const fin = e.fijada ? ' Queda fija todo el mes.' : ' Es la que le habría tocado a ese mes: todavía no se guardaban las metas.';
+  switch (e.regla) {
+    case 'escalon':
+      return `el mes pasado se cumplió la meta (${e.hechasAnterior ?? '—'} de ${e.metaAnterior ?? '—'}), así que sube ${paso}: ${meta}.${fin}`;
+    case 'se_mantiene':
+      return `el mes pasado no se llegó (${e.hechasAnterior ?? '—'} de ${e.metaAnterior ?? '—'}), así que la meta no sube: se mantiene hasta cumplirla.${fin}`;
+    case 'reacomodo':
+      return `pasaron varios meses seguidos sin llegar, así que se reacomodó: lo que venimos haciendo (${nivel}) más ${paso}.${fin}`;
+    default:
+      return `lo que venimos haciendo (${nivel}${e.mesesDelNivel ? `, promedio de ${e.mesesDelNivel === 1 ? 'el último mes' : `los últimos ${e.mesesDelNivel} meses`}` : ''}) más ${paso}.${fin}`;
+  }
+}
+
 export interface MetaMes {
   hechas: number;
   yaCargadas: number;
@@ -27,7 +62,12 @@ export interface MetaMes {
   equilibrioSoloGastos: number | null;
   meta: number;
   /** Migración 430 · de dónde sale la meta: de la rentabilidad del conjunto de operaciones del mes, o del ritmo de las últimas 4 semanas. */
-  metaSegun: 'contabilidad' | 'rentabilidad' | 'ritmo';
+  /** 'reto' (migración 436): el mes anterior + la mejora; el ideal de Gerencia va en `referencia`. */
+  metaSegun: 'escalera' | 'reto' | 'contabilidad' | 'rentabilidad' | 'ritmo';
+  /** Migración 437 · cómo se llegó a la meta del mes (escalera); null si la base no la manda. */
+  escalera: EscaleraMeta | null;
+  /** Migración 436 · el ideal: ganar este % sobre lo que se gasta; null si la base no lo manda. */
+  idealSobreGastoPct: number | null;
   /** Migración 432 · el mes cuyos números reales se usaron para la meta («AAAA-MM-01»); null si no vino. */
   metaMesReferencia: string | null;
   metaSinTopes: number;
@@ -134,6 +174,22 @@ const camion = (x: Obj): CamionTablero => ({
   kmVaciosPct: n(x.km_vacios_pct),
 });
 
+function escalera(raw: unknown): EscaleraMeta | null {
+  const e = o(raw);
+  const regla = s(e.regla);
+  if (regla !== 'inicio' && regla !== 'escalon' && regla !== 'se_mantiene' && regla !== 'reacomodo') return null;
+  return {
+    regla,
+    nivel: n(e.nivel),
+    fallos: n(e.fallos) ?? 0,
+    fijada: e.fijada === true,
+    metaAnterior: n(e.meta_anterior),
+    hechasAnterior: n(e.hechas_anterior),
+    mesesDelNivel: n(e.meses_del_nivel),
+    escalonPct: n(e.escalon_pct) ?? 25,
+  };
+}
+
 export function parsearTablero(raw: unknown): TableroOperaciones {
   const r = o(raw);
   const m = o(r.meta);
@@ -155,7 +211,9 @@ export function parsearTablero(raw: unknown): TableroOperaciones {
       pisoConCuotas: m.piso_con_cuotas === true,
       equilibrioSoloGastos: n(m.equilibrio_solo_gastos),
       meta: n(m.meta) ?? 0,
-      metaSegun: m.meta_segun === 'contabilidad' ? 'contabilidad' : m.meta_segun === 'rentabilidad' ? 'rentabilidad' : 'ritmo',
+      idealSobreGastoPct: n(m.ideal_sobre_gasto_pct),
+      escalera: escalera(m.meta_escalera),
+      metaSegun: m.meta_segun === 'escalera' ? 'escalera' : m.meta_segun === 'reto' ? 'reto' : m.meta_segun === 'contabilidad' ? 'contabilidad' : m.meta_segun === 'rentabilidad' ? 'rentabilidad' : 'ritmo',
       metaMesReferencia: s(m.meta_mes_referencia),
       metaSinTopes: n(m.meta_sin_topes) ?? 0,
       ultimas4Semanas: n(m.ultimas_4_semanas) ?? 0,

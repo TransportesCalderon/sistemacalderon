@@ -10,7 +10,7 @@ import { mesDe, nombreMes } from '@/shared/lib/meses';
 import { formatearNumero } from '@/shared/lib/numeros';
 import { TARJETA } from '@/shared/ui/clases';
 import { ElegirMes } from '@/shared/ui/elegir-mes';
-import { ETIQUETA_SITUACION, situacionMeta, type MetaMes, type SituacionCamion, type TableroOperaciones as Datos } from '../domain/tablero';
+import { ETIQUETA_SITUACION, situacionMeta, textoEscalera, type MetaMes, type SituacionCamion, type TableroOperaciones as Datos } from '../domain/tablero';
 import { useTableroOperaciones } from '../queries/tablero.hooks';
 
 const COLOR_SITUACION: Record<SituacionCamion, string> = {
@@ -129,7 +129,7 @@ function BarraMeta({ m, cerrado = false }: { m: MetaMes; cerrado?: boolean }) {
   const marcas = [
     m.piso !== null ? { v: m.piso, texto: `Equilibrio ${m.piso}`, color: 'error' as const } : null,
     { v: m.meta, texto: `Meta ${m.meta}`, color: 'exito' as const },
-    m.referencia !== null ? { v: m.referencia, texto: `Objetivo de Gerencia: ${m.referencia}`, color: 'tinta-suave' as const } : null,
+    m.referencia !== null ? { v: m.referencia, texto: m.metaSegun === 'reto' || m.metaSegun === 'escalera' ? `Ideal ${m.referencia}` : `Objetivo de Gerencia: ${m.referencia}`, color: 'tinta-suave' as const } : null,
   ].filter((x): x is { v: number; texto: string; color: ColorTema } => x !== null);
   const max = Math.max(m.capacidad, m.proyeccion, m.meta, m.referencia ?? 0, m.piso ?? 0, m.hechas, 10) * 1.08;
   const W = 1000;
@@ -207,7 +207,35 @@ function Meta({ d }: { d: Datos }) {
       </div>
       {/* 03/12/2026: a Operaciones se le habla en cantidad de operaciones, no en plata. La plata se usa solo para calcular la meta. */}
       <p className="text-xs text-tinta-suave">
-        {m.metaSegun === 'contabilidad' ? (
+        {m.metaSegun === 'escalera' && m.escalera ? (
+          <>
+            <b>Equilibrio</b>: las operaciones que hacen falta para que la empresa no pierda plata, con los números reales de{' '}
+            {m.metaMesReferencia ? nombreMes(m.metaMesReferencia) : 'el último mes cerrado'} (los mismos del tablero de Finanzas). <b>Meta</b>:{' '}
+            {textoEscalera(m.escalera, m.meta, m.capacidad)} Cuando se cumple, el mes siguiente sube un escalón; si no se cumple, se mantiene. Nunca menos que el
+            equilibrio ni más de lo máximo posible.
+            {m.referencia !== null && (
+              <>
+                {' '}
+                <b>Ideal</b>: con {m.referencia} operaciones la empresa gana {m.idealSobreGastoPct ?? 50} % sobre lo que gasta
+                {m.referencia > m.capacidad ? `; con los camiones disponibles hoy se llega a ${m.capacidad}, así que hace falta más flota trabajando o que cada operación deje más.` : '.'}
+              </>
+            )}
+          </>
+        ) : m.metaSegun === 'reto' ? (
+          <>
+            <b>Equilibrio</b>: las operaciones que hacen falta para que la empresa no pierda plata, con los números reales de{' '}
+            {m.metaMesReferencia ? nombreMes(m.metaMesReferencia) : 'el último mes cerrado'} (los mismos del tablero de Finanzas). <b>Meta</b>: lo hecho el mes
+            anterior{m.mesPasado !== null ? ` (${m.mesPasado})` : ''} + {m.mejoraPct} %: se puede, pero hay que superarse. Nunca menos que el equilibrio ni más de lo
+            máximo posible.
+            {m.referencia !== null && (
+              <>
+                {' '}
+                <b>Ideal</b>: con {m.referencia} operaciones la empresa gana {m.idealSobreGastoPct ?? 50} % sobre lo que gasta
+                {m.referencia > m.capacidad ? `; con los camiones disponibles hoy se llega a ${m.capacidad}, así que hace falta más flota trabajando o que cada operación deje más.` : '.'}
+              </>
+            )}
+          </>
+        ) : m.metaSegun === 'contabilidad' ? (
           <>
             <b>Equilibrio</b>: las operaciones que hacen falta para que la empresa no pierda plata. <b>Meta</b>: las que hacen falta para cubrir todo y además ganar
             lo que pide Gerencia. Las dos salen de los números reales de {m.metaMesReferencia ? nombreMes(m.metaMesReferencia) : 'el último mes cerrado'} (los mismos

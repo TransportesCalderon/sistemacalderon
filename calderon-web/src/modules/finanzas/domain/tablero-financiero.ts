@@ -1,5 +1,5 @@
 import type { PorCobrar, TableroFinanzas } from './finanzas.types';
-import type { SemanaPlan } from './plan-caja';
+import type { FaltaPlan, PartidaPlan, PuntoPlan, ResumenPlan, SemanaPlan } from './plan-caja';
 
 /**
  * Tablero financiero (maqueta aprobada el 01/12/2026). Acá solo se agrupa y se ordena lo que ya devuelve la base
@@ -110,4 +110,61 @@ export function mesInicialCascada(hoy: string, meses: readonly string[]): number
 /** La primera semana en que la caja queda en rojo (con lo esperado y si solo entra lo seguro); null si no pasa. */
 export function primeraSemanaEnRojo(plan: readonly SemanaPlan[]): { esperado: SemanaPlan | null; seguro: SemanaPlan | null } {
   return { esperado: plan.find((s) => s.saldo < 0) ?? null, seguro: plan.find((s) => s.saldoPrudente < 0) ?? null };
+}
+
+/**
+ * 04/12/2026 · «Si seguimos trabajando como venimos» va en una línea aparte del gráfico de la caja.
+ * La base suma al plan tres estimados (migraciones 433 y 434): los gastos de operar de cada semana (`variable`), los cobros
+ * de las operaciones que vienen (`ritmo`) y los sueldos de choferes de los meses sin liquidar (`ritmo_sueldos`).
+ * Acá se separan: las barras y las dos líneas de siempre quedan solo con lo cargado, y `saldoRitmo` es la caja con los estimados.
+ */
+const ORIGENES_RITMO: readonly string[] = ['variable', 'ritmo', 'ritmo_sueldos'];
+
+export interface SemanaConRitmo extends SemanaPlan {
+  /** La caja al final de la semana si se sigue trabajando al ritmo del último mes (lo cargado + los estimados). */
+  saldoRitmo: number;
+}
+
+export function separarRitmo(semanas: readonly SemanaPlan[], partidas: readonly PartidaPlan[]): { semanas: SemanaConRitmo[]; hayRitmo: boolean } {
+  const estimadas = partidas.filter((p) => ORIGENES_RITMO.includes(p.origen) && p.cubo === 'semana' && p.cuenta && p.montoVista !== null);
+  let entra = 0;
+  let sale = 0;
+  const lista = semanas.map((s) => {
+    const suyas = estimadas.filter((p) => p.semana === s.n);
+    const e = suyas.filter((p) => p.sentido === 'entrada').reduce((a, p) => a + (p.montoVista ?? 0), 0);
+    const g = suyas.filter((p) => p.sentido === 'salida').reduce((a, p) => a + (p.montoVista ?? 0), 0);
+    entra += e;
+    sale += g;
+    return {
+      ...s,
+      entradas: s.entradas - e,
+      salidas: s.salidas - g,
+      neto: s.neto - e + g,
+      saldo: s.saldo - entra + sale,
+      // «Solo lo seguro» no cuenta los cobros estimados, pero sí traía los gastos estimados: se le sacan
+      saldoPrudente: s.saldoPrudente + sale,
+      saldoRitmo: s.saldo,
+    };
+  });
+  return { semanas: lista, hayRitmo: estimadas.length > 0 };
+}
+
+/** El resumen del plan (primera semana en rojo y saldo más bajo) rehecho con las semanas sin los estimados. */
+export function resumenSinRitmo(resumen: ResumenPlan, semanas: readonly SemanaPlan[]): ResumenPlan {
+  const falta = (f: (s: SemanaPlan) => number): FaltaPlan | null => {
+    const s = semanas.find((x) => f(x) < 0);
+    return s ? { n: s.n, desde: s.desde, hasta: s.hasta, falta: -f(s) } : null;
+  };
+  const minimo = (f: (s: SemanaPlan) => number): PuntoPlan | null => {
+    const s = [...semanas].sort((a, b) => f(a) - f(b))[0];
+    return s ? { n: s.n, desde: s.desde, hasta: s.hasta, saldo: f(s) } : null;
+  };
+  return {
+    ...resumen,
+    saldoFinal: semanas.at(-1)?.saldo ?? resumen.saldoFinal,
+    saldoMinimo: minimo((s) => s.saldo),
+    primeraNegativa: falta((s) => s.saldo),
+    prudenteMinimo: minimo((s) => s.saldoPrudente),
+    prudentePrimeraNegativa: falta((s) => s.saldoPrudente),
+  };
 }

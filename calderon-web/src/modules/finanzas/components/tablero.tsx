@@ -20,7 +20,7 @@ import irisLogo from '@/modules/ia/asistente/iris-logo.png';
 import type { ConsejoIris } from '../domain/iris-caja';
 import { OPCIONES_PLAN_INICIAL, situacionPlan, type PlanCaja } from '../domain/plan-caja';
 import { OPCIONES_REPARTO_INICIAL } from '../domain/reparto-caja';
-import { antiguedadPorCobrar, cascadaDelMes, mayoresDeudores, mesInicialCascada } from '../domain/tablero-financiero';
+import { antiguedadPorCobrar, cascadaDelMes, mayoresDeudores, mesInicialCascada, resumenSinRitmo, separarRitmo } from '../domain/tablero-financiero';
 import { useIrisCaja, usePlanCaja, useRepartoCaja } from '../queries/plan-caja.hooks';
 import { EjercicioMes } from './ejercicio-mes';
 import { BarrasAntiguedad, GraficoCajaSemanas, GraficoCascada } from './graficos-tablero';
@@ -60,7 +60,11 @@ export function TableroFinanzas() {
   const sinDatos = tv.bancos.length === 0 && tv.ingresos.every((v) => v === 0) && egresos.every((v) => v === 0);
   const seis = Math.max(t.meses.length - 6, 0);
   const iMes = mesElegido ?? mesInicialCascada(t.hoy, t.meses);
-  const semanas = plan.data && plan.data.moneda === m ? plan.data.plan : [];
+  // 04/12/2026: lo cargado por un lado y «si seguimos como venimos» (estimados de las 433 y 434) en una línea aparte
+  const ritmo = separarRitmo(plan.data && plan.data.moneda === m ? plan.data.plan : [], plan.data?.partidas ?? []);
+  const semanas = ritmo.semanas;
+  const finRitmo = semanas.at(-1)?.saldoRitmo ?? 0;
+  const rojoRitmo = semanas.find((s) => s.saldoRitmo < 0) ?? null;
   const disponible = reparto.data?.disponible ?? null;
   const deben = mayoresDeudores(porCobrar.data ?? []);
   const mayor = deben.deudores[0];
@@ -154,10 +158,21 @@ export function TableroFinanzas() {
           <p className="text-sm text-tinta-suave">El planificador de caja todavía no está disponible.</p>
         ) : (
           <>
-            <p className="text-sm text-tinta">{situacionPlan(plan.data).texto}</p>
-            <GraficoCajaSemanas semanas={semanas} moneda={m} />
+            <p className="text-sm text-tinta">{situacionPlan({ ...plan.data, resumen: resumenSinRitmo(plan.data.resumen, semanas) }).texto}</p>
+            {ritmo.hayRitmo && (
+              <p className="text-sm text-tinta">
+                Si seguimos trabajando como venimos,{' '}
+                {rojoRitmo
+                  ? `la caja queda en rojo la semana del ${fecha(rojoRitmo.desde).slice(0, 5)} (faltan ${din(-rojoRitmo.saldoRitmo)}).`
+                  : `la caja llega al final de las ${semanas.length} semanas con ${din(finRitmo)}.`}
+              </p>
+            )}
+            <GraficoCajaSemanas semanas={semanas} moneda={m} ritmo={ritmo.hayRitmo ? semanas.map((s) => s.saldoRitmo) : null} />
             <p className="text-xs text-tinta-suave">
-              Cuenta lo facturado, los viajes sin facturar y todo lo que hay que pagar. La línea cortada no cuenta los cobros que no son seguros.
+              Las barras y las dos primeras líneas cuentan lo cargado: lo facturado, los viajes sin facturar y todo lo que hay que pagar. La línea cortada no
+              cuenta los cobros que no son seguros.
+              {ritmo.hayRitmo &&
+                ' La línea de puntos suma lo que pasaría si se sigue operando al ritmo del último mes cerrado: los cobros de las operaciones nuevas, menos su combustible, peajes y canon, y los sueldos de los choferes.'}
             </p>
           </>
         )}
