@@ -19,6 +19,7 @@ import { cuentasParaGasto, dinero, TIPOS_DOCUMENTO, type CargaCombustible, type 
 import { leerListadoRemitos, renglonesPdf, type CruceRemitos, type ListadoRemitos } from '../domain/listado-remitos';
 import { textosPdf } from '@/shared/lib/pdf-texto';
 import { formatearNumero } from '@/shared/lib/numeros';
+import { numeroOpc } from '@/modules/ventas/domain/ventas.schemas';
 import {
   useAnularGasto,
   useCamionesFinanzas,
@@ -91,6 +92,8 @@ export function GastoFicha({ id }: { id: number | null }) {
   const { data: cuentasDinero } = useCuentasDinero(!id);
   // Migración 417: los remitos (cargas en cuenta corriente) que entran en la factura nueva
   const [remitos, setRemitos] = useState<number[]>([]);
+  // Litros de los remitos tildados (para el «Qué es» automático)
+  const [litrosRemitos, setLitrosRemitos] = useState(0);
   const [f, setF] = useState<Form>({
     fecha: hoy,
     vence: '',
@@ -121,6 +124,10 @@ export function GastoFicha({ id }: { id: number | null }) {
   const cuentasPago = (cuentasDinero ?? []).filter((c) => c.activa);
   const cuentaPago = cuentasPago.find((c) => c.id === pagoCuenta) ?? null;
   const pagoOtraMoneda = cuentaPago !== null && cuentaPago.moneda !== f.moneda;
+  // Facturas y boletas de proveedor: se nombran como tales (no «gasto»)
+  const esFactura = f.tipoDocumento === 'factura' || f.tipoDocumento === 'factura_exenta' || f.tipoDocumento === 'boleta_honorarios';
+  // El monto que se escribe: neto en la factura con IVA, bruto en la boleta de honorarios, total en el resto
+  const campoMonto: 'neto' | 'total' = f.tipoDocumento === 'factura' || f.tipoDocumento === 'boleta_honorarios' ? 'neto' : 'total';
 
   const enviar = () =>
     void envio.enviar(
@@ -133,7 +140,9 @@ export function GastoFicha({ id }: { id: number | null }) {
         proveedorNombre: f.proveedorId ? null : f.proveedorNombre,
         tipoDocumento: f.tipoDocumento,
         numeroDocumento: f.numeroDocumento,
-        descripcion: f.descripcion,
+        // Factura de combustible sin «Qué es»: se arma sola con los remitos
+        descripcion:
+          f.descripcion.trim() || (!g && remitos.length > 0 ? `Combustible · ${remitos.length} ${remitos.length === 1 ? 'remito' : 'remitos'} · ${formatearNumero(litrosRemitos, 2)} L` : ''),
         cuentaId: f.cuentaId ?? 0,
         camionId: f.camionId,
         moneda: f.moneda,
@@ -153,7 +162,7 @@ export function GastoFicha({ id }: { id: number | null }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Encabezado titulo={g ? `Gasto ${g.numero}` : 'Nuevo gasto'} subtitulo="Finanzas" />
+        <Encabezado titulo={g ? `${esFactura ? 'Factura' : 'Gasto'} ${g.numero}` : 'Nueva factura o gasto'} subtitulo="Finanzas · compras" />
         <Link href="/analisis/gastos" className={BOTON_SECUNDARIO}>
           <ArrowLeft className="size-4" /> Volver
         </Link>
@@ -200,13 +209,13 @@ export function GastoFicha({ id }: { id: number | null }) {
               obligatorio={conProveedor}
               onCambiar={(proveedorId, proveedorNombre) => (cambiar({ proveedorId, proveedorNombre }), setRemitos([]))}
             />
-            <Campo label={conProveedor ? 'N° del documento' : 'N° del documento (si tiene)'}>
+            <Campo label={conProveedor ? 'N° del documento' : 'N° del documento (si tiene)'} error={envio.campo('numeroDocumento')}>
               <input value={f.numeroDocumento} maxLength={30} onChange={(e) => cambiar({ numeroDocumento: e.target.value })} />
             </Campo>
-            <Campo label="Qué es">
+            <Campo label="Qué es" error={envio.campo('descripcion')} ayuda={!g && remitos.length > 0 && !f.descripcion.trim() ? 'Vacío: se pone «Combustible · remitos · litros».' : undefined}>
               <input value={f.descripcion} maxLength={200} placeholder="Ej.: luz de la oficina de octubre" onChange={(e) => cambiar({ descripcion: e.target.value })} />
             </Campo>
-            <Campo label="Categoría (cuenta)">
+            <Campo label="Categoría (cuenta)" error={envio.campo('cuentaId')}>
               <select value={f.cuentaId ?? ''} onChange={(e) => cambiar({ cuentaId: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">Elegí…</option>
                 <OpcionesCuentas cuentas={cuentasParaGasto(plan ?? [])} />
@@ -235,7 +244,7 @@ export function GastoFicha({ id }: { id: number | null }) {
             </Campo>
             {f.tipoDocumento === 'factura' ? (
               <>
-                <Campo label="Neto (afecto a IVA)">
+                <Campo label="Neto (afecto a IVA)" error={envio.campo('neto')}>
                   <input inputMode="decimal" data-miles value={f.neto} onChange={(e) => cambiar({ neto: e.target.value })} />
                 </Campo>
                 <Campo label="Exento (si tiene)">
@@ -243,11 +252,11 @@ export function GastoFicha({ id }: { id: number | null }) {
                 </Campo>
               </>
             ) : f.tipoDocumento === 'boleta_honorarios' ? (
-              <Campo label="Bruto de la boleta">
+              <Campo label="Bruto de la boleta" error={envio.campo('neto')}>
                 <input inputMode="decimal" data-miles value={f.neto} onChange={(e) => cambiar({ neto: e.target.value })} />
               </Campo>
             ) : (
-              <Campo label="Total">
+              <Campo label="Total" error={envio.campo('total')}>
                 <input inputMode="decimal" data-miles value={f.total} onChange={(e) => cambiar({ total: e.target.value })} />
               </Campo>
             )}
@@ -309,6 +318,10 @@ export function GastoFicha({ id }: { id: number | null }) {
               esCombustible={(plan ?? []).some((c) => c.id === f.cuentaId && c.uso === 'COMBUSTIBLE')}
               elegidos={remitos}
               onCambiar={setRemitos}
+              etiquetaMonto={campoMonto === 'neto' ? (f.tipoDocumento === 'factura' ? 'Neto de la factura' : 'Bruto de la boleta') : 'Total de la factura'}
+              monto={campoMonto === 'neto' ? f.neto : f.total}
+              onMonto={(v) => cambiar(campoMonto === 'neto' ? { neto: v } : { total: v })}
+              onLitros={setLitrosRemitos}
             />
           )}
 
@@ -328,7 +341,7 @@ export function GastoFicha({ id }: { id: number | null }) {
           {editable && (
             <div className="flex flex-wrap gap-3">
               <button type="submit" className={BOTON_PRIMARIO} disabled={guardar.isPending}>
-                {guardar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} {g ? 'Guardar cambios' : contado ? 'Guardar el gasto pagado' : 'Guardar el gasto'}
+                {guardar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} {g ? 'Guardar cambios' : `Guardar ${esFactura ? 'la factura' : 'el gasto'}${contado ? (esFactura ? ' pagada' : ' pagado') : ''}`}
               </button>
               {g && puedeAnular && g.pagos.every((p) => p.estado === 'anulado') && (
                 <AccionConMotivo
@@ -644,14 +657,41 @@ function RemitosDeLaFacturaNueva({
   esCombustible,
   elegidos,
   onCambiar,
+  etiquetaMonto,
+  monto,
+  onMonto,
+  onLitros,
 }: {
   proveedorId: number;
   moneda: string;
   esCombustible: boolean;
   elegidos: number[];
   onCambiar: (ids: number[]) => void;
+  /** «Total de la factura», «Neto de la factura»…: el campo del formulario que se completa con los remitos. */
+  etiquetaMonto: string;
+  /** Lo que dice ese campo del formulario (texto, con puntos de miles). */
+  monto: string;
+  onMonto: (v: string) => void;
+  onLitros: (litros: number) => void;
 }) {
   const { data, isLoading } = useCargasPorFacturar(proveedorId, null);
+  // Cómo se completa el monto: con lo de los remitos (hasta que se escriba otra cosa), por precio por litro o por total
+  const [modo, setModo] = useState<'remitos' | 'precio' | 'total'>('remitos');
+  const [precioTexto, setPrecioTexto] = useState('');
+  const tildados = (data ?? []).filter((c) => c.moneda === moneda && elegidos.includes(c.id));
+  const litros = tildados.reduce((s, c) => s + c.litros, 0);
+  const suma = tildados.reduce((s, c) => s + c.importe, 0);
+  // Al tildar o destildar: con «remitos», el monto es la suma; con precio por litro, litros × precio; con total, queda
+  useEffect(() => {
+    onLitros(litros);
+    if (elegidos.length === 0) return;
+    if (modo === 'remitos') onMonto(formatearNumero(suma, 2));
+    else if (modo === 'precio') {
+      const p = leerNumero(precioTexto);
+      if (p !== null) onMonto(formatearNumero(Math.round(litros * p * 100) / 100, 2));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambian los remitos tildados
+  }, [litros, suma, elegidos.length]);
   if (isLoading) return null;
   const todas: CargaCombustible[] = data ?? [];
   const lista = todas.filter((c) => c.moneda === moneda);
@@ -666,7 +706,10 @@ function RemitosDeLaFacturaNueva({
       </p>
     );
   }
-  const suma = lista.filter((c) => elegidos.includes(c.id)).reduce((s, c) => s + c.importe, 0);
+  const montoFactura = leerNumero(monto);
+  // Precio por litro que resulta del monto de la factura (o el que se escribió)
+  const precioFactura = modo === 'precio' ? leerNumero(precioTexto) : montoFactura !== null && litros > 0 ? montoFactura / litros : null;
+  const diferencia = montoFactura !== null ? montoFactura - suma : null;
   const alternar = (id: number) => onCambiar(elegidos.includes(id) ? elegidos.filter((x) => x !== id) : [...elegidos, id]);
   return (
     <div className="space-y-2 rounded-lg border border-borde p-3">
@@ -713,19 +756,90 @@ function RemitosDeLaFacturaNueva({
                 <td className="py-1">{fecha(c.fecha)}</td>
                 <td className="py-1">{c.camion ?? '—'}</td>
                 <td className="py-1">{c.guia ?? '—'}</td>
-                <td className="py-1 text-right">{c.litros}</td>
+                <td className="py-1 text-right">{formatearNumero(c.litros, 2)}</td>
                 <td className="py-1 text-right">{dinero(c.importe, c.moneda)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="text-sm">
-        {elegidos.length} {elegidos.length === 1 ? 'remito tildado' : 'remitos tildados'} · <span className="font-semibold tabular-nums">{dinero(suma, moneda)}</span>
-        <span className="text-tinta-suave"> · se guardan junto con la factura</span>
-      </p>
+      {/* Subtotal de lo tildado: litros, importe de los remitos y precio promedio */}
+      <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-md bg-fondo px-3 py-2 text-sm tabular-nums">
+        <span>
+          {elegidos.length} {elegidos.length === 1 ? 'remito tildado' : 'remitos tildados'}
+        </span>
+        <span>
+          Litros <strong>{formatearNumero(litros, 2)}</strong>
+        </span>
+        <span>
+          Según los remitos <strong>{dinero(suma, moneda)}</strong>
+        </span>
+        {litros > 0 && <span className="text-tinta-suave">{dinero(suma / litros, moneda)} por litro en promedio</span>}
+      </div>
+      {elegidos.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs text-tinta-suave">
+            Si la factura viene con otro precio (redondeo, aumento), escribí el precio por litro o el total de la factura: el otro se calcula solo. En la cuenta
+            corriente manda la factura.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Campo label={`Precio por litro (${moneda})`}>
+              <input
+                inputMode="decimal"
+                value={modo === 'precio' ? precioTexto : precioFactura !== null ? formatearNumero(precioFactura, 4) : ''}
+                onChange={(e) => {
+                  setModo('precio');
+                  setPrecioTexto(e.target.value);
+                  const p = leerNumero(e.target.value);
+                  if (p !== null) onMonto(formatearNumero(Math.round(litros * p * 100) / 100, 2));
+                }}
+              />
+            </Campo>
+            <Campo label={`${etiquetaMonto} (${moneda})`} ayuda="Es el mismo monto de arriba.">
+              <input
+                inputMode="decimal"
+                data-miles
+                value={monto}
+                onChange={(e) => {
+                  setModo('total');
+                  onMonto(e.target.value);
+                }}
+              />
+            </Campo>
+            <div className="flex flex-wrap items-end gap-2 pb-1 text-sm">
+              {diferencia !== null && Math.abs(diferencia) >= 0.01 ? (
+                <span className={cn('tabular-nums', diferencia > 0 ? 'text-alerta' : 'text-exito')}>
+                  La factura es {dinero(Math.abs(diferencia), moneda)} {diferencia > 0 ? 'más' : 'menos'} que los remitos
+                </span>
+              ) : (
+                <span className="text-tinta-suave">Igual a los remitos</span>
+              )}
+              {modo !== 'remitos' && (
+                <button
+                  type="button"
+                  className="text-xs text-marca hover:underline"
+                  onClick={() => {
+                    setModo('remitos');
+                    setPrecioTexto('');
+                    onMonto(formatearNumero(suma, 2));
+                  }}
+                >
+                  Usar lo de los remitos
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      <p className="text-xs text-tinta-suave">Los remitos tildados se guardan junto con la factura.</p>
     </div>
   );
+}
+
+/** Un número escrito como en Argentina («9.945.588,88» o «1520,5»); null si está vacío o no se entiende. */
+function leerNumero(t: string): number | null {
+  const r = numeroOpc.safeParse(t);
+  return r.success && r.data !== null ? r.data : null;
 }
 
 /** Cargas de combustible (guías) que cubre esta factura del proveedor (migración 74). */
@@ -780,7 +894,7 @@ function CargasDeLaFactura({ gasto: g }: { gasto: Gasto }) {
                 <td className="py-1">{fecha(c.fecha)}</td>
                 <td className="py-1">{c.camion ?? '—'}</td>
                 <td className="py-1">{c.guia ?? '—'}</td>
-                <td className="py-1 text-right">{c.litros}</td>
+                <td className="py-1 text-right">{formatearNumero(c.litros, 2)}</td>
                 <td className="py-1 text-right">{dinero(c.clp)}</td>
               </tr>
             ))}

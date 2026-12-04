@@ -44,7 +44,7 @@ export function GastosPantalla() {
         <Encabezado titulo="Gastos" subtitulo="Finanzas" />
         {puede && (
           <Link href="/finanzas/gastos/nuevo" className={BOTON_PRIMARIO}>
-            <Plus className="size-4" /> Nuevo gasto
+            <Plus className="size-4" /> Cargar factura o gasto
           </Link>
         )}
       </div>
