@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cajaDelMes, contraElMesAnterior, ejercicioDelMes } from '@/modules/finanzas/domain/ejercicio-mes';
 import type { EstadoResultados, FlujoCaja } from '@/modules/finanzas/domain/finanzas.types';
-import { parsearTablero, situacionMeta } from '@/modules/logistica/domain/tablero';
+import { parsearTablero, situacionMeta, textoEscalera } from '@/modules/logistica/domain/tablero';
 import { finDeMes, mesDe, mesesParaElegir, nombreMes, sumarMeses } from '@/shared/lib/meses';
 
 /** Migración 425 · los tableros de Operaciones y de Finanzas se pueden ver por mes. */
@@ -86,6 +86,26 @@ describe('tableros por mes', () => {
     expect(c.meta.metaSegun).toBe('contabilidad');
     expect(c.meta.metaMesReferencia).toBe('2026-11-01');
     expect(situacionMeta(c.meta, true).tono).toBe('bien');
+    // Migración 436: meta = el mes anterior + la mejora; el ideal de Gerencia va aparte
+    const r = parsearTablero({ meta: { hechas: 5, meta: 64, piso: 38, proyeccion: 53, referencia: 84, capacidad: 75, meta_segun: 'reto', ideal_sobre_gasto_pct: 50, mes_pasado: 58 } });
+    expect(r.meta.metaSegun).toBe('reto');
+    expect(r.meta.referencia).toBe(84);
+    expect(r.meta.idealSobreGastoPct).toBe(50);
+    expect(situacionMeta(r.meta).tono).toBe('justo');
+    // Migración 437: la meta en escalera, fija todo el mes
+    const e = parsearTablero({
+      meta: { hechas: 5, meta: 62, piso: 38, proyeccion: 53, referencia: 84, capacidad: 75, meta_segun: 'escalera',
+        meta_escalera: { meta: 62, regla: 'inicio', nivel: 58, fallos: 0, fijada: true, meses_del_nivel: 3, escalon_pct: 25 } },
+    });
+    expect(e.meta.metaSegun).toBe('escalera');
+    expect(textoEscalera(e.meta.escalera!, 62, 75)).toBe(
+      'lo que venimos haciendo (58 operaciones por mes, promedio de los últimos 3 meses) más un escalón (25 % de lo que falta hasta lo máximo posible, 75). Queda fija todo el mes.',
+    );
+    const sube = textoEscalera({ regla: 'escalon', nivel: 60, fallos: 0, fijada: true, metaAnterior: 62, hechasAnterior: 64, mesesDelNivel: 3, escalonPct: 25 }, 65, 75);
+    expect(sube).toContain('se cumplió la meta (64 de 62), así que sube un escalón');
+    const igual = textoEscalera({ regla: 'se_mantiene', nivel: 60, fallos: 1, fijada: true, metaAnterior: 65, hechasAnterior: 61, mesesDelNivel: 3, escalonPct: 25 }, 65, 75);
+    expect(igual).toContain('no se llegó (61 de 65), así que la meta no sube');
+    expect(parsearTablero({ meta: { meta_segun: 'escalera' } }).meta.escalera).toBeNull();
     const pantalla = readFileSync('src/modules/logistica/components/tablero-operaciones.tsx', 'utf8');
     expect(pantalla).not.toMatch(/ USD|usd\(|aporteUsd|ingresoUsd|aCubrir|gananciaConLaMeta/);
     expect(pantalla).toContain('Operaciones por cliente');
