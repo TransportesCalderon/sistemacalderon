@@ -273,6 +273,8 @@ export function parsearPlanCaja(raw: unknown): PlanCaja {
 export const GRUPOS_PLAN: readonly { codigo: string; sentido: Sentido; nombre: string }[] = [
   { codigo: 'facturas', sentido: 'entrada', nombre: 'Cobranzas de facturas' },
   { codigo: 'por_facturar', sentido: 'entrada', nombre: 'Prefacturas y viajes sin facturar' },
+  // Migración 434: lo que cobrarían las operaciones que se hagan desde hoy, al ritmo del último mes cerrado
+  { codigo: 'ritmo', sentido: 'entrada', nombre: 'Cobros de las operaciones que vienen (si seguimos como venimos)' },
   { codigo: 'previstas_entrada', sentido: 'entrada', nombre: 'Ventas de activos y otras entradas previstas' },
   { codigo: 'proveedores', sentido: 'salida', nombre: 'Proveedores y gastos' },
   { codigo: 'fijos', sentido: 'salida', nombre: 'Cuotas y gastos fijos' },
