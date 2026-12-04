@@ -14,6 +14,33 @@ const crudo = {
   ],
 };
 
+describe('migración 435: con remitos, los remitos suman', () => {
+  it('lee el renglón de remitos facturados, si los remitos suman y el saldo solo de facturas', () => {
+    const m = parsearMayorProveedor({
+      ...crudo,
+      remitos_suman: true,
+      saldo_facturas: 2162961.54,
+      movimientos: [
+        { tipo: 'remito', id: 90001, fecha: '2026-11-11', numero: 'Carga 90001', detalle: 'ZZ', debe: 1305804.5, haber: 0, importe: 1305804.5, gasto_id: 5134, factura: 'GA-005134', saldo: 1305804.5 },
+        { tipo: 'factura', id: 5134, fecha: '2026-11-18', numero: 'GA-005134', detalle: 'ZZ', debe: 6162961.54, haber: 0, saldo: 7468766.04, gasto_id: 5134, remitos: 1 },
+        { tipo: 'remitos_facturados', id: 5134, fecha: '2026-11-18', numero: 'GA-005134', detalle: '1 remito que entra en la factura ZZ', debe: 0, haber: 1305804.5, saldo: 6162961.54, gasto_id: 5134, remitos: 1 },
+      ],
+    });
+    expect(m.remitosSuman).toBe(true);
+    expect(m.saldoFacturas).toBe(2162961.54);
+    expect(m.movimientos.map((x) => x.tipo)).toEqual(['remito', 'factura', 'remitos_facturados']);
+    expect(m.movimientos[2]).toMatchObject({ haber: 1305804.5, remitos: 1, gastoId: 5134 });
+    // el remito y su factura: la factura suma su total y descuenta el remito
+    expect(m.movimientos[0]!.debe + m.movimientos[1]!.debe - m.movimientos[2]!.haber).toBeCloseTo(6162961.54, 2);
+  });
+
+  it('sin el dato (base sin la 435), los remitos no suman', () => {
+    const m = parsearMayorProveedor(crudo);
+    expect(m.remitosSuman).toBe(false);
+    expect(m.saldoFacturas).toBeNull();
+  });
+});
+
 describe('migración 417: movimientos del proveedor por fecha', () => {
   it('lee saldo anterior, totales, renglones y remitos; descarta lo que no conoce', () => {
     const m = parsearMayorProveedor(crudo);

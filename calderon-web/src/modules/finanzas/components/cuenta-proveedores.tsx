@@ -42,6 +42,11 @@ export function CuentaProveedores() {
   return <CuentaProveedoresLista />;
 }
 
+/** Migración 435: qué entra en el saldo de la lista (se recuerda en este navegador). */
+const CLAVE_CON_REMITOS = 'cuenta-proveedores.con-remitos';
+/** El saldo del proveedor: facturas − pagado a cuenta; con remitos, más los remitos sin facturar. */
+const saldoDe = (x: SaldoProveedor, conRemitos: boolean) => x.saldo + (conRemitos ? x.cargasImporte : 0);
+
 function CuentaProveedoresLista() {
   const { data, isLoading, isError, error, refetch } = useSaldosProveedores();
   const puede = useCan('finanzas.cobros_pagos:editar');
@@ -53,19 +58,53 @@ function CuentaProveedoresLista() {
   const [pagarElegido, setPagar] = useState<{ proveedorId: number | null; moneda: string } | null | undefined>(undefined);
   const abierto = abiertoElegido !== undefined ? abiertoElegido : provUrl ? `${provUrl}-${monUrl}` : null;
   const pagar = pagarElegido !== undefined ? pagarElegido : puede && provUrl && params.get('pagar') === '1' ? { proveedorId: provUrl, moneda: monUrl } : null;
+  // Migración 435: el saldo con los remitos sin facturar (lo que se debe aunque no haya factura). Se recuerda en este navegador.
+  const [conRemitos, setConRemitosEstado] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem(CLAVE_CON_REMITOS) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setConRemitos = (v: boolean) => {
+    setConRemitosEstado(v);
+    try {
+      window.localStorage.setItem(CLAVE_CON_REMITOS, v ? '1' : '0');
+    } catch {
+      // sin almacenamiento: vale para esta visita
+    }
+  };
   if (isLoading) return <Cargando texto="Buscando la cuenta de cada proveedor…" />;
   if (isError || !data) return <ErrorLectura texto="No se pudo leer la cuenta corriente de los proveedores." onReintentar={() => void refetch()} error={error} />;
-  const totales = Object.entries(data.reduce<Record<string, number>>((t, x) => ({ ...t, [x.moneda]: (t[x.moneda] ?? 0) + x.saldo }), {})).map(([m, v]) => dinero(v, m));
+  const totales = Object.entries(data.reduce<Record<string, number>>((t, x) => ({ ...t, [x.moneda]: (t[x.moneda] ?? 0) + saldoDe(x, conRemitos) }), {})).map(([m, v]) => dinero(v, m));
   // El pago de un proveedor de la lista se abre debajo de su fila; el de otro proveedor, arriba de la lista
   const enLaLista = pagar !== null && data.some((x) => x.proveedorId === pagar.proveedorId && x.moneda === pagar.moneda);
   return (
     <Seccion titulo={`Cuenta corriente de proveedores${totales.length > 0 ? ` · ${totales.join(' · ')}` : ''}`}>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <p className="text-sm text-tinta-suave">
-          Lo que se le debe a cada proveedor: facturas sin pagar, menos lo pagado a cuenta. Los remitos de combustible sin factura se muestran aparte y no
-          suman (se cuentan cuando llega la factura). Para pagarle, tocá «Pagar» en su
-          fila: cancela sus facturas de la más vieja a la más nueva y lo que sobra queda a cuenta. Tocá el nombre para ver sus movimientos.
+          Lo que se le debe a cada proveedor: facturas sin pagar, menos lo pagado a cuenta
+          {conRemitos ? ', más los remitos de combustible que todavía no se facturaron (cuando llega la factura, la factura los reemplaza)' : ''}. Para pagarle,
+          tocá «Pagar» en su fila: cancela sus facturas de la más vieja a la más nueva y lo que sobra queda a cuenta. Tocá el nombre para ver sus movimientos.
         </p>
+        {/* Migración 435: ver el saldo solo con facturas y O/P, o también con los remitos sin facturar */}
+        <div role="radiogroup" aria-label="Qué entra en el saldo" className="inline-flex overflow-hidden rounded-md border border-borde text-sm">
+          {[
+            { v: false, etiqueta: 'Solo facturas y O/P' },
+            { v: true, etiqueta: 'Con remitos sin facturar' },
+          ].map((o) => (
+            <button
+              key={o.etiqueta}
+              type="button"
+              role="radio"
+              aria-checked={conRemitos === o.v}
+              className={cn('px-3 py-1.5', conRemitos === o.v ? 'bg-marca-suave font-medium text-marca' : 'text-tinta-suave hover:bg-hover hover:text-tinta')}
+              onClick={() => setConRemitos(o.v)}
+            >
+              {o.etiqueta}
+            </button>
+          ))}
+        </div>
         {puede && !pagar && (
           <button type="button" className={cn(BOTON_SECUNDARIO, 'ml-auto')} onClick={() => setPagar({ proveedorId: null, moneda: 'CLP' })}>
             <Plus className="size-4" /> {data.length > 0 ? 'Pagar a otro proveedor' : 'Pagar a un proveedor'}
@@ -82,9 +121,9 @@ function CuentaProveedoresLista() {
               <tr>
                 <th className={TH}>Proveedor</th>
                 <th className={cn(TH, 'text-right')}>Facturas sin pagar</th>
-                <th className={cn(TH, 'text-right')}>Remitos sin factura (no suman)</th>
+                <th className={cn(TH, 'text-right')}>{conRemitos ? 'Remitos sin facturar' : 'Remitos sin facturar (no suman)'}</th>
                 <th className={cn(TH, 'text-right')}>Pagado a cuenta</th>
-                <th className={cn(TH, 'text-right')}>Saldo</th>
+                <th className={cn(TH, 'text-right')}>{conRemitos ? 'Saldo con remitos' : 'Saldo'}</th>
                 <th className={TH} />
               </tr>
             </thead>
@@ -100,6 +139,7 @@ function CuentaProveedoresLista() {
                       pagando={pagando}
                       enfocar={pagando && pagarElegido === undefined}
                       puede={puede}
+                      conRemitos={conRemitos}
                       onAbrir={() => setAbierto(abierto === clave ? null : clave)}
                       onPagar={() => setPagar(pagando ? null : { proveedorId: x.proveedorId, moneda: x.moneda })}
                     />
@@ -113,7 +153,7 @@ function CuentaProveedoresLista() {
                     {abierto === clave && (
                       <tr>
                         <td colSpan={6} className="bg-fondo px-3 py-2">
-                          <CuentaDelProveedor proveedorId={x.proveedorId} moneda={x.moneda} puede={puede} />
+                          <CuentaDelProveedor proveedorId={x.proveedorId} moneda={x.moneda} puede={puede} conRemitos={conRemitos} />
                         </td>
                       </tr>
                     )}
@@ -134,6 +174,7 @@ function Fila({
   pagando,
   enfocar,
   puede,
+  conRemitos,
   onAbrir,
   onPagar,
 }: {
@@ -142,6 +183,7 @@ function Fila({
   pagando: boolean;
   enfocar: boolean;
   puede: boolean;
+  conRemitos: boolean;
   onAbrir: () => void;
   onPagar: () => void;
 }) {
@@ -164,10 +206,10 @@ function Fila({
         )}
       </td>
       <td className={cn(TD, 'text-right tabular-nums')}>{x.facturas > 0 ? dinero(x.facturasSaldo, x.moneda) : '—'}</td>
-      {/* Migración 407: los remitos no suman al saldo, solo se informan */}
-      <td className={cn(TD, 'text-right tabular-nums text-tinta-suave')}>{x.cargas > 0 ? dinero(x.cargasImporte, x.moneda) : '—'}</td>
+      {/* Migración 407: solo facturas, los remitos se informan; 435: con remitos, suman */}
+      <td className={cn(TD, 'text-right tabular-nums', !conRemitos && 'text-tinta-suave')}>{x.cargas > 0 ? dinero(x.cargasImporte, x.moneda) : '—'}</td>
       <td className={cn(TD, 'text-right tabular-nums')}>{x.aCuenta > 0 ? dinero(x.aCuenta, x.moneda) : '—'}</td>
-      <td className={cn(TD, 'text-right font-semibold tabular-nums')}>{dinero(x.saldo, x.moneda)}</td>
+      <td className={cn(TD, 'text-right font-semibold tabular-nums')}>{dinero(saldoDe(x, conRemitos), x.moneda)}</td>
       <td className={cn(TD, 'text-right')}>
         {puede && (
           <button type="button" className={BOTON_SECUNDARIO} onClick={onPagar} aria-expanded={pagando}>
@@ -183,7 +225,7 @@ function Fila({
  * Migración 417 · La cuenta de un proveedor se ve de dos maneras: lo que se le debe, por vencimiento (para pagar), o los
  * movimientos por fecha, como el mayor de un ERP (saldo anterior, debe, haber, saldo), con o sin los remitos.
  */
-function CuentaDelProveedor({ proveedorId, moneda, puede }: { proveedorId: number; moneda: string; puede: boolean }) {
+function CuentaDelProveedor({ proveedorId, moneda, puede, conRemitos }: { proveedorId: number; moneda: string; puede: boolean; conRemitos: boolean }) {
   const [vista, setVista] = useState<'debe' | 'movimientos'>('debe');
   return (
     <div className="space-y-3">
@@ -208,7 +250,7 @@ function CuentaDelProveedor({ proveedorId, moneda, puede }: { proveedorId: numbe
           ))}
         </div>
       )}
-      {vista === 'movimientos' ? <MayorProveedor proveedorId={proveedorId} moneda={moneda} /> : <Movimientos proveedorId={proveedorId} moneda={moneda} puede={puede} />}
+      {vista === 'movimientos' ? <MayorProveedor proveedorId={proveedorId} moneda={moneda} conRemitos={conRemitos} /> : <Movimientos proveedorId={proveedorId} moneda={moneda} puede={puede} />}
     </div>
   );
 }

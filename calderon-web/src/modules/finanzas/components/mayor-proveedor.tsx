@@ -24,10 +24,10 @@ import { fecha } from './comun';
  * Migración 417 · Los movimientos del proveedor por fecha, como el mayor de un ERP: saldo anterior, debe, haber y saldo
  * en cada renglón, y el saldo final. Se elige el período y si se ven también los remitos de combustible (no suman).
  */
-export function MayorProveedor({ proveedorId, moneda }: { proveedorId: number; moneda: string }) {
+export function MayorProveedor({ proveedorId, moneda, conRemitos = false }: { proveedorId: number; moneda: string; conRemitos?: boolean }) {
   const { zonaHoraria } = useSesion();
   const hoy = hoyEnZona(zonaHoraria) as string;
-  const [op, setOp] = useState<OpcionesMayor>({ ...periodoMayor(hoy, 'tres_meses'), remitos: false });
+  const [op, setOp] = useState<OpcionesMayor>({ ...periodoMayor(hoy, 'tres_meses'), remitos: conRemitos });
   const { data, isPending, isError, error, refetch, isFetching } = useMayorProveedor(proveedorId, moneda, op);
   const plata = (n: number) => dinero(n, data?.moneda ?? moneda);
 
@@ -64,8 +64,8 @@ export function MayorProveedor({ proveedorId, moneda }: { proveedorId: number; m
           <span className="sr-only">Qué se muestra</span>
           <div role="radiogroup" aria-label="Qué se muestra" className="inline-flex overflow-hidden rounded-md border border-borde text-sm">
             {[
-              { v: false, etiqueta: 'Solo facturas y pagos' },
-              { v: true, etiqueta: 'También remitos' },
+              { v: false, etiqueta: 'Solo facturas y O/P' },
+              { v: true, etiqueta: 'Con remitos sin facturar' },
             ].map((o) => (
               <button
                 key={o.etiqueta}
@@ -102,7 +102,12 @@ export function MayorProveedor({ proveedorId, moneda }: { proveedorId: number; m
             <span>
               Saldo al {fecha(data.hasta)}: <strong>{plata(data.saldoFinal)}</strong>
             </span>
-            {data.conRemitos && textoRemitosSinFactura(data.remitos, plata) && (
+            {data.conRemitos && data.remitosSuman && data.saldoFacturas !== null && (
+              <span className="text-tinta-suave">
+                (facturas {plata(data.saldoFacturas)} + remitos sin facturar {plata(data.remitos.sinFacturaImporte)})
+              </span>
+            )}
+            {data.conRemitos && !data.remitosSuman && textoRemitosSinFactura(data.remitos, plata) && (
               <span className="text-tinta-suave">{textoRemitosSinFactura(data.remitos, plata)} (no suman)</span>
             )}
           </div>
@@ -134,7 +139,45 @@ export function MayorProveedor({ proveedorId, moneda }: { proveedorId: number; m
                   </tr>
                 )}
                 {data.movimientos.map((m) =>
-                  m.tipo === 'remito' ? (
+                  m.tipo === 'remito' && data.remitosSuman ? (
+                    // Migración 435: el remito suma a la deuda el día de la carga
+                    <tr key={`remito-${m.id}`}>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">{fecha(m.fecha)}</td>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">
+                        Remito <span className="text-tinta-suave">{m.numero}</span>
+                      </td>
+                      <td className="py-1.5 pr-3">
+                        {m.detalle}{' '}
+                        {m.factura ? (
+                          <span className="text-tinta-suave">
+                            · en la factura{' '}
+                            {m.gastoId ? (
+                              <Link href={`/finanzas/gastos/${m.gastoId}`} className="text-marca hover:underline">
+                                {m.facturaDocumento ?? m.factura}
+                              </Link>
+                            ) : (
+                              (m.facturaDocumento ?? m.factura)
+                            )}
+                          </span>
+                        ) : (
+                          <Chip tono="alerta">Sin facturar</Chip>
+                        )}
+                      </td>
+                      <td className="py-1.5 pr-3 text-right whitespace-nowrap tabular-nums">{plata(m.debe)}</td>
+                      <td className="py-1.5 pr-3" />
+                      <td className="py-1.5 text-right font-medium whitespace-nowrap tabular-nums">{plata(m.saldo)}</td>
+                    </tr>
+                  ) : m.tipo === 'remitos_facturados' ? (
+                    // La factura reemplaza a los remitos que trae: se descuentan (la diferencia es IVA o ajuste de precio)
+                    <tr key={`remitos-facturados-${m.id}`} className="text-tinta-suave">
+                      <td className="py-1.5 pr-3 whitespace-nowrap">{fecha(m.fecha)}</td>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">Remitos facturados</td>
+                      <td className="py-1.5 pr-3">{m.detalle} (los reemplaza la factura)</td>
+                      <td className="py-1.5 pr-3" />
+                      <td className="py-1.5 pr-3 text-right whitespace-nowrap tabular-nums">{plata(m.haber)}</td>
+                      <td className="py-1.5 text-right font-medium whitespace-nowrap tabular-nums text-tinta">{plata(m.saldo)}</td>
+                    </tr>
+                  ) : m.tipo === 'remito' ? (
                     <tr key={`remito-${m.id}`} className="text-tinta-suave">
                       <td className="py-1.5 pr-3 whitespace-nowrap">{fecha(m.fecha)}</td>
                       <td className="py-1.5 pr-3 whitespace-nowrap">
@@ -209,7 +252,10 @@ export function MayorProveedor({ proveedorId, moneda }: { proveedorId: number; m
           </div>
           <p className="text-xs text-tinta-suave">
             Por fecha, de lo más viejo a lo más nuevo. El saldo es lo que se le debe al proveedor después de cada renglón.
-            {data.conRemitos && ' Los remitos (cargas de combustible) se ven en gris y no suman: la deuda la hace la factura.'}
+            {data.conRemitos &&
+              (data.remitosSuman
+                ? ' Con remitos: cada remito suma lo que cuesta el día de la carga y, cuando llega la factura, la factura suma su total y descuenta los remitos que trae (la diferencia es IVA o ajuste de precio). Así el saldo es lo que se le debe aunque no esté facturado.'
+                : ' Los remitos (cargas de combustible) se ven en gris y no suman: la deuda la hace la factura.')}
           </p>
         </>
       )}
