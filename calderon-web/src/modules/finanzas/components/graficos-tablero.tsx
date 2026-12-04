@@ -18,10 +18,12 @@ const VERDE = '#1f9d6b';
 const diaMes = (iso: string) => formatearFechaDia(iso).slice(0, 5);
 
 /** La caja semana por semana: lo que entra y lo que sale (barras), y cómo queda el saldo (líneas). */
-export function GraficoCajaSemanas({ semanas, moneda = 'CLP' }: { semanas: SemanaPlan[]; moneda?: string }) {
+export function GraficoCajaSemanas({ semanas, moneda = 'CLP', ritmo = null }: { semanas: SemanaPlan[]; moneda?: string; ritmo?: number[] | null }) {
   const [foco, setFoco] = useState<number | null>(null);
   if (semanas.length === 0) return <p className="text-sm text-tinta-suave">Todavía no hay semanas para mostrar.</p>;
-  const valores = semanas.flatMap((s) => [s.saldo, s.saldoPrudente, s.entradas, s.salidas]);
+  // 04/12/2026: tercera línea, de puntos: la caja si se sigue trabajando al ritmo del último mes
+  const conRitmo = ritmo !== null && ritmo.length === semanas.length;
+  const valores = [...semanas.flatMap((s) => [s.saldo, s.saldoPrudente, s.entradas, s.salidas]), ...(conRitmo ? ritmo : [])];
   const { desde, hasta, marcas } = escala(Math.min(...valores, 0), Math.max(...valores, 1));
   const y = (v: number) => M.arr + ((hasta - v) / (hasta - desde)) * (AL - M.arr - M.aba);
   const paso = (AN - M.izq - M.der) / semanas.length;
@@ -37,6 +39,7 @@ export function GraficoCajaSemanas({ semanas, moneda = 'CLP' }: { semanas: Seman
           { color: NARANJA, texto: 'Sale' },
           { color: '#1b2330', texto: 'Cómo queda la caja (lo esperado)' },
           { color: '#8a94a3', texto: 'Si solo entra lo seguro (línea cortada)' },
+          ...(conRitmo ? [{ color: VERDE, texto: 'Si seguimos trabajando como venimos (línea de puntos)' }] : []),
         ]}
       />
       <div className="relative" onMouseLeave={() => setFoco(null)}>
@@ -62,6 +65,9 @@ export function GraficoCajaSemanas({ semanas, moneda = 'CLP' }: { semanas: Seman
             </g>
           ))}
           <path d={linea((s) => s.saldoPrudente)} fill="none" stroke="#8a94a3" strokeWidth={2} strokeDasharray="5 4" />
+          {conRitmo && (
+            <path d={ritmo.map((v, i) => `${i === 0 ? 'M' : 'L'}${xc(i)},${y(v)}`).join(' ')} fill="none" stroke={VERDE} strokeWidth={2.5} strokeDasharray="1 5" strokeLinecap="round" />
+          )}
           <path d={linea((s) => s.saldo)} fill="none" stroke="currentColor" className="text-tinta" strokeWidth={2.5} strokeLinejoin="round" />
           {semanas.map((s, i) => (
             <circle key={s.n} cx={xc(i)} cy={y(s.saldo)} r={i === rojo ? 5 : 2.5} fill={s.saldo < 0 ? ROJO : 'currentColor'} className="text-tinta" />
@@ -97,6 +103,12 @@ export function GraficoCajaSemanas({ semanas, moneda = 'CLP' }: { semanas: Seman
               Si solo entra lo seguro:{' '}
               <span className={`font-medium tabular-nums ${semanas[foco].saldoPrudente < 0 ? 'text-error' : 'text-tinta'}`}>{dinero(semanas[foco].saldoPrudente, moneda)}</span>
             </p>
+            {conRitmo && (
+              <p className="text-tinta-suave">
+                Si seguimos como venimos:{' '}
+                <span className={`font-medium tabular-nums ${(ritmo[foco] ?? 0) < 0 ? 'text-error' : 'text-tinta'}`}>{dinero(ritmo[foco] ?? 0, moneda)}</span>
+              </p>
+            )}
           </Ayuda>
         )}
       </div>

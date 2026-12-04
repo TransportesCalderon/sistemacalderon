@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PorCobrar } from '@/modules/finanzas/domain/finanzas.types';
-import { antiguedadPorCobrar, cascadaDelMes, mayoresDeudores, mesInicialCascada, primeraSemanaEnRojo } from '@/modules/finanzas/domain/tablero-financiero';
+import type { PartidaPlan, ResumenPlan, SemanaPlan } from '@/modules/finanzas/domain/plan-caja';
+import { antiguedadPorCobrar, cascadaDelMes, mayoresDeudores, mesInicialCascada, primeraSemanaEnRojo, resumenSinRitmo, separarRitmo } from '@/modules/finanzas/domain/tablero-financiero';
 
 /** Tablero financiero (maqueta del 01/12/2026): solo agrupa lo que ya devuelve la base. */
 const f = (cliente: string, saldoClp: number | null, diasVencida: number, extra: Partial<PorCobrar> = {}): PorCobrar => ({
@@ -37,5 +38,27 @@ describe('tablero financiero', () => {
     const r = primeraSemanaEnRojo([s(0, 5, 2), s(1, 3, -1), s(2, -4, -9)]);
     expect(r.esperado?.n).toBe(2);
     expect(r.seguro?.n).toBe(1);
+  });
+
+  it('«si seguimos como venimos» va aparte: las líneas de siempre quedan con lo cargado', () => {
+    const sem = (n: number, entradas: number, salidas: number, saldo: number, saldoPrudente: number): SemanaPlan => ({
+      n, desde: `2026-12-${String(7 + n * 7).padStart(2, '0')}`, hasta: `2026-12-${String(13 + n * 7).padStart(2, '0')}`, entradas, salidas, neto: entradas - salidas, saldo, saldoPrudente,
+    });
+    const p = (origen: string, sentido: 'entrada' | 'salida', semana: number, montoVista: number): PartidaPlan =>
+      ({ clave: `${origen}:${semana}`, origen, id: semana, sentido, grupo: 'x', titulo: '', montoVista, monto: montoVista, cubo: 'semana', semana, cuenta: true, certeza: 'probable' }) as unknown as PartidaPlan;
+    // Caja 100. Cargado: semana 0 entra 10; semana 1 sale 30. Estimado: gastos de operar 20 por semana y cobros 50 desde la semana 1.
+    const semanas = [sem(0, 10, 20, 90, 80), sem(1, 50, 50, 90, 30)];
+    const partidas = [p('variable', 'salida', 0, 20), p('variable', 'salida', 1, 20), p('ritmo', 'entrada', 1, 50), p('gasto', 'salida', 1, 30), p('factura', 'entrada', 0, 10)];
+    const r = separarRitmo(semanas, partidas);
+    expect(r.hayRitmo).toBe(true);
+    expect(r.semanas.map((s) => [s.entradas, s.salidas, s.saldo, s.saldoPrudente, s.saldoRitmo])).toEqual([
+      [10, 0, 110, 100, 90],
+      [0, 30, 80, 70, 90],
+    ]);
+    expect(separarRitmo(semanas, []).hayRitmo).toBe(false);
+    const res = resumenSinRitmo({ saldoFinal: 90 } as ResumenPlan, [sem(0, 0, 0, 5, -2), sem(1, 0, 0, -7, -9)]);
+    expect(res.primeraNegativa).toMatchObject({ n: 1, falta: 7 });
+    expect(res.prudentePrimeraNegativa).toMatchObject({ n: 0, falta: 2 });
+    expect(res.saldoMinimo?.saldo).toBe(-7);
   });
 });
