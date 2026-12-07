@@ -14,6 +14,9 @@ export function useHablar() {
   const [disponible, setDisponible] = useState(false);
   const [hablando, setHablando] = useState<number | null>(null);
   const voz = useRef<SpeechSynthesisVoice | null>(null);
+  // Charla en vivo: qué está diciendo (para no confundir su voz con una interrupción) y cuándo terminó
+  const diciendo = useRef('');
+  const terminoEn = useRef(0);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -32,6 +35,7 @@ export function useHablar() {
 
   const callar = useCallback(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    terminoEn.current = Date.now();
     setHablando(null);
   }, []);
 
@@ -42,6 +46,11 @@ export function useHablar() {
     s.cancel();
     const partes = trozosParaLeer(textoParaLeer(markdown));
     if (partes.length === 0) return;
+    diciendo.current = partes.join(' ');
+    const fin = () => {
+      terminoEn.current = Date.now();
+      setHablando((h) => (h === id ? null : h));
+    };
     setHablando(id);
     partes.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p);
@@ -50,8 +59,8 @@ export function useHablar() {
       u.rate = 1.05;
       u.pitch = 1.1; // un poco más aguda: suena más joven
       if (i === partes.length - 1) {
-        u.onend = () => setHablando((h) => (h === id ? null : h));
-        u.onerror = () => setHablando((h) => (h === id ? null : h));
+        u.onend = fin;
+        u.onerror = fin;
       }
       s.speak(u);
     });
@@ -65,7 +74,7 @@ export function useHablar() {
     window.speechSynthesis.speak(u);
   }, []);
 
-  return { disponible, hablando, hablar, callar, desbloquear };
+  return { disponible, hablando, hablar, callar, desbloquear, diciendo, terminoEn };
 }
 
 // ---------------------------------------------------------------------------------------------

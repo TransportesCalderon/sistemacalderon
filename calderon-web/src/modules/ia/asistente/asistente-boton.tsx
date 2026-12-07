@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
-import { History, LoaderCircle, MessageSquarePlus, Mic, Printer, Send, Square, ThumbsDown, ThumbsUp, TriangleAlert, Users, Volume2, X } from 'lucide-react';
+import { AudioLines, History, LoaderCircle, MessageSquarePlus, Mic, Printer, Send, Square, ThumbsDown, ThumbsUp, TriangleAlert, Users, Volume2, X } from 'lucide-react';
 import Image from 'next/image';
 import { useCan } from '@/modules/core/permissions/can';
 import { cn } from '@/shared/lib/cn';
@@ -14,7 +14,21 @@ import { generarInforme, preguntarAsistente, valorarRespuesta } from './asistent
 import { parsearMarkdown, type Bloque, type Trozo } from './markdown';
 import { imprimirRespuesta } from './imprimir';
 import irisLogo from './iris-logo.png';
-import { esOrdenDeCallar, PAUSA_REUNION_MS, pareceIncompleta, pedidoParaIris, quitarCierre } from './voz';
+import {
+  AVISO_BUSCANDO_MS,
+  COLA_DE_ECO_MS,
+  CONSULTA_MS,
+  esDespedida,
+  esOrdenDeCallar,
+  finalDeLoDicho,
+  interrumpe,
+  PAUSA_CHARLA_MS,
+  PAUSA_REUNION_MS,
+  pareceIncompleta,
+  pedidoParaIris,
+  quitarCierre,
+  sinPrefijoDeVoz,
+} from './voz';
 import { useEscuchar, useEscucharSiempre, useHablar } from './voz-hooks';
 
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -100,6 +114,10 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
   // Iris 23: abriendo una conversación guardada (la última al abrir el panel, o una de «Anteriores»)
   const [abriendo, setAbriendo] = useState(false);
   const [reunion, setReunion] = useState(false);
+  // Iris 24 · Charla en vivo: de a uno, sin nombrarla; contesta en voz y se la interrumpe hablando
+  const [charla, setCharla] = useState(false);
+  const charlaRef = useRef(false);
+  charlaRef.current = charla;
   const nombrada = useRef(0);
   const fondo = useRef<HTMLDivElement>(null);
   const avisarCambio = useRef(onCambio);
@@ -165,8 +183,9 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
     if (!pendiente) return;
     let cortar = false;
     void (async () => {
-      for (let i = 0; i < 120 && !cortar; i++) {
-        await espera(1500);
+      const hasta = Date.now() + 180_000;
+      while (Date.now() < hasta && !cortar) {
+        await espera(charlaRef.current ? CONSULTA_MS.charla : CONSULTA_MS.normal);
         if (cortar) return;
         try {
           const t = await repo().respuesta(pendiente);
@@ -241,7 +260,10 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
 
   // Modo reunión: escucha siempre y responde solo cuando la nombran («Iris, …»). Mientras busca o habla, no escucha.
   // Sigue escuchando mientras Iris habla (para poder interrumpirla); no mientras busca.
-  const salaOye = reunion && vista === 'preguntar' && !enviando && !pensando && !oido.escuchando;
+  const salaOye = (reunion || charla) && vista === 'preguntar' && !enviando && !pensando && !oido.escuchando;
+  const pausas = charla ? PAUSA_CHARLA_MS : PAUSA_REUNION_MS;
+  const pausasRef = useRef<{ terminada: number; pensando: number }>(pausas);
+  pausasRef.current = pausas;
   // La pregunta se va juntando frase por frase: recién se manda cuando hay un silencio largo
   // (más largo si la frase quedó por la mitad) o cuando dicen «listo» / «eso es todo».
   const [borrador, setBorrador] = useState('');
@@ -260,23 +282,43 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
     const p = borradorRef.current.trim();
     ponerBorrador('');
     nombrada.current = 0;
-    if (p) void preguntar(`[Reunión] ${p}`, null, p, true);
+    if (p) void preguntar(`${charlaRef.current ? '[Charla]' : '[Reunión]'} ${p}`, null, p, true);
   };
   const mandarRef = useRef(mandarBorrador);
   mandarRef.current = mandarBorrador;
   const armarReloj = () => {
     frenarReloj();
     if (!borradorRef.current) return;
-    reloj.current = setTimeout(() => mandarRef.current(), pareceIncompleta(borradorRef.current) ? PAUSA_REUNION_MS.pensando : PAUSA_REUNION_MS.terminada);
+    reloj.current = setTimeout(() => mandarRef.current(), pareceIncompleta(borradorRef.current) ? pausasRef.current.pensando : pausasRef.current.terminada);
   };
   const descartarBorrador = () => {
     frenarReloj();
     ponerBorrador('');
     nombrada.current = 0;
   };
+  const terminarCharla = () => {
+    callar();
+    descartarBorrador();
+    setCharla(false);
+  };
   const sala = useEscucharSiempre(salaOye, (frase) => {
     const nombrado = pedidoParaIris(frase);
     const juntando = borradorRef.current !== '';
+    if (charlaRef.current) {
+      // Charla en vivo: todo lo que se dice es para ella, salvo su propia voz que vuelve por el micrófono
+      if (voz.hablando !== null) {
+        if (!interrumpe(frase, voz.diciendo.current)) return;
+      } else if (Date.now() - voz.terminoEn.current < COLA_DE_ECO_MS && !interrumpe(frase, finalDeLoDicho(voz.diciendo.current))) return;
+      callar();
+      const dicho = nombrado !== null && nombrado !== '' ? nombrado : nombrado === '' ? '' : frase;
+      if (!juntando && esDespedida(dicho || frase)) return terminarCharla();
+      if (!juntando && (dicho === '' || esOrdenDeCallar(dicho))) return; // «pará», «esperá», «Iris»: se calla y sigue escuchando
+      const c = quitarCierre(`${borradorRef.current} ${dicho}`.trim());
+      ponerBorrador(c.texto);
+      if (c.cerro) mandarBorrador();
+      else armarReloj();
+      return;
+    }
     if (voz.hablando !== null) {
       // Iris está hablando: solo importa si la nombran (lo demás puede ser su propia voz)
       if (nombrado === null) return;
@@ -303,20 +345,30 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
     if (salaParcial) {
       if (reloj.current) clearTimeout(reloj.current);
       reloj.current = null;
-      if (hablandoAhora && pedidoParaIris(salaParcial) !== null) callar();
+      if (hablandoAhora && (charlaRef.current ? salaParcial.split(/\s+/).length >= 2 && interrumpe(salaParcial, voz.diciendo.current) : pedidoParaIris(salaParcial) !== null)) callar();
     } else if (borradorRef.current && !reloj.current) {
-      reloj.current = setTimeout(() => mandarRef.current(), pareceIncompleta(borradorRef.current) ? PAUSA_REUNION_MS.pensando : PAUSA_REUNION_MS.terminada);
+      reloj.current = setTimeout(() => mandarRef.current(), pareceIncompleta(borradorRef.current) ? pausasRef.current.pensando : pausasRef.current.terminada);
     }
-  }, [salaParcial, hablandoAhora, callar]);
+  }, [salaParcial, hablandoAhora, callar, voz.diciendo]);
   useEffect(
     () => () => {
       if (reloj.current) clearTimeout(reloj.current);
     },
     [],
   );
-  // Que la pantalla no se apague durante la reunión (si el navegador lo permite)
+  // Charla en vivo: si la respuesta tarda, avisa en voz que está buscando (una vez por pregunta)
   useEffect(() => {
-    if (!reunion) return;
+    if (!charla || !pendiente) return;
+    const id = pendiente;
+    const aviso = setTimeout(() => {
+      if (leerAlLlegar.current.has(id)) hablar(-id, 'Dame un momento, estoy mirando los datos.');
+    }, AVISO_BUSCANDO_MS);
+    return () => clearTimeout(aviso);
+  }, [charla, pendiente, hablar]);
+  // Que la pantalla no se apague durante la reunión o la charla (si el navegador lo permite)
+  const sinApagar = reunion || charla;
+  useEffect(() => {
+    if (!sinApagar) return;
     type Traba = { release: () => Promise<void> };
     const nav = navigator as Navigator & { wakeLock?: { request: (tipo: 'screen') => Promise<Traba> } };
     let traba: Traba | null = null;
@@ -332,19 +384,28 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
       cortado = true;
       void traba?.release();
     };
-  }, [reunion]);
+  }, [sinApagar]);
   const cambiarReunion = () => {
     voz.desbloquear();
     callar();
     descartarBorrador();
+    setCharla(false);
     setReunion((r) => !r);
+  };
+  const empezarCharla = () => {
+    voz.desbloquear(); // el iPhone solo deja hablar si antes hubo un toque
+    callar();
+    cancelar();
+    descartarBorrador();
+    setReunion(false);
+    setCharla(true);
   };
   const minuta = () => {
     const listos = turnos.filter((t) => t.estado === 'lista' && t.respuesta);
     const hoy = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
     imprimirRespuesta(
       `## Reunión con Iris · ${hoy}\n\nSe hicieron ${listos.length} preguntas. En las hojas que siguen, cada pregunta con su respuesta.\n\n` +
-        listos.map((t) => `## ${t.pregunta.replace(/^\[Reunión\]\s*/, '').replace(/\s+/g, ' ')}\n\n${t.respuesta ?? ''}`).join('\n\n'),
+        listos.map((t) => `## ${sinPrefijoDeVoz(t.pregunta).replace(/\s+/g, ' ')}\n\n${t.respuesta ?? ''}`).join('\n\n'),
       'Iris · IronTrack · uso interno de Gerencia',
     );
   };
@@ -386,7 +447,7 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
             Informes semanales
           </PestanaPanel>
         </div>
-        {vista === 'preguntar' && sala.disponible && (
+        {vista === 'preguntar' && sala.disponible && !charla && (
           <button
             type="button"
             onClick={cambiarReunion}
@@ -419,6 +480,42 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
         </button>
       </div>
 
+      {charla && vista === 'preguntar' && (
+        <div className="flex items-center gap-3 border-b border-borde bg-marca-suave px-4 py-3" aria-live="polite">
+          <span className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-marca text-white', (salaOye || voz.hablando !== null) && 'animate-pulse')}>
+            {pensando || enviando ? <LoaderCircle className="size-5 animate-spin" /> : voz.hablando !== null ? <Volume2 className="size-5" /> : <Mic className="size-5" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-tinta">
+              {sala.error
+                ? 'No te puedo escuchar'
+                : pensando || enviando
+                  ? 'Iris está buscando…'
+                  : voz.hablando !== null
+                    ? 'Iris está hablando · hablá para interrumpirla'
+                    : borrador || sala.parcial
+                      ? 'Te escucho…'
+                      : 'Te escucho. Hablá cuando quieras.'}
+            </p>
+            <p className="truncate text-sm text-tinta-suave">
+              {sala.error ?? (borrador || sala.parcial ? `«${`${borrador} ${sala.parcial}`.trim()}»` : 'No hace falta nombrarla ni tocar nada. Para terminar: «chau, Iris».')}
+            </p>
+          </div>
+          {borrador && !pensando && !enviando && (
+            <button type="button" onClick={mandarBorrador} aria-label="Responder ya" title="Responder ya" className="grid size-9 place-items-center rounded-md border border-borde bg-panel hover:bg-hover">
+              <Send className="size-4" />
+            </button>
+          )}
+          {voz.hablando !== null && (
+            <button type="button" onClick={callar} aria-label="Callar" title="Callar" className="grid size-9 place-items-center rounded-md border border-borde bg-panel hover:bg-hover">
+              <Square className="size-4 fill-current" />
+            </button>
+          )}
+          <button type="button" onClick={terminarCharla} className="rounded-md bg-error px-3 py-2 text-sm font-medium text-white hover:bg-error/90">
+            Terminar
+          </button>
+        </div>
+      )}
       {reunion && vista === 'preguntar' && (
         <div className="flex items-center gap-3 border-b border-borde bg-marca-suave px-4 py-2 text-sm" aria-live="polite">
           <Mic className={cn('size-4 shrink-0', salaOye && 'animate-pulse')} />
@@ -508,6 +605,18 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
 
       <div className="space-y-1.5 border-t border-borde p-3">
         {(error ?? oido.error) && <p className="text-sm text-error">{error ?? oido.error}</p>}
+        {/* Iris 24 · Charla en vivo */}
+        {sala.disponible && voz.disponible && !reunion && !charla && !apagado && (
+          <button
+            type="button"
+            onClick={empezarCharla}
+            disabled={oido.escuchando}
+            title="Conversá con Iris por voz: te escucha, te contesta hablando y la podés interrumpir"
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-marca px-3 py-2 text-sm font-medium text-marca hover:bg-marca-suave disabled:opacity-50"
+          >
+            <AudioLines className="size-4" /> Hablar en vivo con Iris
+          </button>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             value={oido.escuchando ? oido.parcial : texto}
@@ -531,7 +640,7 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
             <button
               type="button"
               onClick={microfono}
-              disabled={(!oido.escuchando && (enviando || pensando)) || !!apagado}
+              disabled={(!oido.escuchando && (enviando || pensando)) || !!apagado || charla}
               aria-label={oido.escuchando ? 'Terminar y preguntar' : 'Preguntar hablando'}
               title={oido.escuchando ? 'Terminar y preguntar' : 'Preguntar hablando (Iris te responde con voz)'}
               className={cn(
@@ -571,7 +680,7 @@ function TurnoVista({
 }) {
   return (
     <div className="space-y-2">
-      <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-marca-suave px-3 py-2 text-sm text-tinta">{t.pregunta.replace(/^\[Reunión\]\s*/, '')}</p>
+      <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-marca-suave px-3 py-2 text-sm text-tinta">{sinPrefijoDeVoz(t.pregunta)}</p>
       {t.estado === 'pensando' && (
         <p className="flex items-center gap-2 text-sm text-tinta-suave">
           <LoaderCircle className="size-4 animate-spin" /> {t.leyendo ?? 'Pensando…'}
@@ -716,8 +825,8 @@ function ConversacionesVista({
                   </span>
                 )}
               </span>
-              <span className="line-clamp-2 block font-medium text-tinta">{c.primera.replace(/^\[Reunión\]\s*/, '')}</span>
-              {c.preguntas > 1 && <span className="line-clamp-1 block text-xs text-tinta-suave">Última: {c.ultimaPregunta.replace(/^\[Reunión\]\s*/, '')}</span>}
+              <span className="line-clamp-2 block font-medium text-tinta">{sinPrefijoDeVoz(c.primera)}</span>
+              {c.preguntas > 1 && <span className="line-clamp-1 block text-xs text-tinta-suave">Última: {sinPrefijoDeVoz(c.ultimaPregunta)}</span>}
             </button>
           </li>
         ))}

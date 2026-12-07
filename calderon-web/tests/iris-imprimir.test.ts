@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { laminas } from '@/modules/ia/asistente/imprimir';
-import { esOrdenDeCallar, pareceIncompleta, pedidoParaIris, quitarCierre } from '@/modules/ia/asistente/voz';
+import { readFileSync } from 'node:fs';
+import { esDespedida, esEcoDeIris, esOrdenDeCallar, finalDeLoDicho, interrumpe, PAUSA_CHARLA_MS, PAUSA_REUNION_MS, pareceIncompleta, pedidoParaIris, quitarCierre, sinPrefijoDeVoz } from '@/modules/ia/asistente/voz';
 
 describe('Iris · imprimir una respuesta como presentación', () => {
   it('cada título abre una lámina y lo anterior al primer título va en la primera', () => {
@@ -58,5 +59,48 @@ describe('Iris · modo reunión: respeta los silencios de quien está pensando',
   it('«Iris, esperá» es para que se calle', () => {
     expect(esOrdenDeCallar('esperá')).toBe(true);
     expect(esOrdenDeCallar('espera un momento')).toBe(true);
+  });
+});
+
+describe('Iris 24 · charla en vivo', () => {
+  const dice = 'En noviembre la flota cargó casi 39 litros cada 100 kilómetros. ¿Querés el detalle por camión?';
+
+  it('su propia voz no la interrumpe, pero otra frase sí', () => {
+    expect(esEcoDeIris('la flota cargó casi 39 litros', dice)).toBe(true);
+    expect(interrumpe('cada 100 kilómetros', dice)).toBe(false);
+    expect(interrumpe('no, pará, decime el de octubre', dice)).toBe(true);
+    expect(interrumpe('y cuánto gastamos en peajes', dice)).toBe(true);
+    expect(interrumpe('', dice)).toBe(false);
+  });
+
+  it('nombrarla o pedirle que pare siempre la calla', () => {
+    expect(interrumpe('Iris', dice)).toBe(true);
+    expect(interrumpe('esperá', dice)).toBe(true);
+  });
+
+  it('un «sí» apenas termina de hablar no se toma por eco', () => {
+    expect(interrumpe('sí', finalDeLoDicho(dice))).toBe(true);
+    expect(interrumpe('detalle por camión', finalDeLoDicho(dice))).toBe(false);
+  });
+
+  it('se termina con una despedida y no con una pregunta', () => {
+    expect(esDespedida('Chau, Iris')).toBe(true);
+    expect(esDespedida('bueno, terminamos, gracias')).toBe(true);
+    expect(esDespedida('cortá la charla')).toBe(true);
+    expect(esDespedida('chau a qué hora sale el camión')).toBe(false);
+    expect(esDespedida('¿cuánto facturamos?')).toBe(false);
+  });
+
+  it('contesta antes que en la reunión y el prefijo nunca se muestra', () => {
+    expect(PAUSA_CHARLA_MS.terminada).toBeLessThan(PAUSA_REUNION_MS.terminada);
+    expect(sinPrefijoDeVoz('[Charla] cuánto facturamos')).toBe('cuánto facturamos');
+    expect(sinPrefijoDeVoz('[Reunión] cuánto facturamos')).toBe('cuánto facturamos');
+    expect(sinPrefijoDeVoz('cuánto [Charla] facturamos')).toBe('cuánto [Charla] facturamos');
+  });
+
+  it('la pantalla tiene el botón y manda la pregunta marcada como charla', () => {
+    const boton = readFileSync('src/modules/ia/asistente/asistente-boton.tsx', 'utf8');
+    expect(boton).toContain('Hablar en vivo con Iris');
+    expect(boton).toContain("'[Charla]'");
   });
 });

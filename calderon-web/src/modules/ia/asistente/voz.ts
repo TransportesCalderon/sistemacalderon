@@ -136,3 +136,59 @@ export function quitarCierre(texto: string): { texto: string; cerro: boolean } {
   if (!m || m.index === 0) return { texto: texto.trim(), cerro: false };
   return { texto: texto.slice(0, m.index).trim(), cerro: true };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Charla en vivo (Iris 24): de a uno, sin nombrarla, y se la puede interrumpir hablando
+// ---------------------------------------------------------------------------------------------
+/** En la charla se contesta antes que en la reunión: quien habla está solo y espera la respuesta. */
+export const PAUSA_CHARLA_MS = { terminada: 1300, pensando: 4000 } as const;
+/** Cada cuánto se consulta la respuesta (la base avanza en cada consulta): más seguido en la charla. */
+export const CONSULTA_MS = { normal: 1500, charla: 700 } as const;
+/** Si a los tantos segundos no hay respuesta, Iris avisa en voz que está buscando. */
+export const AVISO_BUSCANDO_MS = 3000;
+/** Después de callarse, el micrófono todavía puede traer el final de lo que ella dijo. */
+export const COLA_DE_ECO_MS = 2500;
+
+/** Lo que el sistema le antepone a la pregunta para que Iris sepa cómo le hablan; nunca se muestra. */
+export const sinPrefijoDeVoz = (pregunta: string) => pregunta.replace(/^\[(?:Reunión|Charla)\]\s*/, '');
+
+const palabras = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9ñ]+/)
+    .filter((x) => x.length >= 2);
+
+/**
+ * Mientras Iris habla, el micrófono también la oye a ella (sin auriculares). Si casi todo lo que se oyó
+ * está en lo que ella está diciendo, es su propia voz y no una interrupción.
+ */
+export function esEcoDeIris(oido: string, diciendo: string): boolean {
+  const o = palabras(oido);
+  if (o.length === 0) return true; // un ruido o una muletilla: no alcanza para interrumpirla
+  const d = new Set(palabras(diciendo));
+  if (d.size === 0) return false;
+  const iguales = o.filter((x) => d.has(x)).length;
+  return iguales / o.length >= 0.6;
+}
+
+/** El final de lo que dijo: es lo único que puede volver por el micrófono cuando ya se calló. */
+export function finalDeLoDicho(diciendo: string, cuantas = 12): string {
+  return diciendo.trim().split(/\s+/).slice(-cuantas).join(' ');
+}
+
+/** ¿Lo que se oyó alcanza para callar a Iris? Nombrarla o pedirle que pare siempre alcanza. */
+export function interrumpe(oido: string, diciendo: string): boolean {
+  const t = oido.trim();
+  if (!t) return false;
+  if (pedidoParaIris(t) !== null || esOrdenDeCallar(t)) return true;
+  return !esEcoDeIris(t, diciendo);
+}
+
+/** «Chau, Iris», «terminamos», «cortá la charla»: se termina la charla en vivo. */
+export function esDespedida(frase: string): boolean {
+  return /^(?:bueno[\s,]+|listo[\s,]+|ok[\s,]+)?(?:chau|chao|adi[oó]s|hasta luego|nos vemos|terminamos|termin[aá] la charla|cort[aá] la charla)(?:[\s,]+(?:iris|gracias|muchas gracias))*[\s.!]*$/i.test(
+    frase.trim(),
+  );
+}
