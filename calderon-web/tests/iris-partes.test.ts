@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { nombreDeArea, parsearPartes, semaforoSinVer, ultimoParte } from '@/modules/ia/asistente/asistente';
+import { esChatDeIris, nombreDeArea, parsearChatsDeIris, parsearPartes, semaforoSinVer, temaDeIris, ultimoParte } from '@/modules/ia/asistente/asistente';
 
 const crudo = {
   puede_revisar: true,
@@ -65,5 +65,31 @@ describe('Iris 25 · los partes por área', () => {
     expect(boton).toContain('PanelSoloPartes');
     expect(boton).toContain('Iris haría:');
     expect(boton).toContain('Iris quiere preguntar');
+  });
+});
+
+describe('Iris 26 · Iris le abre un chat a una persona', () => {
+  it('lee los chats pendientes y descarta los que vienen rotos', () => {
+    const c = parsearChatsDeIris([
+      { id: 3, conversacion_id: 90, area: 'finanzas', tema: 'ZZ sueldos', mensaje: 'ZZ ¿qué día los pagamos?', creado_en: '2026-12-07T15:00:00Z' },
+      { id: 4, conversacion_id: null, mensaje: 'ZZ sin conversación' },
+      { id: 5, conversacion_id: 91, mensaje: '' },
+    ]);
+    expect(c).toEqual([{ id: 3, conversacionId: 90, area: 'finanzas', tema: 'ZZ sueldos', mensaje: 'ZZ ¿qué día los pagamos?', creadoEn: '2026-12-07T15:00:00Z' }]);
+    expect(parsearChatsDeIris(null)).toEqual([]);
+  });
+
+  it('distingue el tema que puso Iris de una pregunta de la persona', () => {
+    expect(esChatDeIris('[Iris abrió este chat] ZZ sueldos')).toBe(true);
+    expect(temaDeIris('[Iris abrió este chat] ZZ sueldos')).toBe('ZZ sueldos');
+    expect(esChatDeIris('¿cuánto facturamos?')).toBe(false);
+    expect(temaDeIris('¿cuánto facturamos?')).toBe('¿cuánto facturamos?');
+  });
+
+  it('la pantalla tiene el cartel flotante con Responder y Después', () => {
+    const boton = readFileSync('src/modules/ia/asistente/asistente-boton.tsx', 'utf8');
+    expect(boton).toContain('Iris te escribió');
+    expect(boton).toContain('Responder');
+    expect(boton).toContain('conversacionInicial');
   });
 });

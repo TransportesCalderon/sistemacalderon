@@ -249,6 +249,33 @@ const AREAS: Record<string, string> = { operaciones: 'Operaciones', telemetria: 
 /** «operaciones» → «Operaciones» (para «Iris le preguntaría a …»). */
 export const nombreDeArea = (codigo: string) => AREAS[codigo] ?? (codigo ? codigo.charAt(0).toUpperCase() + codigo.slice(1) : 'el equipo');
 
+// Iris 26 · Iris le abre un chat a una persona: la conversación empieza con un mensaje de ella
+const PREFIJO_CHAT_DE_IRIS = '[Iris abrió este chat]';
+/** ¿Esta «pregunta» es en realidad el tema de un chat que abrió Iris? (no la escribió la persona) */
+export const esChatDeIris = (pregunta: string) => pregunta.startsWith(PREFIJO_CHAT_DE_IRIS);
+/** El tema del chat que abrió Iris, o la pregunta tal cual si la escribió la persona. */
+export const temaDeIris = (pregunta: string) => (esChatDeIris(pregunta) ? pregunta.slice(PREFIJO_CHAT_DE_IRIS.length).trim() : pregunta);
+export interface ChatDeIris {
+  id: number;
+  conversacionId: number;
+  area: string | null;
+  tema: string;
+  mensaje: string;
+  creadoEn: string;
+}
+export function parsearChatsDeIris(raw: unknown): ChatDeIris[] {
+  return arr(raw)
+    .map((c) => ({
+      id: Number(c.id),
+      conversacionId: Number(c.conversacion_id),
+      area: strN(c.area),
+      tema: String(c.tema ?? ''),
+      mensaje: String(c.mensaje ?? ''),
+      creadoEn: String(c.creado_en ?? ''),
+    }))
+    .filter((c) => Number.isInteger(c.id) && Number.isInteger(c.conversacionId) && c.conversacionId > 0 && c.mensaje !== '');
+}
+
 export const asistenteRepository = (db: Db) => {
   const ops = () => db.schema('ops');
   const leer = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
@@ -283,6 +310,13 @@ export const asistenteRepository = (db: Db) => {
     },
     async generarInforme(desde: string | null): Promise<number> {
       return leer(ops().rpc('fn_ia_informe_generar', { p_desde: desde }));
+    },
+    /** Iris 26 · Los chats que Iris me abrió y todavía no vi. */
+    async chatsPendientes() {
+      return parsearChatsDeIris(await leer(ops().rpc('fn_ia_chats_pendientes')));
+    },
+    async chatVisto(id: number) {
+      await leer(ops().rpc('fn_ia_chat_visto', { p_id: id }));
     },
     /** Iris 25 · Los partes de las áreas que ve quien pregunta. */
     async partes() {
