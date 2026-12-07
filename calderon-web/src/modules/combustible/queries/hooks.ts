@@ -89,6 +89,9 @@ export const useBandeja = (tipo: Bandeja, pagina: number) =>
 /** Migración 181: viento de los viajes del período (Cargado vs. motor). */
 export const useVientosViajes = (p: PeriodoParams, activo: boolean) =>
   useQuery({ queryKey: ['combustible', 'consumo', 'vientos', p], queryFn: () => consumoRepository(browserDb()).vientos(p), enabled: activo, placeholderData: keepPreviousData });
+/** Migración 440: el resumen de cargado vs. motor (semanas, meses, camiones, choferes y lo que ve Iris). */
+export const useResumenCargadoVsMotor = () =>
+  useQuery({ queryKey: ['combustible', 'consumo', 'cargado-vs-motor'], queryFn: () => consumoRepository(browserDb()).resumenCargadoVsMotor(), staleTime: 5 * 60_000 });
 export const useConciliacionViajes = (p: PeriodoParams) => useQuery({ ...q.consumo.viajes(browserDb(), p), placeholderData: keepPreviousData });
 export const useConsumoCamiones = (p: PeriodoParams) => useQuery({ ...q.consumo.camiones(browserDb(), p), placeholderData: keepPreviousData });
 

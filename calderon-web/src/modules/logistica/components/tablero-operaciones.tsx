@@ -364,7 +364,7 @@ function Flota({ d }: { d: Datos }) {
 }
 
 /** Un indicador de eficiencia con la comparación contra los 30 días anteriores. */
-function Indicador({ titulo, valor, unidad, antes, menosEsMejor, decimales = 1, nota }: { titulo: string; valor: number | null; unidad: string; antes: number | null; menosEsMejor: boolean; decimales?: number; nota?: string }) {
+function Indicador({ titulo, valor, unidad, antes, menosEsMejor, decimales = 1, nota, extra }: { titulo: string; valor: number | null; unidad: string; antes: number | null; menosEsMejor: boolean; decimales?: number; nota?: string; extra?: string | null }) {
   const mejora = valor !== null && antes !== null && valor !== antes ? (menosEsMejor ? valor < antes : valor > antes) : null;
   return (
     <div className={cn(TARJETA, 'p-4')}>
@@ -373,8 +373,19 @@ function Indicador({ titulo, valor, unidad, antes, menosEsMejor, decimales = 1, 
       <p className={cn('mt-0.5 text-xs', mejora === null ? 'text-tinta-suave' : mejora ? 'text-exito' : 'text-alerta')}>
         {valor === null ? (nota ?? 'sin datos en el sistema') : antes === null ? 'sin datos de los 30 días anteriores' : `antes ${num(antes, decimales)} ${unidad}${mejora === null ? '' : mejora ? ' · mejoró' : ' · empeoró'}`}
       </p>
+      {extra && valor !== null && <p className="mt-0.5 text-xs text-tinta-suave">{extra}</p>}
     </div>
   );
+}
+
+/** «en 12 cierres de viaje · la telemetría de esos viajes marcó 36,3 · se cargaron 70 L más que lo que midió el motor». */
+function textoConsumoFinal(e: Datos['eficiencia']): string | null {
+  if (e.consumoFinal === null) return null;
+  const partes = [`en ${e.consumoFinalCierres ?? 0} ${e.consumoFinalCierres === 1 ? 'cierre de viaje' : 'cierres de viaje'}`];
+  if (e.consumoFinalTelemetria !== null) partes.push(`la telemetría de esos viajes marcó ${num(e.consumoFinalTelemetria, 1)}`);
+  if (e.consumoFinalDiferenciaL !== null && e.consumoFinalDiferenciaL !== 0)
+    partes.push(`se cargaron ${num(Math.abs(e.consumoFinalDiferenciaL))} L ${e.consumoFinalDiferenciaL > 0 ? 'más' : 'menos'} que lo que midió el motor`);
+  return partes.join(' · ');
 }
 
 function Eficiencia({ d }: { d: Datos }) {
@@ -385,7 +396,7 @@ function Eficiencia({ d }: { d: Datos }) {
         <h2 className="text-lg font-semibold text-tinta">¿Trabajamos de forma eficiente?</h2>
         <p className="text-xs text-tinta-suave">{d.cerrado ? 'El mes contra el mes anterior' : 'Últimos 30 días contra los 30 anteriores'}</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Indicador
           titulo="Días por operación"
           valor={e.diasPorOperacionMedido ? e.diasPorOperacion : null}
@@ -395,7 +406,17 @@ function Eficiencia({ d }: { d: Datos }) {
           nota="todavía no hay viajes de chofer cerrados para medirlo"
         />
         <Indicador titulo="Km vacíos" valor={e.kmVaciosPct} unidad="%" antes={e.kmVaciosPctAntes} menosEsMejor nota="los tramos no tienen km" />
-        <Indicador titulo="Consumo de la flota" valor={e.consumo} unidad="L/100 km" antes={e.consumoAntes} menosEsMejor />
+        <Indicador titulo="Consumo según la telemetría" valor={e.consumo} unidad="L/100 km" antes={e.consumoAntes} menosEsMejor extra="lo que mide el motor, de toda la flota" />
+        {/* Migración 439: lo que de verdad se cargó para cada viaje (la telemetría más las diferencias de combustible) */}
+        <Indicador
+          titulo="Consumo final, con las diferencias"
+          valor={e.consumoFinal}
+          unidad="L/100 km"
+          antes={e.consumoFinalAntes}
+          menosEsMejor
+          nota="no hay cierres de viaje aprobados en el período"
+          extra={textoConsumoFinal(e)}
+        />
         <Indicador titulo="Entregas a tiempo" valor={e.aTiempoPct} unidad="%" antes={e.aTiempoPctAntes} menosEsMejor={false} decimales={0} nota="las operaciones no tienen la hora pactada de entrega" />
         <Indicador titulo="Operaciones por camión" valor={e.operacionesPorCamion} unidad="" antes={null} menosEsMejor={false} />
       </div>

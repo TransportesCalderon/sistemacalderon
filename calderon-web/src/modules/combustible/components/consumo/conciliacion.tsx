@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { claveViaje, resumenViento, type VientoViaje } from '../../domain/viento.types';
 import { ComiteMensual } from '../comite/comite-mensual';
+import { CargadoVsMotorResumen } from './cargado-vs-motor-resumen';
 import { DiferenciasChoferes } from './diferencias-choferes';
 import { PatronesEstaciones } from './patrones-estaciones';
 import { TD, TH } from '@/modules/catalogos/components/comun';
@@ -28,8 +29,9 @@ export function ConciliacionPantalla() {
   // Migración 179: el comité mensual de consumo, en la misma pantalla
   // Migración 185: diferencias acumuladas por chofer
   // Migración 191: patrones por estación (ranking de anomalías, solo lectura)
-  const [vista, setVista] = useState<'viajes' | 'choferes' | 'estaciones' | 'comite'>('viajes');
-  const vistas = ['viajes', 'choferes', 'estaciones', 'comite'] as const;
+  // Migración 440: el resumen simple (semana a semana, mes a mes y lo que ve Iris) es lo primero que se ve
+  const [vista, setVista] = useState<'resumen' | 'viajes' | 'choferes' | 'estaciones' | 'comite'>('resumen');
+  const vistas = ['resumen', 'viajes', 'choferes', 'estaciones', 'comite'] as const;
   return (
     <div className="space-y-5">
       {vistas.length > 1 && (
@@ -43,12 +45,14 @@ export function ConciliacionPantalla() {
               onClick={() => setVista(v)}
               className={cn('rounded-md px-3 py-1.5 text-sm', vista === v ? 'bg-marca text-white' : 'bg-panel text-tinta-suave hover:text-tinta')}
             >
-              {v === 'viajes' ? 'Por viaje' : v === 'choferes' ? 'Por chofer' : v === 'estaciones' ? 'Por estación' : 'Comité del mes'}
+              {v === 'resumen' ? 'Resumen' : v === 'viajes' ? 'Por viaje' : v === 'choferes' ? 'Por chofer' : v === 'estaciones' ? 'Por estación' : 'Comité del mes'}
             </button>
           ))}
         </div>
       )}
-      {vista === 'comite' ? (
+      {vista === 'resumen' ? (
+        <CargadoVsMotorResumen onVerViajes={() => setVista('viajes')} />
+      ) : vista === 'comite' ? (
         <ComiteMensual />
       ) : vista === 'choferes' ? (
         <DiferenciasChoferes />

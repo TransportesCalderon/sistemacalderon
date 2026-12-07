@@ -4,6 +4,7 @@ import { parsearDiferenciasChoferes, type DiferenciasChoferes } from '../domain/
 import { parsearVientos, type VientoViaje } from '../domain/viento.types';
 import { parsearDetalleEstacion, parsearPatronesEstaciones, type CargaConIncidente, type PatronesEstaciones } from '../domain/estaciones.types';
 import { situacionDe, type ConsumoCamion, type PeriodoParams, type ViajeConciliado } from '../domain/consumo.types';
+import { parsearResumenCvm, type ResumenCvm } from '../domain/cargado-vs-motor';
 
 const n = (v: number | string | null | undefined) => (v === null || v === undefined ? null : Number(v));
 
@@ -32,6 +33,15 @@ export const consumoRepository = (db: Db) => ({
     const { data, error } = await db.schema('fue').rpc('fn_vientos', { p_desde: p.desde, p_hasta: p.hasta });
     if (error) throw new RepoError(error);
     return parsearVientos(data);
+  },
+  /** Migración 440: cargado vs. motor por semana, por mes, por camión y por chofer. null = la base todavía no la tiene. */
+  async resumenCargadoVsMotor(): Promise<ResumenCvm | null> {
+    const { data, error } = await db.schema('fue').rpc('fn_cargado_vs_motor_resumen');
+    if (error) {
+      if (error.code === 'PGRST202' || error.code === '42883') return null;
+      throw new RepoError(error);
+    }
+    return parsearResumenCvm(data);
   },
   async viajes(p: PeriodoParams): Promise<ViajeConciliado[]> {
     const { data, error } = await db

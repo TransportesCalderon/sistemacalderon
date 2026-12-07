@@ -137,6 +137,14 @@ export interface Eficiencia {
   kmVaciosPctAntes: number | null;
   consumo: number | null;
   consumoAntes: number | null;
+  /** Migración 439 · consumo final: lo cargado para cada viaje (telemetría + diferencias), de los cierres aprobados del período. */
+  consumoFinal: number | null;
+  consumoFinalAntes: number | null;
+  /** La telemetría de esos mismos viajes, para comparar parejo. */
+  consumoFinalTelemetria: number | null;
+  /** Litros de diferencia entre lo cargado y lo que midió la telemetría en esos viajes (+ = se cargó de más). */
+  consumoFinalDiferenciaL: number | null;
+  consumoFinalCierres: number | null;
   aTiempoPct: number | null;
   aTiempoPctAntes: number | null;
   entregasConHora: number;
@@ -254,6 +262,11 @@ export function parsearTablero(raw: unknown): TableroOperaciones {
       kmVaciosPctAntes: n(e.km_vacios_pct_antes),
       consumo: n(e.consumo_l_100km),
       consumoAntes: n(e.consumo_l_100km_antes),
+      consumoFinal: n(e.consumo_final_l_100km),
+      consumoFinalAntes: n(e.consumo_final_l_100km_antes),
+      consumoFinalTelemetria: n(e.consumo_final_telemetria_l_100km),
+      consumoFinalDiferenciaL: n(e.consumo_final_diferencia_l),
+      consumoFinalCierres: n(e.consumo_final_cierres),
       aTiempoPct: n(e.a_tiempo_pct),
       aTiempoPctAntes: n(e.a_tiempo_pct_antes),
       entregasConHora: n(e.entregas_con_hora) ?? 0,

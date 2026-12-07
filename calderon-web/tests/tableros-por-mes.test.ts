@@ -111,6 +111,13 @@ describe('tableros por mes', () => {
     expect(pantalla).toContain('Operaciones por cliente');
   });
 
+  it('Operaciones (439): el consumo final, con las diferencias de combustible', () => {
+    const t = parsearTablero({ eficiencia: { consumo_l_100km: 35.9, consumo_final_l_100km: 37.8, consumo_final_l_100km_antes: 38.4, consumo_final_telemetria_l_100km: 36.3, consumo_final_diferencia_l: 70, consumo_final_cierres: 3 } });
+    expect(t.eficiencia).toMatchObject({ consumo: 35.9, consumoFinal: 37.8, consumoFinalAntes: 38.4, consumoFinalTelemetria: 36.3, consumoFinalDiferenciaL: 70, consumoFinalCierres: 3 });
+    expect(parsearTablero({}).eficiencia.consumoFinal).toBeNull();
+    expect(readFileSync('src/modules/logistica/components/tablero-operaciones.tsx', 'utf8')).toContain('Consumo final, con las diferencias');
+  });
+
   it('las pantallas: las dos tienen para elegir el mes', () => {
     const ops = readFileSync('src/modules/logistica/components/tablero-operaciones.tsx', 'utf8');
     expect(ops).toContain('<ElegirMes');
