@@ -238,7 +238,8 @@ export const RUTAS_MOVIDAS: readonly { desde: string; hasta: string }[] = [
 
 /** Rutas que no requieren sesión. */
 // Migración 234: /qr/<código> es la página del playero (sin usuario) para autorizar una orden de carga
-export const RUTAS_PUBLICAS = ['/login', '/recuperar', '/auth/callback', '/api/health', '/api/publico', '/qr'] as const;
+// 07/12/2026: /sitio es la página pública de IronTrack (en irontrack.com.ar se ve en «/»)
+export const RUTAS_PUBLICAS = ['/login', '/recuperar', '/auth/callback', '/api/health', '/api/publico', '/qr', '/sitio'] as const;
 
 /** Rutas que requieren sesión pero no un permiso de pantalla. */
 export const RUTAS_SIN_PANTALLA = ['/sin-acceso', '/perfil'] as const;
