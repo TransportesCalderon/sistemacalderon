@@ -159,8 +159,9 @@ export default function SitioPage() {
                 <span aria-hidden className="mt-1 flex shrink-0 gap-1 sm:mt-0">
                   <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#74ACDF_33%,#fff_33%_66%,#74ACDF_66%)]" />
                   <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#fff_50%,#D52B1E_50%)]" />
+                  <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#D52B1E_33%,#fff_33%_66%,#0038A8_66%)]" />
                 </span>
-                Hecho y usado todos los días por una empresa de transporte internacional entre Argentina y Chile
+                Hecho por quienes conocen de tecnología y transporte
               </p>
             </div>
           </div>
