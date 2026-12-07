@@ -550,6 +550,7 @@ function BonoDesempenoTarjeta({ l, b }: { l: Liquidacion; b: BonoDesempeno }) {
         <li>
           Consumo: {b.consumo === null ? 'sin datos' : `${b.consumo.toLocaleString('es-AR')} L/100 km`} (objetivo ≤ {b.consumoMax}) →{' '}
           <strong>{siNo(b.cumpleConsumo)}</strong>
+          {b.objetivoTexto && <span className="block text-xs text-tinta-suave">{b.objetivoTexto}</span>}
         </li>
         <li>
           Faltantes: {b.faltanteL.toLocaleString('es-AR')} L → <strong>{b.sinFaltantes === null ? '—' : b.sinFaltantes ? 'Sin faltantes' : 'Tiene'}</strong>

@@ -13,6 +13,8 @@ export interface MiManejo {
     aplica: boolean;
     importe: number;
     consumoMax: number;
+    /** Migración 442: por qué el objetivo es ese (según los viajes del período). */
+    objetivoTexto: string | null;
     consumo: number | null;
     consumoFuente: 'cierres' | 'motor' | null;
     faltanteL: number;
@@ -75,6 +77,7 @@ export function parsearMiManejo(v: unknown): MiManejo | null {
       aplica: b.aplica === true,
       importe: num(b.importe),
       consumoMax: num(b.consumo_max) || 34,
+      objetivoTexto: typeof b.objetivo_texto === 'string' && b.objetivo_texto !== '' ? b.objetivo_texto : null,
       consumo: numONull(b.consumo),
       consumoFuente: b.consumo_fuente === 'cierres' || b.consumo_fuente === 'motor' ? b.consumo_fuente : null,
       faltanteL: num(b.faltante_l),

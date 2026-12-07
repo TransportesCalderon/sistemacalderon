@@ -200,6 +200,8 @@ export interface BonoDesempeno {
   desde: string | null;
   importe: number;
   consumoMax: number | null;
+  /** Migración 442: por qué el objetivo es ese (según los viajes del período). */
+  objetivoTexto: string | null;
   consumo: number | null;
   km: number | null;
   cierres: number;
@@ -222,6 +224,7 @@ export const parsearBono = (v: unknown): BonoDesempeno | null => {
     desde: s(x.desde),
     importe: n(x.importe) ?? 0,
     consumoMax: n(x.consumo_max),
+    objetivoTexto: x.objetivo && typeof x.objetivo === 'object' ? s(o(x.objetivo).texto) : null,
     consumo: n(x.consumo),
     km: n(x.km),
     cierres: n(x.cierres) ?? 0,

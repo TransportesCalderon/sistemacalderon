@@ -36,6 +36,7 @@ import { PagosCarga } from "./pagos-carga";
 import { PlanCaja } from "./plan-caja";
 import { SaldosLinea, SaldosResumen } from "./saldos";
 import { agruparSaldos } from "../domain/saldos-por-tercero";
+import { grupoSinProveedor, sinProveedor } from "../domain/sin-proveedor";
 import { useBaseTiene } from "@/shared/hooks/use-version-base";
 import { ReciboForm, Recibos } from "./recibos";
 import { OrdenesPago } from "./ordenes-pago";
@@ -504,6 +505,7 @@ function Debemos() {
       {/* Migración 290: cargas de Chile para habilitar la tarjeta o transferir */}
       <PagosCarga />
       <CuentaProveedores />
+      <SinProveedorPorPagar />
       <GastosPorPagar
         plegado={conCuenta}
         abierta={params.get("facturas") === "1" || gasto !== null}
@@ -514,6 +516,78 @@ function Debemos() {
         abierta={params.get("estaciones") === "1"}
       />
     </div>
+  );
+}
+
+/**
+ * 07/12/2026 · Sueldos y otros pagos sin proveedor: lo que se debe y no es de ningún proveedor (por eso no sale en la
+ * cuenta de proveedores de arriba). Siempre a la vista: una deuda no puede dejar de verse por no tener proveedor.
+ */
+function SinProveedorPorPagar() {
+  const { data } = usePorPagar();
+  const puede = useCan("finanzas.cobros_pagos:editar");
+  const [abiertaId, setAbierta] = useState<number | null>(null);
+  const lista = sinProveedor(data ?? []);
+  if (lista.length === 0) return null;
+  const { grupos, totales } = agruparSaldos(lista, {
+    nombre: grupoSinProveedor,
+    moneda: (g) => g.moneda,
+    saldo: (g) => g.saldo,
+    vencido: (g) => g.diasVencido > 0,
+    orden: (a, b) => a.vence.localeCompare(b.vence),
+  });
+  return (
+    <Seccion titulo={`Sueldos y otros pagos sin proveedor · ${lista.length}`}>
+      <p className="text-sm text-tinta-suave">
+        Lo que se debe y no es de ningún proveedor: sueldos de la estructura,
+        impuestos y otros gastos. No están en la lista de proveedores de
+        arriba. Los sueldos de los choferes aparecen acá cuando su liquidación
+        está aprobada.
+      </p>
+      <SaldosResumen totales={totales} />
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead className="border-y border-borde bg-fondo">
+            <tr>
+              <th className={TH}>Vence</th>
+              <th className={TH}>Detalle</th>
+              <th className={cn(TH, "text-right")}>Total</th>
+              <th className={cn(TH, "text-right")}>Falta pagar</th>
+              <th className={TH} />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-borde">
+            {grupos.map((p) => (
+              <Fragment key={p.nombre}>
+                <tr className="bg-fondo">
+                  <td colSpan={2} className={cn(TD, "font-semibold text-tinta")}>
+                    {p.nombre}
+                    <span className="block text-xs font-normal text-tinta-suave">
+                      {p.items.length} sin pagar
+                    </span>
+                  </td>
+                  <td colSpan={3} className={cn(TD, "text-right text-xs")}>
+                    <SaldosLinea saldos={p.saldos} />
+                  </td>
+                </tr>
+                {p.items.map((g) => (
+                  <FilaPagar
+                    key={g.id}
+                    g={g}
+                    puede={puede}
+                    soloEsta={false}
+                    abierta={abiertaId === g.id}
+                    enfocar={false}
+                    onAbrir={() => setAbierta(abiertaId === g.id ? null : g.id)}
+                    onListo={() => setAbierta(null)}
+                  />
+                ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Seccion>
   );
 }
 

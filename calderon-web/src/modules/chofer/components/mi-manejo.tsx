@@ -124,6 +124,7 @@ function Detalle({ m }: { m: MiManejo }) {
               texto={`Consumo de ${numero(b.consumoMax)} L/100 km o menos`}
               detalle={b.consumo === null ? 'Todavía sin km suficientes' : `Venís en ${numero(b.consumo)}`}
             />
+            {b.objetivoTexto && <li className="py-1.5 text-xs text-tinta-suave">{b.objetivoTexto}</li>}
             <Requisito
               ok={b.sinFaltantes}
               texto="Sin faltantes de combustible"
