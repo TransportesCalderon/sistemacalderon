@@ -1345,6 +1345,8 @@ export type Database = {
       fn_ia_preguntar: { Args: { p_pregunta: string | null; p_conversacion?: number | null; p_sugerida?: string | null }; Returns: number };
       fn_ia_respuesta: { Args: { p_turno: number }; Returns: Json };
       fn_ia_valorar: { Args: { p_turno: number; p_util: boolean; p_comentario?: string | null }; Returns: undefined };
+      fn_ia_chat_visto: { Args: { p_id: number }; Returns: undefined };
+      fn_ia_chats_pendientes: { Args: Record<string, never>; Returns: Json };
       fn_ia_conversacion: { Args: { p_conversacion: number }; Returns: Json };
       // Iris 23: las conversaciones anteriores de quien pregunta
       fn_ia_conversaciones: { Args: { p_limite?: number }; Returns: Json };

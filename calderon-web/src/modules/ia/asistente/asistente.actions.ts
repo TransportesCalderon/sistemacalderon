@@ -30,3 +30,10 @@ export const revisarArea = createAction({
   schema: z.object({ area: z.string().max(40).nullable() }),
   handler: (d, { db }) => asistenteRepository(db).revisarArea(d.area),
 });
+
+/** Iris 26: marcar como visto un chat que abrió Iris (solo los propios: lo controla la base). */
+export const marcarChatVisto = createAction({
+  permiso: 'ia.asistente:editar',
+  schema: z.object({ id: z.number().int().positive() }),
+  handler: (d, { db }) => asistenteRepository(db).chatVisto(d.id),
+});

@@ -12,8 +12,10 @@ import { browserDb } from '@/shared/supabase/browser';
 import {
   asistenteRepository,
   cuandoConversacion,
+  esChatDeIris,
   nombreDeArea,
   semaforoSinVer,
+  temaDeIris,
   textoPeriodo,
   textoSemana,
   ultimoParte,
@@ -22,7 +24,7 @@ import {
   type Semaforo,
   type Turno,
 } from './asistente';
-import { generarInforme, preguntarAsistente, revisarArea, valorarRespuesta } from './asistente.actions';
+import { generarInforme, marcarChatVisto, preguntarAsistente, revisarArea, valorarRespuesta } from './asistente.actions';
 import { parsearMarkdown, type Bloque, type Trozo } from './markdown';
 import { imprimirRespuesta } from './imprimir';
 import irisLogo from './iris-logo.png';
@@ -124,6 +126,17 @@ export function BotonAsistente() {
   });
   // Iris 25: los partes los ve cada uno según su área, aunque no pueda preguntarle a Iris
   const partes = usePartes(permitido);
+  // Iris 26: los chats que Iris le abrió a esta persona (se mira cada minuto)
+  const chats = useQuery({
+    queryKey: ['ia', 'asistente', 'chats-de-iris'],
+    queryFn: () => repo().chatsPendientes(),
+    enabled: permitido && estado.data?.puede === true,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    retry: false, // si falta la migración Iris 26, no insiste
+  });
+  const [despues, setDespues] = useState<number[]>([]);
+  const [conversacionDeIris, setConversacionDeIris] = useState<number | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [visto, setVisto] = useState(0);
   useEffect(() => setVisto(leerParteVisto()), []);
@@ -131,6 +144,15 @@ export function BotonAsistente() {
   const puede = estado.data?.puede === true;
   if (!permitido || (!puede && areas.length === 0)) return null;
   const punto = semaforoSinVer(areas, visto);
+  const pendientes = chats.data ?? [];
+  const chat = pendientes.find((c) => !despues.includes(c.id)) ?? null;
+  const responder = async (id: number, conversacion: number) => {
+    setConversacionDeIris(conversacion);
+    setAbierto(true);
+    setDespues((d) => [...d, id]);
+    await marcarChatVisto({ id });
+    void chats.refetch();
+  };
   const marcarVisto = () => {
     const u = ultimoParte(areas);
     if (u > visto) {
@@ -150,14 +172,57 @@ export function BotonAsistente() {
           className="fixed right-5 z-[1040] grid size-14 place-items-center rounded-full border border-borde bg-panel shadow-lg transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-marca"
         >
           <IrisLogo className="size-10" />
+          {pendientes.length > 0 && (
+            <span aria-label={`Iris te escribió ${pendientes.length} ${pendientes.length === 1 ? 'mensaje' : 'mensajes'}`} className="absolute -left-1 -top-1 grid size-5 place-items-center rounded-full bg-marca text-xs font-semibold text-white">
+              {pendientes.length}
+            </span>
+          )}
           {punto && <span aria-label={`Iris tiene un parte nuevo: ${TEXTO_SEMAFORO[punto].toLowerCase()}`} className={cn('absolute right-0 top-0 size-4 rounded-full border-2 border-panel', COLOR_SEMAFORO[punto])} />}
         </button>
+      )}
+      {/* Iris 26 · Iris te escribió: cartel flotante arriba del botón */}
+      {!abierto && chat && (
+        <div
+          role="dialog"
+          aria-label="Iris te escribió"
+          style={{ bottom: 'calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem)) + 4.25rem)' }}
+          className="fixed right-5 z-[1040] w-[min(22rem,calc(100vw-2.5rem))] space-y-2 rounded-xl border border-marca bg-panel p-3 shadow-2xl"
+        >
+          <div className="flex items-center gap-2">
+            <IrisLogo className="size-6" />
+            <p className="flex-1 text-sm font-semibold text-tinta">Iris te escribió{chat.area ? ` · ${nombreDeArea(chat.area)}` : ''}</p>
+            <button type="button" onClick={() => setDespues((d) => [...d, chat.id])} aria-label="Después" title="Después" className="rounded-md p-1 text-tinta-suave hover:bg-hover">
+              <X className="size-4" />
+            </button>
+          </div>
+          <p className="line-clamp-6 whitespace-pre-line text-sm text-tinta">{chat.mensaje}</p>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => void responder(chat.id, chat.conversacionId)} className="flex items-center gap-1 rounded-md bg-marca px-3 py-1.5 text-sm font-medium text-white hover:bg-marca/90">
+              <Send className="size-3.5" /> Responder
+            </button>
+            <button type="button" onClick={() => setDespues((d) => [...d, chat.id])} className="rounded-md px-2 py-1.5 text-sm text-tinta-suave hover:bg-hover">
+              Después
+            </button>
+            {pendientes.length > 1 && <span className="ml-auto text-xs text-tinta-suave">y {pendientes.length - 1} más</span>}
+          </div>
+        </div>
       )}
       {/* Fuera de la barra (su desenfoque encierra a los elementos fijos): directo en el body */}
       {abierto &&
         createPortal(
           puede ? (
-            <PanelAsistente onCerrar={() => setAbierto(false)} onCambio={() => void estado.refetch()} conPartes={areas.length > 0} empezarEnPartes={punto !== null} onPartesVistos={marcarVisto} />
+            <PanelAsistente
+              key={conversacionDeIris ?? 0}
+              onCerrar={() => {
+                setAbierto(false);
+                setConversacionDeIris(null);
+              }}
+              onCambio={() => void estado.refetch()}
+              conPartes={areas.length > 0}
+              empezarEnPartes={punto !== null && conversacionDeIris === null}
+              onPartesVistos={marcarVisto}
+              conversacionInicial={conversacionDeIris}
+            />
           ) : (
             <PanelSoloPartes onCerrar={() => setAbierto(false)} onPartesVistos={marcarVisto} />
           ),
@@ -196,12 +261,15 @@ function PanelAsistente({
   conPartes,
   empezarEnPartes,
   onPartesVistos,
+  conversacionInicial,
 }: {
   onCerrar: () => void;
   onCambio: () => void;
   conPartes: boolean;
   empezarEnPartes: boolean;
   onPartesVistos: () => void;
+  /** Iris 26: el chat que abrió Iris y la persona tocó «Responder». */
+  conversacionInicial: number | null;
 }) {
   const { data: est } = useQuery({ queryKey: ['ia', 'asistente', 'estado'], queryFn: () => repo().estado(), staleTime: 60_000 });
   const [conversacion, setConversacion] = useState<number | null>(null);
@@ -255,9 +323,9 @@ function PanelAsistente({
   const abrirRef = useRef(abrirConversacion);
   abrirRef.current = abrirConversacion;
   useEffect(() => {
-    const guardada = leerConversacionGuardada();
+    const guardada = conversacionInicial ?? leerConversacionGuardada();
     if (guardada) void abrirRef.current(guardada, true);
-  }, []);
+  }, [conversacionInicial]);
   useEffect(() => {
     if (conversacion) guardarConversacion(conversacion);
   }, [conversacion]);
@@ -787,7 +855,11 @@ function TurnoVista({
 }) {
   return (
     <div className="space-y-2">
-      <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-marca-suave px-3 py-2 text-sm text-tinta">{sinPrefijoDeVoz(t.pregunta)}</p>
+      {esChatDeIris(t.pregunta) ? (
+        <p className="text-xs font-medium text-marca">Iris te escribió · {temaDeIris(t.pregunta)}</p>
+      ) : (
+        <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-marca-suave px-3 py-2 text-sm text-tinta">{sinPrefijoDeVoz(t.pregunta)}</p>
+      )}
       {t.estado === 'pensando' && (
         <p className="flex items-center gap-2 text-sm text-tinta-suave">
           <LoaderCircle className="size-4 animate-spin" /> {t.leyendo ?? 'Pensando…'}
@@ -816,7 +888,7 @@ function TurnoVista({
           >
             <Printer className="size-3.5" /> Imprimir o guardar en PDF
           </button>
-          <Valorar t={t} onValorado={onValorado} />
+          {!esChatDeIris(t.pregunta) && <Valorar t={t} onValorado={onValorado} />}
         </div>
       )}
     </div>
@@ -932,7 +1004,7 @@ function ConversacionesVista({
                   </span>
                 )}
               </span>
-              <span className="line-clamp-2 block font-medium text-tinta">{sinPrefijoDeVoz(c.primera)}</span>
+              <span className="line-clamp-2 block font-medium text-tinta">{esChatDeIris(c.primera) ? `Iris te escribió: ${temaDeIris(c.primera)}` : sinPrefijoDeVoz(c.primera)}</span>
               {c.preguntas > 1 && <span className="line-clamp-1 block text-xs text-tinta-suave">Última: {sinPrefijoDeVoz(c.ultimaPregunta)}</span>}
             </button>
           </li>
