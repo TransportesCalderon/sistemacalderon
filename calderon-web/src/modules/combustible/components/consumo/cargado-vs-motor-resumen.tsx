@@ -22,6 +22,7 @@ import { Cargando, Encabezado, ErrorLectura, Vacio } from '../comun/ui';
  */
 const AZUL = '#2a78d6';
 const NARANJA = '#eb6834';
+const VIOLETA = '#7a5af8';
 const l1 = (v: number | null) => (v === null ? '—' : formatearNumero(v, 1));
 const l0 = (v: number | null) => (v === null ? '—' : formatearNumero(v, 0));
 const diaMes = (iso: string) => formatearFechaDia(iso).slice(0, 5);
@@ -72,71 +73,45 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
         <Vacio icono={<Gauge className="size-6" />} texto="No hay cierres de viaje aprobados en las últimas 4 semanas." />
       ) : (
         <>
-          {/* Las últimas 4 semanas contra las 4 anteriores */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Numero titulo="Se carga" valor={`${l1(data.flota.l100Cargado)} L/100 km`} ahora={data.flota.l100Cargado} antes={conAntes ? data.flotaAntes.l100Cargado : null} />
-            <Numero titulo="Mide el motor" valor={`${l1(data.flota.l100Motor)} L/100 km`} ahora={data.flota.l100Motor} antes={conAntes ? data.flotaAntes.l100Motor : null} />
-            <Numero
-              titulo="Diferencia"
-              valor={`${l1(data.flota.difL100)} L/100 km`}
-              ahora={data.flota.difL100}
-              antes={conAntes ? data.flotaAntes.difL100 : null}
-              detalle={data.flota.difPct === null ? undefined : `${l1(data.flota.difPct)} % sobre lo del motor`}
-              tono={tonoDiferencia(data.flota.difPct, data.umbrales)}
-            />
-            <Numero
-              titulo="Litros de diferencia"
-              valor={`${l0(data.flota.difL)} L`}
-              ahora={data.flota.difL}
-              antes={conAntes ? data.flotaAntes.difL : null}
-              unidad="L"
-              piso={1}
-              sinDecimales
-              detalle={`en ${data.flota.viajes} viajes y ${l0(data.flota.km)} km`}
-            />
-          </div>
-          <p className="-mt-2 text-xs text-tinta-suave">Últimas 4 semanas, comparadas con las 4 anteriores («antes»).</p>
+          {/* 1 · Antes y ahora: las últimas 4 semanas contra las 4 anteriores, en barras lado a lado */}
+          <section className={cn(TARJETA, 'space-y-4 p-5')} aria-label="Antes y ahora">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold text-tinta">¿Mejoramos o empeoramos?</h2>
+              <p className="text-xs text-tinta-suave">Litros cada 100 km · las últimas 4 semanas contra las 4 anteriores</p>
+            </div>
+            <FraseAntesAhora ahora={data.flota} antes={conAntes ? data.flotaAntes : null} />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <BarrasAntesAhora titulo="Se carga" ahora={data.flota.l100Cargado} antes={conAntes ? data.flotaAntes.l100Cargado : null} color={NARANJA} />
+              <BarrasAntesAhora titulo="Mide el motor" ahora={data.flota.l100Motor} antes={conAntes ? data.flotaAntes.l100Motor : null} color={AZUL} />
+              <BarrasAntesAhora titulo="Diferencia (lo cargado de más)" ahora={data.flota.difL100} antes={conAntes ? data.flotaAntes.difL100 : null} color={VIOLETA} />
+            </div>
+            <p className="text-xs text-tinta-suave">
+              Gris: las 4 semanas anteriores{conAntes ? ` (${data.flotaAntes.viajes} viajes)` : ' (sin viajes cerrados)'}. Color: las últimas 4 ({data.flota.viajes} viajes, {l0(data.flota.km)} km). En
+              litros, la diferencia fue de {l0(data.flota.difL)} L{conAntes ? `; antes, ${l0(data.flotaAntes.difL)} L` : ''}.
+            </p>
+          </section>
 
-          {data.flotaAntes.viajes > 0 && (
-            <section className={cn(TARJETA, 'space-y-3 p-4')} aria-label="Antes y ahora">
-              <h2 className="font-medium text-tinta">Antes y ahora: ¿mejoró o empeoró?</h2>
-              <AntesYAhora ahora={data.flota} antes={data.flotaAntes} />
-              <p className="text-xs text-tinta-suave">
-                El punto gris es cómo estaba en las 4 semanas anteriores ({data.flotaAntes.viajes} viajes) y el de color, las últimas 4 ({data.flota.viajes} viajes). Hacia la
-                izquierda es menos combustible: mejor.
-              </p>
-            </section>
-          )}
-
-          <div className="flex gap-1" role="tablist" aria-label="Cada cuánto">
-            {(['semana', 'mes'] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={cada === c}
-                onClick={() => setCada(c)}
-                className={cn('rounded-md px-3 py-1.5 text-sm', cada === c ? 'bg-marca text-white' : 'bg-panel text-tinta-suave hover:text-tinta')}
-              >
-                {c === 'semana' ? 'Semana a semana' : 'Mes a mes'}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-            <section className={cn(TARJETA, 'space-y-3 p-4')} aria-label="Cargado y motor">
-              <h2 className="font-medium text-tinta">Lo que se carga y lo que mide el motor</h2>
-              <GraficoLineas filas={filas} etiqueta={etiqueta} nombre={nombre} />
-              <p className="text-xs text-tinta-suave">Cuanto más separadas están las dos líneas, más combustible se carga de más.</p>
-            </section>
-            <section className={cn(TARJETA, 'space-y-3 p-4')} aria-label="Diferencia">
-              <h2 className="font-medium text-tinta">La diferencia, {cada === 'semana' ? 'semana a semana' : 'mes a mes'}</h2>
-              <GraficoDiferencia filas={filas} etiqueta={etiqueta} nombre={nombre} umbrales={data.umbrales} />
-              <p className="text-xs text-tinta-suave">
-                Litros cargados de más cada 100 km. Verde: menos de {data.umbrales.atencionPct} % · naranja: hasta {data.umbrales.alertaPct} % · rojo: más.
-              </p>
-            </section>
-          </div>
+          {/* 2 · Cómo viene: una barra por semana (o por mes) */}
+          <section className={cn(TARJETA, 'space-y-4 p-5')} aria-label="Cómo viene">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-tinta">¿Cómo viene, {cada === 'semana' ? 'semana a semana' : 'mes a mes'}?</h2>
+              <div className="flex gap-1" role="tablist" aria-label="Cada cuánto">
+                {(['semana', 'mes'] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="tab"
+                    aria-selected={cada === c}
+                    onClick={() => setCada(c)}
+                    className={cn('rounded-md px-3 py-1.5 text-sm', cada === c ? 'bg-marca text-white' : 'bg-fondo text-tinta-suave hover:text-tinta')}
+                  >
+                    {c === 'semana' ? 'Semana a semana' : 'Mes a mes'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <GraficoPeriodos filas={filas} etiqueta={etiqueta} nombre={nombre} />
+          </section>
 
           <section className={cn(TARJETA, 'overflow-hidden')} aria-label="Detalle por período">
             <div className="overflow-x-auto">
@@ -294,39 +269,6 @@ function Cambio({ ahora, antes, piso = 0.1, sinDecimales, unidad }: { ahora: num
   );
 }
 
-function Numero({
-  titulo,
-  valor,
-  ahora,
-  antes,
-  detalle,
-  tono,
-  piso,
-  sinDecimales,
-  unidad,
-}: {
-  titulo: string;
-  valor: string;
-  ahora: number | null;
-  antes: number | null;
-  detalle?: string;
-  tono?: ReturnType<typeof tonoDiferencia>;
-  piso?: number;
-  sinDecimales?: boolean;
-  unidad?: string;
-}) {
-  return (
-    <div className={cn(TARJETA, 'p-4')}>
-      <p className="text-xs font-medium text-tinta-suave">{titulo}</p>
-      <p className={cn('mt-1 text-2xl font-semibold tabular-nums', tono === 'alto' ? 'text-error' : tono === 'atencion' ? 'text-alerta' : 'text-tinta')}>{valor}</p>
-      <p className="mt-0.5">
-        <Cambio ahora={ahora} antes={antes} piso={piso} sinDecimales={sinDecimales} unidad={unidad} />
-      </p>
-      {detalle && <p className="mt-0.5 text-xs text-tinta-suave">{detalle}</p>}
-    </div>
-  );
-}
-
 function TablaDe({ titulo, columna, filas, umbrales, mono }: { titulo: string; columna: string; filas: FilaDeCvm[]; umbrales: ResumenCvm['umbrales']; mono?: boolean }) {
   return (
     <section className={cn(TARJETA, 'overflow-hidden')} aria-label={titulo}>
@@ -374,11 +316,65 @@ function TablaDe({ titulo, columna, filas, umbrales, mono }: { titulo: string; c
 }
 
 // ---------------------------------------------------------------------------
-// Gráficos (SVG propio, como los del tablero financiero)
+// Gráficos: barras simples, con el número escrito arriba de cada una
 // ---------------------------------------------------------------------------
-const AN = 560;
-const AL = 230;
-const M = { izq: 44, der: 10, arr: 14, aba: 28 };
+
+/** La frase de la sección: qué pasó con la diferencia entre antes y ahora. */
+function FraseAntesAhora({ ahora, antes }: { ahora: FilaCvm; antes: FilaCvm | null }) {
+  const t = antes ? tendencia(ahora.difL100, antes.difL100) : null;
+  const tono = t === 'bajo' ? 'border-exito/30 bg-exito/10 text-exito' : t === 'subio' ? 'border-alerta/30 bg-alerta-suave text-alerta' : 'border-borde bg-fondo text-tinta';
+  return (
+    <p role="status" className={cn('rounded-lg border p-3 text-sm font-medium', tono)}>
+      {!antes
+        ? `Se cargan ${l1(ahora.difL100)} L de más cada 100 km. Todavía no hay viajes cerrados de las 4 semanas anteriores para comparar.`
+        : t === 'bajo'
+          ? `Mejoramos: antes se cargaban ${l1(antes.difL100)} L de más cada 100 km y ahora ${l1(ahora.difL100)}.`
+          : t === 'subio'
+            ? `Empeoramos: antes se cargaban ${l1(antes.difL100)} L de más cada 100 km y ahora ${l1(ahora.difL100)}.`
+            : `Estamos igual que antes: se cargan ${l1(ahora.difL100)} L de más cada 100 km.`}
+    </p>
+  );
+}
+
+/** Dos barras lado a lado: «Antes» en gris y «Ahora» en color, con el número arriba y, abajo, si bajó o subió. */
+function BarrasAntesAhora({ titulo, ahora, antes, color }: { titulo: string; ahora: number | null; antes: number | null; color: string }) {
+  const W = 240;
+  const H = 170;
+  const base = H - 26;
+  const max = Math.max(ahora ?? 0, antes ?? 0, 0.1) * 1.18;
+  const alto = (v: number | null) => (v === null ? 0 : Math.max((Math.max(v, 0) / max) * (base - 22), 2));
+  const t = tendencia(ahora, antes);
+  const barras = [
+    { x: 46, v: antes, texto: 'Antes', relleno: undefined as string | undefined },
+    { x: 134, v: ahora, texto: 'Ahora', relleno: color },
+  ];
+  return (
+    <div className="rounded-lg border border-borde p-3">
+      <p className="text-sm font-medium text-tinta">{titulo}</p>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto mt-1 h-auto w-full max-w-64" role="img" aria-label={`${titulo}: antes ${l1(antes)}, ahora ${l1(ahora)} litros cada 100 km`}>
+        <line x1={24} x2={W - 24} y1={base} y2={base} stroke="currentColor" className="text-borde" strokeWidth={1.2} />
+        {barras.map((b) => (
+          <g key={b.texto}>
+            {b.v !== null && <rect x={b.x} y={base - alto(b.v)} width={60} height={alto(b.v)} rx={5} fill={b.relleno} className={b.relleno ? undefined : 'fill-tinta-suave'} opacity={b.relleno ? 1 : 0.45} />}
+            <text x={b.x + 30} y={b.v === null ? base - 8 : base - alto(b.v) - 7} textAnchor="middle" className={cn('text-[17px] font-semibold tabular-nums', b.relleno ? 'fill-tinta' : 'fill-tinta-suave')}>
+              {l1(b.v)}
+            </text>
+            <text x={b.x + 30} y={H - 7} textAnchor="middle" className="fill-tinta-suave text-[13px]">
+              {b.texto}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <p className={cn('mt-1 text-center text-sm font-medium', t === 'bajo' ? 'text-exito' : t === 'subio' ? 'text-alerta' : 'text-tinta-suave')}>
+        {t === null ? 'sin datos de antes' : t === 'igual' ? 'Igual que antes' : `${t === 'bajo' ? 'Bajó' : 'Subió'} ${formatearNumero(Math.abs((ahora ?? 0) - (antes ?? 0)), 1)} · ${t === 'bajo' ? 'mejoró' : 'empeoró'}`}
+      </p>
+    </div>
+  );
+}
+
+const AN = 760;
+const AL = 300;
+const M = { izq: 16, der: 16, arr: 34, aba: 34 };
 
 function Leyenda({ items }: { items: { color: string; texto: string }[] }) {
   return (
@@ -392,250 +388,74 @@ function Leyenda({ items }: { items: { color: string; texto: string }[] }) {
   );
 }
 
-function Ayuda({ x, children }: { x: number; children: React.ReactNode }) {
-  return (
-    <div
-      role="status"
-      className="pointer-events-none absolute top-2 z-10 min-w-52 -translate-x-1/2 rounded-md border border-borde bg-panel px-3 py-2 text-xs whitespace-nowrap shadow-md"
-      style={{ left: `${Math.min(Math.max((x / AN) * 100, 22), 78)}%` }}
-    >
-      {children}
-    </div>
-  );
-}
-
 /**
- * Antes y ahora, renglón por renglón: un punto gris (las 4 semanas anteriores) y uno de color (las últimas 4), unidos por
- * una flecha. «Se carga» y «Mide el motor» comparten la escala; la diferencia tiene la suya. Menos es mejor.
+ * Una barra por semana (o por mes). La parte azul es lo que midió el motor y la naranja, lo que se cargó de más: la barra
+ * entera es lo que se cargó. El número de arriba es lo cargado y el de la parte naranja, la diferencia.
+ * Las barras no arrancan en cero (si no, todas se ven iguales): arrancan un poco por debajo del valor más bajo.
  */
-function AntesYAhora({ ahora, antes }: { ahora: FilaCvm; antes: FilaCvm }) {
-  const renglones = [
-    { titulo: 'Se carga', a: antes.l100Cargado, b: ahora.l100Cargado, color: NARANJA, grupo: 0 },
-    { titulo: 'Mide el motor', a: antes.l100Motor, b: ahora.l100Motor, color: AZUL, grupo: 0 },
-    { titulo: 'Diferencia', a: antes.difL100, b: ahora.difL100, color: '#7a5af8', grupo: 1 },
-  ];
-  const W = 760;
-  const IZQ = 130;
-  const DER = 190;
-  const ALTO = 54;
-  const escalaDe = (grupo: number) => {
-    const v = renglones.filter((r) => r.grupo === grupo).flatMap((r) => [r.a, r.b]).filter((x): x is number => x !== null);
-    const min = Math.min(...v);
-    const max = Math.max(...v);
-    const margen = Math.max((max - min) * 0.35, grupo === 0 ? 0.6 : 0.3);
-    return { min: min - margen, max: max + margen };
-  };
-  const escalas = [escalaDe(0), escalaDe(1)];
-  return (
-    <svg viewBox={`0 0 ${W} ${renglones.length * ALTO + 6}`} className="h-auto w-full" role="img" aria-label="Antes y ahora: lo que se carga, lo que mide el motor y la diferencia, en litros cada 100 km">
-      {renglones.map((r, i) => {
-        const e = escalas[r.grupo]!;
-        const x = (v: number) => IZQ + ((v - e.min) / (e.max - e.min || 1)) * (W - IZQ - DER);
-        const cy = i * ALTO + ALTO / 2 + 6;
-        const t = tendencia(r.b, r.a);
-        const hay = r.a !== null && r.b !== null;
-        // Las etiquetas de los dos puntos no se pisan: la del que está más a la izquierda va a su izquierda
-        const izq = hay && r.a! <= r.b! ? 'a' : 'b';
-        return (
-          <g key={r.titulo}>
-            {i === 2 && <line x1={0} x2={W} y1={i * ALTO + 4} y2={i * ALTO + 4} stroke="currentColor" className="text-borde" strokeWidth={1} strokeDasharray="3 4" />}
-            <text x={0} y={cy + 4} className="fill-tinta text-[14px] font-medium">
-              {r.titulo}
-            </text>
-            <line x1={IZQ} x2={W - DER} y1={cy} y2={cy} stroke="currentColor" className="text-borde" strokeWidth={1} />
-            {hay && (
-              <>
-                <line x1={x(r.a!)} x2={x(r.b!)} y1={cy} y2={cy} stroke={r.color} strokeWidth={4} strokeLinecap="round" opacity={0.45} />
-                <circle cx={x(r.a!)} cy={cy} r={7} className="fill-tinta-suave" opacity={0.7} />
-                <circle cx={x(r.b!)} cy={cy} r={8} fill={r.color} />
-                <text x={x(r.a!) + (izq === 'a' ? -12 : 12)} y={cy - 12} textAnchor={izq === 'a' ? 'end' : 'start'} className="fill-tinta-suave text-[12px] tabular-nums">
-                  antes {l1(r.a)}
-                </text>
-                <text x={x(r.b!) + (izq === 'b' ? -12 : 12)} y={cy + 22} textAnchor={izq === 'b' ? 'end' : 'start'} className="fill-tinta text-[13px] font-semibold tabular-nums">
-                  ahora {l1(r.b)}
-                </text>
-                <text x={W} y={cy + 5} textAnchor="end" className={cn('text-[13px] font-medium', t === 'bajo' ? 'fill-exito' : t === 'subio' ? 'fill-alerta' : 'fill-tinta-suave')}>
-                  {t === 'igual' ? 'igual que antes' : `${textoTendencia(r.b, r.a, (v) => formatearNumero(v, 1))} · ${t === 'bajo' ? 'mejoró' : 'empeoró'}`}
-                </text>
-              </>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-type Graf = { filas: FilaCvm[]; etiqueta: (f: FilaCvm) => string; nombre: (f: FilaCvm) => string };
-
-/** Marcas redondas entre el mínimo y el máximo (el eje no arranca en cero: así se ve la diferencia). */
-function marcasEntre(min: number, max: number): number[] {
-  const paso = [0.5, 1, 2, 5, 10].find((p) => (max - min) / p <= 5) ?? 10;
-  const desde = Math.floor(min / paso) * paso;
-  const lista: number[] = [];
-  for (let v = desde; v <= max + paso * 0.999; v += paso) lista.push(Math.round(v * 10) / 10);
-  return lista;
-}
-
-function GraficoLineas({ filas, etiqueta, nombre }: Graf) {
-  const [foco, setFoco] = useState<number | null>(null);
-  const con = filas.filter((f) => f.l100Cargado !== null && f.l100Motor !== null);
+function GraficoPeriodos({ filas, etiqueta, nombre }: { filas: FilaCvm[]; etiqueta: (f: FilaCvm) => string; nombre: (f: FilaCvm) => string }) {
+  const con = filas.filter((f) => f.viajes > 0 && f.l100Cargado !== null && f.l100Motor !== null);
   if (con.length === 0) return <p className="text-sm text-tinta-suave">Todavía no hay viajes cerrados para dibujar.</p>;
-  const valores = con.flatMap((f) => [f.l100Cargado ?? 0, f.l100Motor ?? 0]);
-  const marcas = marcasEntre(Math.min(...valores) - 0.5, Math.max(...valores) + 0.5);
-  const desde = marcas[0] ?? 0;
-  const hasta = marcas.at(-1) ?? 1;
-  const y = (v: number) => M.arr + ((hasta - v) / (hasta - desde || 1)) * (AL - M.arr - M.aba);
+  const minimo = Math.min(...con.map((f) => Math.min(f.l100Motor ?? 0, f.l100Cargado ?? 0)));
+  const maximo = Math.max(...con.map((f) => Math.max(f.l100Motor ?? 0, f.l100Cargado ?? 0)));
+  const piso = Math.max(0, Math.floor((minimo - Math.max((maximo - minimo) * 1.2, 2)) / 5) * 5);
+  const y = (v: number) => M.arr + ((maximo - v) / (maximo - piso || 1)) * (AL - M.arr - M.aba);
   const paso = (AN - M.izq - M.der) / filas.length;
+  const ancho = Math.max(14, Math.min(46, paso - 12));
   const xc = (i: number) => M.izq + i * paso + paso / 2;
-  const puntos = filas.map((f, i) => ({ f, i })).filter((p) => p.f.l100Cargado !== null && p.f.l100Motor !== null);
-  const camino = (v: (f: FilaCvm) => number) => puntos.map((p, k) => `${k === 0 ? 'M' : 'L'}${xc(p.i)},${y(v(p.f))}`).join(' ');
-  const area = `${camino((f) => f.l100Cargado ?? 0)} ${[...puntos].reverse().map((p) => `L${xc(p.i)},${y(p.f.l100Motor ?? 0)}`).join(' ')} Z`;
-  const f = foco !== null ? filas[foco] : undefined;
   return (
     <div className="space-y-2">
       <Leyenda
         items={[
-          { color: NARANJA, texto: 'Se carga' },
-          { color: AZUL, texto: 'Mide el motor' },
+          { color: AZUL, texto: 'Lo que midió el motor' },
+          { color: NARANJA, texto: 'Lo que se cargó de más (la diferencia)' },
         ]}
       />
-      <div className="relative" onMouseLeave={() => setFoco(null)}>
-        <svg viewBox={`0 0 ${AN} ${AL}`} className="h-auto w-full" role="img" aria-label="Litros cada 100 km: lo que se carga y lo que mide el motor">
-          {marcas.map((m) => (
-            <g key={m}>
-              <line x1={M.izq} x2={AN - M.der} y1={y(m)} y2={y(m)} stroke="currentColor" className="text-borde" strokeWidth={0.6} />
-              <text x={M.izq - 8} y={y(m) + 4} textAnchor="end" className="fill-tinta-suave text-[12px]">
-                {formatearNumero(m, m % 1 === 0 ? 0 : 1)}
-              </text>
-            </g>
-          ))}
-          <path d={area} fill={NARANJA} opacity={0.12} />
-          <path d={camino((x) => x.l100Motor ?? 0)} fill="none" stroke={AZUL} strokeWidth={2.5} strokeLinejoin="round" />
-          <path d={camino((x) => x.l100Cargado ?? 0)} fill="none" stroke={NARANJA} strokeWidth={2.5} strokeLinejoin="round" />
-          {puntos.map((p) => (
-            <g key={p.f.desde}>
-              <circle cx={xc(p.i)} cy={y(p.f.l100Motor ?? 0)} r={3} fill={AZUL} />
-              <circle cx={xc(p.i)} cy={y(p.f.l100Cargado ?? 0)} r={3} fill={NARANJA} />
-            </g>
-          ))}
-          {filas.map((x, i) => (
-            <g key={x.desde}>
-              {(filas.length <= 8 || i % 2 === 1) && (
-                <text x={xc(i)} y={AL - 8} textAnchor="middle" className="fill-tinta-suave text-[12px]">
-                  {etiqueta(x)}
-                </text>
-              )}
-              <rect
-                x={M.izq + i * paso}
-                y={0}
-                width={paso}
-                height={AL}
-                fill="transparent"
-                tabIndex={0}
-                onMouseEnter={() => setFoco(i)}
-                onFocus={() => setFoco(i)}
-                aria-label={`${nombre(x)}: se cargó ${l1(x.l100Cargado)} y el motor midió ${l1(x.l100Motor)} litros cada 100 km`}
-              />
-            </g>
-          ))}
-        </svg>
-        {f && foco !== null && (
-          <Ayuda x={xc(foco)}>
-            <p className="font-medium text-tinta">{nombre(f)}</p>
-            {f.viajes === 0 ? (
-              <p className="text-tinta-suave">Sin viajes cerrados.</p>
-            ) : (
-              <>
-                <p className="text-tinta-suave">
-                  Se cargó <span className="font-medium text-tinta tabular-nums">{l1(f.l100Cargado)}</span> · motor <span className="font-medium text-tinta tabular-nums">{l1(f.l100Motor)}</span>
-                </p>
-                <p className="text-tinta-suave">
-                  Diferencia <span className="font-medium text-tinta tabular-nums">{l1(f.difL100)} L/100 km</span> ({l0(f.difL)} L en {f.viajes} viajes)
-                </p>
-              </>
-            )}
-          </Ayuda>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function GraficoDiferencia({ filas, etiqueta, nombre, umbrales }: Graf & { umbrales: ResumenCvm['umbrales'] }) {
-  const [foco, setFoco] = useState<number | null>(null);
-  const valores = filas.map((f) => f.difL100 ?? 0);
-  if (filas.every((f) => f.viajes === 0)) return <p className="text-sm text-tinta-suave">Todavía no hay viajes cerrados para dibujar.</p>;
-  const marcas = marcasEntre(Math.min(...valores, 0), Math.max(...valores, 1));
-  const desde = marcas[0] ?? 0;
-  const hasta = marcas.at(-1) ?? 1;
-  const y = (v: number) => M.arr + ((hasta - v) / (hasta - desde || 1)) * (AL - M.arr - M.aba);
-  const paso = (AN - M.izq - M.der) / filas.length;
-  const ancho = Math.max(6, Math.min(26, paso - 10));
-  const xc = (i: number) => M.izq + i * paso + paso / 2;
-  const clase = (f: FilaCvm) => {
-    const t = tonoDiferencia(f.difPct, umbrales);
-    return t === 'alto' ? 'fill-error' : t === 'atencion' || t === 'raro' ? 'fill-alerta' : 'fill-exito';
-  };
-  const f = foco !== null ? filas[foco] : undefined;
-  return (
-    <div className="relative" onMouseLeave={() => setFoco(null)}>
-      <svg viewBox={`0 0 ${AN} ${AL}`} className="h-auto w-full" role="img" aria-label="Diferencia entre lo cargado y el motor, en litros cada 100 km">
-        {marcas.map((m) => (
-          <g key={m}>
-            <line x1={M.izq} x2={AN - M.der} y1={y(m)} y2={y(m)} stroke="currentColor" className={m === 0 ? 'text-tinta-suave' : 'text-borde'} strokeWidth={m === 0 ? 1.2 : 0.6} />
-            <text x={M.izq - 8} y={y(m) + 4} textAnchor="end" className="fill-tinta-suave text-[12px]">
-              {formatearNumero(m, m % 1 === 0 ? 0 : 1)}
-            </text>
-          </g>
-        ))}
-        {filas.map((x, i) => {
-          const v = x.difL100;
-          const arriba = v === null ? y(0) : Math.min(y(v), y(0));
-          const alto = v === null ? 0 : Math.abs(y(v) - y(0));
+      <svg viewBox={`0 0 ${AN} ${AL}`} className="h-auto w-full" role="img" aria-label="Litros cada 100 km por período: lo que midió el motor y lo que se cargó de más">
+        <line x1={M.izq} x2={AN - M.der} y1={y(piso)} y2={y(piso)} stroke="currentColor" className="text-borde" strokeWidth={1.2} />
+        {filas.map((f, i) => {
+          const hay = f.viajes > 0 && f.l100Cargado !== null && f.l100Motor !== null;
+          const motor = f.l100Motor ?? 0;
+          const cargado = f.l100Cargado ?? 0;
+          const arriba = Math.max(motor, cargado);
+          const dif = f.difL100 ?? 0;
           return (
-            <g key={x.desde}>
-              {v !== null && x.viajes > 0 && <rect x={xc(i) - ancho / 2} y={arriba} width={ancho} height={Math.max(alto, 1)} rx={3} className={clase(x)} opacity={x.enCurso ? 0.5 : 0.9} />}
-              {v !== null && x.viajes > 0 && filas.length <= 8 && (
-                <text x={xc(i)} y={arriba - 5} textAnchor="middle" className="fill-tinta text-[12px] font-medium">
-                  {l1(v)}
+            <g key={f.desde} opacity={f.enCurso ? 0.6 : 1}>
+              <title>{hay ? `${nombre(f)}: se cargó ${l1(f.l100Cargado)}, el motor midió ${l1(f.l100Motor)}, diferencia ${l1(f.difL100)} L cada 100 km (${l0(f.difL)} L en ${f.viajes} viajes)` : `${nombre(f)}: sin viajes cerrados`}</title>
+              {hay ? (
+                <>
+                  <rect x={xc(i) - ancho / 2} y={y(Math.min(motor, cargado))} width={ancho} height={Math.max(y(piso) - y(Math.min(motor, cargado)), 1)} fill={AZUL} />
+                  {dif > 0 && <rect x={xc(i) - ancho / 2} y={y(cargado)} width={ancho} height={Math.max(y(motor) - y(cargado), 1)} rx={3} fill={NARANJA} />}
+                  <text x={xc(i)} y={y(arriba) - 7} textAnchor="middle" className="fill-tinta text-[13px] font-semibold tabular-nums">
+                    {l1(f.l100Cargado)}
+                  </text>
+                  {dif > 0 && y(motor) - y(cargado) >= 15 && ancho >= 30 && (
+                    <text x={xc(i)} y={(y(cargado) + y(motor)) / 2 + 4} textAnchor="middle" fontSize={11} fill="#fff" fontWeight={600}>
+                      +{l1(dif)}
+                    </text>
+                  )}
+                  {y(piso) - y(motor) >= 18 && ancho >= 30 && (
+                    <text x={xc(i)} y={y(piso) - 6} textAnchor="middle" fontSize={11} fill="#fff" fontWeight={600}>
+                      {l1(f.l100Motor)}
+                    </text>
+                  )}
+                </>
+              ) : (
+                <text x={xc(i)} y={y(piso) - 8} textAnchor="middle" className="fill-tinta-suave text-[11px]">
+                  sin viajes
                 </text>
               )}
-              {(filas.length <= 8 || i % 2 === 1) && (
-                <text x={xc(i)} y={AL - 8} textAnchor="middle" className="fill-tinta-suave text-[12px]">
-                  {etiqueta(x)}
-                </text>
-              )}
-              <rect
-                x={M.izq + i * paso}
-                y={0}
-                width={paso}
-                height={AL}
-                fill="transparent"
-                tabIndex={0}
-                onMouseEnter={() => setFoco(i)}
-                onFocus={() => setFoco(i)}
-                aria-label={`${nombre(x)}: diferencia de ${l1(x.difL100)} litros cada 100 km`}
-              />
+              <text x={xc(i)} y={AL - 12} textAnchor="middle" className="fill-tinta-suave text-[12px]">
+                {etiqueta(f)}
+              </text>
             </g>
           );
         })}
       </svg>
-      {f && foco !== null && (
-        <Ayuda x={xc(foco)}>
-          <p className="font-medium text-tinta">
-            {nombre(f)}
-            {f.enCurso ? ' (en curso)' : ''}
-          </p>
-          {f.viajes === 0 ? (
-            <p className="text-tinta-suave">Sin viajes cerrados.</p>
-          ) : (
-            <p className="text-tinta-suave">
-              <span className="font-medium text-tinta tabular-nums">{l1(f.difL100)} L/100 km</span> · {l1(f.difPct)} % · {l0(f.difL)} L en {f.viajes} viajes
-            </p>
-          )}
-        </Ayuda>
-      )}
+      <p className="text-xs text-tinta-suave">
+        Litros cada 100 km. La barra entera es lo que se cargó (el número de arriba); la parte azul, lo que midió el motor; la naranja, lo cargado de más. Para que se note
+        el cambio, las barras arrancan en {formatearNumero(piso, 0)} y no en cero.
+      </p>
     </div>
   );
 }
