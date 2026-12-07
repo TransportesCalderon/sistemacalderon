@@ -4,6 +4,7 @@ import { decodificarClaims, identidadDesdeClaims } from '@/modules/core/auth/cla
 import { esRutaPublica, esRutaSinPantalla, pantallaDeRuta } from '@/modules/core/navigation/rutas';
 import { can, permisosDe } from '@/modules/core/permissions/resolver';
 import { destinoDelCliente } from '@/modules/cliente/domain/seguimiento';
+import { HOSTS_SITIO, URL_SISTEMA } from '@/modules/sitio/contenido';
 
 /**
  * Capa 1 de permisos (arquitectura §7): refresca la sesión de Supabase y aplica la
@@ -12,6 +13,16 @@ import { destinoDelCliente } from '@/modules/cliente/domain/seguimiento';
  */
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // 07/12/2026 · Página pública: irontrack.com.ar muestra la página de IronTrack y el sistema queda en app.irontrack.com.ar.
+  // /api sigue respondiendo en los dos (la base llama a /api/publico/...).
+  const host = (request.headers.get('host') ?? '').split(':')[0]?.toLowerCase() ?? '';
+  if ((HOSTS_SITIO as readonly string[]).includes(host) && !pathname.startsWith('/api/')) {
+    if (pathname === '/') return NextResponse.rewrite(new URL('/sitio', request.url));
+    if (pathname === '/sitio') return NextResponse.redirect(new URL('/', request.url), 308);
+    return NextResponse.redirect(`${URL_SISTEMA}${pathname}${search}`, 308);
+  }
+
   const sesion = await actualizarSesion(request);
 
   /** Redirige conservando las cookies que Supabase haya refrescado. */
