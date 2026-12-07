@@ -40,6 +40,10 @@ export interface IrisCvm {
 }
 export interface ResumenCvm {
   hoy: string;
+  /** Migración 441 · qué se compara: sin mes, las últimas 4 semanas contra las 4 anteriores; con mes, ese mes contra el anterior. */
+  periodo: { mes: string | null; ahora: string; antes: string };
+  /** El primer mes con cierres aprobados (para elegir período); null si la base no lo manda. */
+  primerMes: string | null;
   flota: FilaCvm;
   flotaAntes: FilaCvm;
   semanas: FilaCvm[];
@@ -77,8 +81,11 @@ export function parsearResumenCvm(raw: unknown): ResumenCvm {
   const i = o(r.iris);
   const u = o(r.umbrales);
   const estado = String(i.estado ?? 'gris');
+  const p = o(r.periodo);
   return {
     hoy: String(r.hoy ?? ''),
+    periodo: { mes: p.mes ? String(p.mes) : null, ahora: String(p.ahora ?? 'las últimas 4 semanas'), antes: String(p.antes ?? 'las 4 semanas anteriores') },
+    primerMes: r.primer_mes ? String(r.primer_mes) : null,
     flota: fila(r.flota),
     flotaAntes: fila(r.flota_antes),
     semanas: a(r.semanas).map(fila),

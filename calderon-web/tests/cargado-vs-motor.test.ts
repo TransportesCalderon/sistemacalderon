@@ -25,6 +25,11 @@ describe('cargado vs. motor: resumen', () => {
     expect(r.choferes[0]?.antes).toBeNull();
     expect(r.iris).toMatchObject({ estado: 'ambar', general: ['uno'], particular: ['dos'] });
     expect(parsearResumenCvm({}).iris.estado).toBe('gris');
+    // Migración 441: sin mes, las últimas 4 semanas; con mes, ese mes contra el anterior
+    expect(r.periodo).toEqual({ mes: null, ahora: 'las últimas 4 semanas', antes: 'las 4 semanas anteriores' });
+    const nov = parsearResumenCvm({ periodo: { mes: '2026-11-01', ahora: 'noviembre de 2026', antes: 'octubre' }, primer_mes: '2026-09-01' });
+    expect(nov.periodo).toEqual({ mes: '2026-11-01', ahora: 'noviembre de 2026', antes: 'octubre' });
+    expect(nov.primerMes).toBe('2026-09-01');
   });
 
   it('dice si bajó o subió contra el período anterior (bajar es mejorar)', () => {
@@ -55,5 +60,7 @@ describe('cargado vs. motor: resumen', () => {
     expect(resumen).toContain('role="dialog"');
     expect(resumen).toContain('Semana a semana');
     expect(resumen).toContain('Mes a mes');
+    expect(resumen).toContain('<ElegirMes');
+    expect(readFileSync('src/modules/combustible/repositories/consumo.repository.ts', 'utf8')).toContain("rpc('fn_cargado_vs_motor_resumen', { p_mes: mes })");
   });
 });

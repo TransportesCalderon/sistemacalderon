@@ -7,9 +7,10 @@ import { TD, TH } from '@/modules/catalogos/components/comun';
 import irisLogo from '@/modules/ia/asistente/iris-logo.png';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia } from '@/shared/lib/fechas';
-import { nombreMes } from '@/shared/lib/meses';
+import { mesDe, nombreMes } from '@/shared/lib/meses';
 import { formatearNumero } from '@/shared/lib/numeros';
 import { BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
+import { ElegirMes } from '@/shared/ui/elegir-mes';
 import { tendencia, textoTendencia, tonoDiferencia, type EstadoCvm, type FilaCvm, type FilaDeCvm, type IrisCvm, type ResumenCvm } from '../../domain/cargado-vs-motor';
 import { useResumenCargadoVsMotor } from '../../queries/hooks';
 import { Cargando, Encabezado, ErrorLectura, Vacio } from '../comun/ui';
@@ -26,6 +27,7 @@ const VIOLETA = '#7a5af8';
 const l1 = (v: number | null) => (v === null ? '—' : formatearNumero(v, 1));
 const l0 = (v: number | null) => (v === null ? '—' : formatearNumero(v, 0));
 const diaMes = (iso: string) => formatearFechaDia(iso).slice(0, 5);
+const mayus = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const BORDE: Record<EstadoCvm, string> = { rojo: 'border-error/40', ambar: 'border-alerta/40', verde: 'border-exito/30', gris: 'border-borde' };
 const PALABRA: Record<EstadoCvm, string> = { rojo: 'Alta', ambar: 'Para seguir de cerca', verde: 'Dentro de lo esperable', gris: 'Sin datos' };
 const COLOR: Record<EstadoCvm, string> = { rojo: 'text-error', ambar: 'text-alerta', verde: 'text-exito', gris: 'text-tinta-suave' };
@@ -34,7 +36,14 @@ const COLOR: Record<EstadoCvm, string> = { rojo: 'text-error', ambar: 'text-aler
 let irisYaSeMostro = false;
 
 export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void }) {
-  const { data, isPending, isError, error, refetch } = useResumenCargadoVsMotor();
+  // Migración 441: se puede elegir un mes anterior (null = las últimas 4 semanas)
+  const [mes, setMes] = useState<string | null>(null);
+  const hoy = useResumenCargadoVsMotor(null);
+  const pedido = useResumenCargadoVsMotor(mes);
+  const { data, isPending, isError, error, refetch } = mes ? pedido : hoy;
+  const elegir = hoy.data ? (
+    <ElegirMes mes={mes} actual={mesDe(hoy.data.hoy)} primero={hoy.data.primerMes} onCambiar={setMes} textoActual="Últimas 4 semanas" textoVolver="Volver a las últimas 4 semanas" />
+  ) : null;
   const [cada, setCada] = useState<'semana' | 'mes'>('semana');
   const [iris, setIris] = useState(false);
   const hayDatos = !!data && data.flota.viajes > 0;
@@ -49,19 +58,26 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
   if (isError) return <ErrorLectura texto={error instanceof Error ? error.message : 'No se pudo armar el resumen.'} onReintentar={() => refetch()} />;
   if (!data) {
     return (
-      <p className="rounded-lg border border-alerta/30 bg-alerta-suave p-3 text-sm text-alerta">
-        El resumen todavía no está en la base: falta correr la migración <b>20261207120000_cargado_vs_motor_resumen.sql</b>. Mientras tanto, mirá «Por viaje».
-      </p>
+      <div className="space-y-3">
+        {mes && elegir}
+        <p className="rounded-lg border border-alerta/30 bg-alerta-suave p-3 text-sm text-alerta">
+          {mes ? 'Para ver otros períodos' : 'El tablero todavía no está en la base:'} falta correr la migración <b>20261207140000_tablero_combustible_otros_periodos.sql</b>.
+          {!mes && ' Mientras tanto, mirá «Por viaje».'}
+        </p>
+      </div>
     );
   }
+  const per = data.periodo;
+  // En un mes anterior las barras llevan el nombre de cada mes; hoy, «Antes» y «Ahora»
+  const nombres: [string, string] = per.mes ? [mayus(per.antes), mayus(per.ahora.split(' ')[0] ?? per.ahora)] : ['Antes', 'Ahora'];
   const filas = cada === 'semana' ? data.semanas : data.meses;
   const conAntes = data.flotaAntes.viajes > 0;
   const etiqueta = (f: FilaCvm) => (cada === 'semana' ? diaMes(f.desde) : nombreMes(f.desde).split(' ')[0]!.slice(0, 3));
   const nombre = (f: FilaCvm) => (cada === 'semana' ? `Semana del ${diaMes(f.desde)}` : nombreMes(f.desde).replace(/^./, (c) => c.toUpperCase()));
 
   return (
-    <div className="space-y-5">
-      <Encabezado titulo="Tablero de combustible" />
+    <div className={cn('space-y-5', mes && pedido.isPlaceholderData && 'opacity-60')}>
+      <Encabezado titulo="Tablero de combustible">{elegir}</Encabezado>
       <p className="text-sm text-tinta-suave">
         <b className="font-medium text-tinta">Cargado</b> es el combustible que se le puso al camión para cada viaje. <b className="font-medium text-tinta">Motor</b> es lo
         que midió la telemetría. La <b className="font-medium text-tinta">diferencia</b> es lo que se cargó de más. Todo cada 100 km, con los cierres de viaje aprobados.
@@ -70,23 +86,25 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
       <TiraIris iris={data.iris} onAbrir={() => setIris(true)} />
 
       {!hayDatos ? (
-        <Vacio icono={<Gauge className="size-6" />} texto="No hay cierres de viaje aprobados en las últimas 4 semanas." />
+        <Vacio icono={<Gauge className="size-6" />} texto={`No hay cierres de viaje aprobados en ${per.ahora}.`} />
       ) : (
         <>
           {/* 1 · Antes y ahora: las últimas 4 semanas contra las 4 anteriores, en barras lado a lado */}
           <section className={cn(TARJETA, 'space-y-4 p-5')} aria-label="Antes y ahora">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-semibold text-tinta">¿Mejoramos o empeoramos?</h2>
-              <p className="text-xs text-tinta-suave">Litros cada 100 km · las últimas 4 semanas contra las 4 anteriores</p>
+              <p className="text-xs text-tinta-suave">
+                Litros cada 100 km · {per.ahora} contra {per.antes}
+              </p>
             </div>
-            <FraseAntesAhora ahora={data.flota} antes={conAntes ? data.flotaAntes : null} />
+            <FraseAntesAhora ahora={data.flota} antes={conAntes ? data.flotaAntes : null} per={per} />
             <div className="grid gap-4 sm:grid-cols-3">
-              <BarrasAntesAhora titulo="Se carga" ahora={data.flota.l100Cargado} antes={conAntes ? data.flotaAntes.l100Cargado : null} color={NARANJA} />
-              <BarrasAntesAhora titulo="Mide el motor" ahora={data.flota.l100Motor} antes={conAntes ? data.flotaAntes.l100Motor : null} color={AZUL} />
-              <BarrasAntesAhora titulo="Diferencia (lo cargado de más)" ahora={data.flota.difL100} antes={conAntes ? data.flotaAntes.difL100 : null} color={VIOLETA} />
+              <BarrasAntesAhora titulo="Se carga" ahora={data.flota.l100Cargado} antes={conAntes ? data.flotaAntes.l100Cargado : null} color={NARANJA} nombres={nombres} />
+              <BarrasAntesAhora titulo="Mide el motor" ahora={data.flota.l100Motor} antes={conAntes ? data.flotaAntes.l100Motor : null} color={AZUL} nombres={nombres} />
+              <BarrasAntesAhora titulo="Diferencia (lo cargado de más)" ahora={data.flota.difL100} antes={conAntes ? data.flotaAntes.difL100 : null} color={VIOLETA} nombres={nombres} />
             </div>
             <p className="text-xs text-tinta-suave">
-              Gris: las 4 semanas anteriores{conAntes ? ` (${data.flotaAntes.viajes} viajes)` : ' (sin viajes cerrados)'}. Color: las últimas 4 ({data.flota.viajes} viajes, {l0(data.flota.km)} km). En
+              Gris: {per.antes}{conAntes ? ` (${data.flotaAntes.viajes} viajes)` : ' (sin viajes cerrados)'}. Color: {per.ahora} ({data.flota.viajes} viajes, {l0(data.flota.km)} km). En
               litros, la diferencia fue de {l0(data.flota.difL)} L{conAntes ? `; antes, ${l0(data.flotaAntes.difL)} L` : ''}.
             </p>
           </section>
@@ -159,7 +177,7 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
             <TablaDe titulo="Por chofer" columna="Chofer" filas={data.choferes} umbrales={data.umbrales} />
           </div>
           <p className="text-xs text-tinta-suave">
-            Por camión y por chofer: últimas 4 semanas, ordenado por los litros de diferencia. Para ver cada viaje,{' '}
+            Por camión y por chofer: {per.ahora}, ordenado por los litros de diferencia; «antes» es {per.antes}. Para ver cada viaje,{' '}
             <button type="button" className="font-medium text-marca hover:underline" onClick={onVerViajes}>
               abrí «Por viaje»
             </button>
@@ -274,7 +292,7 @@ function TablaDe({ titulo, columna, filas, umbrales, mono }: { titulo: string; c
     <section className={cn(TARJETA, 'overflow-hidden')} aria-label={titulo}>
       <h2 className="px-4 pt-4 pb-2 font-medium text-tinta">{titulo}</h2>
       {filas.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-tinta-suave">Sin viajes cerrados en las últimas 4 semanas.</p>
+        <p className="px-4 pb-4 text-sm text-tinta-suave">Sin viajes cerrados en el período.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
@@ -320,24 +338,27 @@ function TablaDe({ titulo, columna, filas, umbrales, mono }: { titulo: string; c
 // ---------------------------------------------------------------------------
 
 /** La frase de la sección: qué pasó con la diferencia entre antes y ahora. */
-function FraseAntesAhora({ ahora, antes }: { ahora: FilaCvm; antes: FilaCvm | null }) {
+function FraseAntesAhora({ ahora, antes, per }: { ahora: FilaCvm; antes: FilaCvm | null; per: ResumenCvm['periodo'] }) {
+  const pasado = per.mes !== null;
   const t = antes ? tendencia(ahora.difL100, antes.difL100) : null;
   const tono = t === 'bajo' ? 'border-exito/30 bg-exito/10 text-exito' : t === 'subio' ? 'border-alerta/30 bg-alerta-suave text-alerta' : 'border-borde bg-fondo text-tinta';
   return (
     <p role="status" className={cn('rounded-lg border p-3 text-sm font-medium', tono)}>
       {!antes
-        ? `Se cargan ${l1(ahora.difL100)} L de más cada 100 km. Todavía no hay viajes cerrados de las 4 semanas anteriores para comparar.`
-        : t === 'bajo'
-          ? `Mejoramos: antes se cargaban ${l1(antes.difL100)} L de más cada 100 km y ahora ${l1(ahora.difL100)}.`
-          : t === 'subio'
-            ? `Empeoramos: antes se cargaban ${l1(antes.difL100)} L de más cada 100 km y ahora ${l1(ahora.difL100)}.`
-            : `Estamos igual que antes: se cargan ${l1(ahora.difL100)} L de más cada 100 km.`}
+        ? `${pasado ? 'Se cargaron' : 'Se cargan'} ${l1(ahora.difL100)} L de más cada 100 km. No hay viajes cerrados de ${per.antes} para comparar.`
+        : pasado
+          ? `${t === 'bajo' ? 'Mejoró' : t === 'subio' ? 'Empeoró' : 'Igual'}: en ${per.antes} se cargaban ${l1(antes.difL100)} L de más cada 100 km y en ${per.ahora}, ${l1(ahora.difL100)}.`
+          : t === 'bajo'
+            ? `Mejoramos: antes se cargaban ${l1(antes.difL100)} L de más cada 100 km y ahora ${l1(ahora.difL100)}.`
+            : t === 'subio'
+              ? `Empeoramos: antes se cargaban ${l1(antes.difL100)} L de más cada 100 km y ahora ${l1(ahora.difL100)}.`
+              : `Estamos igual que antes: se cargan ${l1(ahora.difL100)} L de más cada 100 km.`}
     </p>
   );
 }
 
 /** Dos barras lado a lado: «Antes» en gris y «Ahora» en color, con el número arriba y, abajo, si bajó o subió. */
-function BarrasAntesAhora({ titulo, ahora, antes, color }: { titulo: string; ahora: number | null; antes: number | null; color: string }) {
+function BarrasAntesAhora({ titulo, ahora, antes, color, nombres }: { titulo: string; ahora: number | null; antes: number | null; color: string; nombres: [string, string] }) {
   const W = 240;
   const H = 170;
   const base = H - 26;
@@ -345,8 +366,8 @@ function BarrasAntesAhora({ titulo, ahora, antes, color }: { titulo: string; aho
   const alto = (v: number | null) => (v === null ? 0 : Math.max((Math.max(v, 0) / max) * (base - 22), 2));
   const t = tendencia(ahora, antes);
   const barras = [
-    { x: 46, v: antes, texto: 'Antes', relleno: undefined as string | undefined },
-    { x: 134, v: ahora, texto: 'Ahora', relleno: color },
+    { x: 46, v: antes, texto: nombres[0], relleno: undefined as string | undefined },
+    { x: 134, v: ahora, texto: nombres[1], relleno: color },
   ];
   return (
     <div className="rounded-lg border border-borde p-3">

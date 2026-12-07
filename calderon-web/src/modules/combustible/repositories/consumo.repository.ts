@@ -35,8 +35,13 @@ export const consumoRepository = (db: Db) => ({
     return parsearVientos(data);
   },
   /** Migración 440: cargado vs. motor por semana, por mes, por camión y por chofer. null = la base todavía no la tiene. */
-  async resumenCargadoVsMotor(): Promise<ResumenCvm | null> {
-    const { data, error } = await db.schema('fue').rpc('fn_cargado_vs_motor_resumen');
+  /** `mes` («AAAA-MM-01»): un mes anterior (migración 441); null = las últimas 4 semanas. */
+  async resumenCargadoVsMotor(mes: string | null = null): Promise<ResumenCvm | null> {
+    let { data, error } = await db.schema('fue').rpc('fn_cargado_vs_motor_resumen', { p_mes: mes });
+    // Con la 440 pero sin la 441, la función todavía no recibe el mes: lo de hoy se sigue pudiendo ver
+    if (error && mes === null && (error.code === 'PGRST202' || error.code === '42883')) {
+      ({ data, error } = await db.schema('fue').rpc('fn_cargado_vs_motor_resumen'));
+    }
     if (error) {
       if (error.code === 'PGRST202' || error.code === '42883') return null;
       throw new RepoError(error);

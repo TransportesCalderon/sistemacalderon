@@ -10,7 +10,22 @@ const BOTON = 'inline-flex size-8 items-center justify-center rounded-md text-ti
  * Elegir el mes de un tablero (migración 425): atrás, adelante, la lista de meses y «Este mes».
  * `mes` null = el mes en curso. Los meses son «AAAA-MM-01».
  */
-export function ElegirMes({ mes, actual, primero, onCambiar }: { mes: string | null; actual: string; primero?: string | null; onCambiar: (mes: string | null) => void }) {
+export function ElegirMes({
+  mes,
+  actual,
+  primero,
+  onCambiar,
+  textoActual,
+  textoVolver = 'Volver a este mes',
+}: {
+  mes: string | null;
+  actual: string;
+  primero?: string | null;
+  onCambiar: (mes: string | null) => void;
+  /** Cómo se llama la opción de hoy cuando no es «el mes en curso» (por ejemplo «Últimas 4 semanas»). */
+  textoActual?: string;
+  textoVolver?: string;
+}) {
   const elegido = mes ?? actual;
   const lista = mesesParaElegir(actual, primero ?? null);
   const elegir = (m: string) => onCambiar(m >= actual ? null : m);
@@ -30,8 +45,8 @@ export function ElegirMes({ mes, actual, primero, onCambiar }: { mes: string | n
         >
           {(lista.includes(elegido) ? lista : [elegido, ...lista]).map((m) => (
             <option key={m} value={m}>
-              {mayus(nombreMes(m))}
-              {m === actual ? ' (en curso)' : ''}
+              {m === actual && textoActual ? textoActual : mayus(nombreMes(m))}
+              {m === actual && !textoActual ? ' (en curso)' : ''}
             </option>
           ))}
         </select>
@@ -41,7 +56,7 @@ export function ElegirMes({ mes, actual, primero, onCambiar }: { mes: string | n
       </div>
       {mes !== null && (
         <button type="button" className={cn('font-medium text-marca hover:underline')} onClick={() => onCambiar(null)}>
-          Volver a este mes
+          {textoVolver}
         </button>
       )}
     </div>

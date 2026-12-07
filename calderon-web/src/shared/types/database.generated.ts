@@ -2613,7 +2613,7 @@ export type Database = {
       };
       fn_cerrar_comite: { Args: { p_mes: string; p_participantes: string; p_conclusiones: string | null }; Returns: Json };
       // Migración 440: cargado vs. motor, resumen por semana y por mes con el análisis de Iris
-      fn_cargado_vs_motor_resumen: { Args: Record<string, never>; Returns: Json };
+      fn_cargado_vs_motor_resumen: { Args: { p_mes?: string | null }; Returns: Json };
       fn_conciliacion_viajes: {
         Args: { p_desde: string; p_hasta: string; p_camion?: number | null };
         Returns: {
