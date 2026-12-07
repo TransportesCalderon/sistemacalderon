@@ -1,0 +1,112 @@
+/* Página pública · animaciones livianas, solo CSS. Ciclo del teléfono: 3 conversaciones × 8 s. */
+
+.conv {
+  position: absolute;
+  inset: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  animation: ciclo 24s infinite;
+}
+.conv:nth-child(2),
+.conv:nth-child(2) * {
+  animation-delay: 8s;
+}
+.conv:nth-child(3),
+.conv:nth-child(3) * {
+  animation-delay: 16s;
+}
+
+.pregunta {
+  opacity: 0;
+  animation: pregunta 24s infinite;
+}
+.leyendo {
+  opacity: 0;
+  overflow: hidden;
+  max-height: 0;
+  animation: leyendo 24s infinite;
+}
+.punto {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: latir 1s infinite !important;
+}
+.punto:nth-child(2) {
+  animation-delay: 0.15s !important;
+}
+.punto:nth-child(3) {
+  animation-delay: 0.3s !important;
+}
+.respuesta {
+  opacity: 0;
+  animation: respuesta 24s infinite;
+}
+.clave {
+  border-radius: 4px;
+  animation: destello 24s infinite;
+}
+
+@keyframes ciclo {
+  0% { opacity: 0; }
+  1.5% { opacity: 1; }
+  31% { opacity: 1; }
+  33.3% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes pregunta {
+  0%, 1.2% { opacity: 0; transform: translateY(8px); }
+  3% { opacity: 1; transform: none; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes leyendo {
+  0%, 3.6% { opacity: 0; max-height: 0; }
+  4.4% { opacity: 1; max-height: 48px; }
+  10% { opacity: 1; max-height: 48px; }
+  10.8%, 100% { opacity: 0; max-height: 0; }
+}
+@keyframes respuesta {
+  0%, 10.4% { opacity: 0; transform: translateY(8px); }
+  12% { opacity: 1; transform: none; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes destello {
+  0%, 12% { background: rgba(240, 124, 27, 0); }
+  13.5% { background: rgba(240, 124, 27, 0.3); }
+  16%, 100% { background: rgba(240, 124, 27, 0); }
+}
+@keyframes latir {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+/* Entrada suave de cada bloque al cargar (sin JS) */
+.entrar {
+  animation: entrar 0.6s ease-out both;
+}
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conv,
+  .pregunta,
+  .respuesta,
+  .clave,
+  .entrar {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .conv:nth-child(2),
+  .conv:nth-child(3),
+  .leyendo {
+    display: none;
+  }
+}

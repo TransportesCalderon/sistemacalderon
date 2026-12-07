@@ -1,282 +1,482 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { CalendarDays, Fuel, MessageCircle, Mic, TrendingUp } from 'lucide-react';
+import { BarraWhatsapp } from '@/modules/sitio/barra-whatsapp';
 import {
-  ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  Fuel,
-  LayoutGrid,
-  LogIn,
-  MessageCircle,
-  Radar,
-  Truck,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
-import { DESTACADAS, FUNCIONES, GALERIA, PASOS, URL_SISTEMA, linkWhatsapp, type Pantalla } from '@/modules/sitio/contenido';
+  AVISO_MANANA,
+  CONTRA_GPS,
+  CONVERSACIONES,
+  CUENTA_COMBUSTIBLE,
+  FRANJA,
+  HOY_CON_IRIS,
+  PASOS,
+  PREGUNTAS_IRIS,
+  URL_SISTEMA,
+  linkWhatsapp,
+} from '@/modules/sitio/contenido';
+import s from './sitio.module.css';
 
 /**
- * Página pública de IronTrack: lo que hace el sistema, con capturas reales (datos de prueba).
- * En irontrack.com.ar se ve en «/» (el middleware la muestra ahí); el sistema queda en app.irontrack.com.ar.
+ * Página pública de IronTrack (irontrack.com.ar · el middleware la muestra en «/»).
+ * Diseño y copy: documento «IronTrack · Página de ventas (diseño definitivo)». Todo el copy vive en contenido.ts.
+ * Sin imágenes pesadas: el teléfono, la notificación y el cierre de viaje son HTML; la animación es solo CSS.
  */
 export const metadata: Metadata = {
-  title: { absolute: 'IronTrack · Gestión de flotas para empresas de transporte' },
+  title: { absolute: 'IronTrack · Tu transporte factura. La pregunta es cuánto te queda.' },
   description:
-    'Operaciones, combustible, telemetría, choferes y finanzas multimoneda en un solo sistema. Hecho por una empresa de transporte internacional, para empresas de transporte.',
+    'Combustible que se paga y no llega al motor, fletes por debajo del costo, plata de choferes que no se rinde. IronTrack te lo pone en números, viaje por viaje.',
   robots: { index: true, follow: true },
   openGraph: {
-    title: 'IronTrack · Gestión de flotas',
-    description: 'Todo tu transporte en un solo sistema: operaciones, combustible, telemetría, choferes y finanzas.',
-    images: ['/sitio/hoy.webp'],
+    title: 'Tu transporte factura. La pregunta es cuánto te queda.',
+    description: 'IronTrack te pone en números, viaje por viaje, dónde pierde plata tu transporte.',
+    images: ['/icono-512.png'],
     locale: 'es_AR',
     type: 'website',
   },
 };
 
-const ICONOS: LucideIcon[] = [LayoutGrid, Fuel, Radar, Users, Wallet, BarChart3];
+const CTA = 'Quiero saber dónde pierdo plata';
+const BOTON =
+  'inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#F07C1B] font-bold text-white shadow-[0_10px_30px_-8px_rgba(240,124,27,0.6)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F39A3D]';
+const CONTENEDOR = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
+const ICONOS_FRANJA = [TrendingUp, CalendarDays, Fuel];
 
-function Marco({ pantalla, prioridad = false }: { pantalla: Pantalla; prioridad?: boolean }) {
+function Telefono() {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_20px_50px_-20px_rgba(15,40,80,0.35)]">
-      <div className="flex items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2">
-        <span className="size-2.5 rounded-full bg-slate-300" />
-        <span className="size-2.5 rounded-full bg-slate-300" />
-        <span className="size-2.5 rounded-full bg-slate-300" />
-        <span className="ml-3 truncate text-xs text-slate-400">app.irontrack.com.ar</span>
+    <div className="flex flex-col items-center gap-3">
+      <div className="h-[460px] w-[280px] overflow-hidden rounded-t-[42px] bg-[#020711] p-[10px] pb-0 shadow-[-24px_40px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10 sm:h-[600px] sm:w-[300px] sm:rounded-[44px] sm:pb-[10px]">
+        <div className="flex h-full flex-col overflow-hidden rounded-t-[32px] bg-[#F5F7FA] sm:rounded-[34px]">
+          <div className="flex items-center gap-2.5 border-b border-slate-200 bg-white px-4 pb-3 pt-5">
+            <div className="flex size-9 items-center justify-center rounded-full bg-[#0F5FA8] text-sm font-bold text-white">I</div>
+            <div className="leading-tight">
+              <p className="text-[15px] font-bold text-[#0B1F3A]">Iris</p>
+              <p className="flex items-center gap-1.5 text-xs text-emerald-700">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                en línea
+              </p>
+            </div>
+          </div>
+          <div className="relative flex-1 text-[13.5px] leading-[1.45]">
+            {CONVERSACIONES.map((c) => (
+              <div key={c.pregunta} className={s.conv}>
+                <p className={`${s.pregunta} max-w-[82%] self-end rounded-2xl rounded-br-md bg-[#DCEBFA] px-3 py-2.5 text-[#0B1F3A]`}>{c.pregunta}</p>
+                <p className={`${s.leyendo} self-start rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11.5px] text-slate-500`}>
+                  Iris está leyendo tus datos…
+                  <span className={s.punto} />
+                  <span className={s.punto} />
+                  <span className={s.punto} />
+                </p>
+                <p className={`${s.respuesta} max-w-[90%] self-start rounded-2xl rounded-bl-md border border-slate-200 bg-white px-3 py-2.5 text-slate-800`}>
+                  {c.antes}
+                  <strong className={`${s.clave} px-0.5 text-[#C2570C]`}>{c.clave}</strong>
+                  {c.despues}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="mx-3 mb-4 hidden h-11 items-center justify-between rounded-full border border-slate-200 bg-white px-4 text-[13px] text-slate-400 sm:flex">
+            Preguntale a Iris…
+            <Mic className="size-4 text-[#0F5FA8]" aria-hidden />
+          </div>
+        </div>
       </div>
-      <Image
-        src={pantalla.imagen}
-        alt={`IronTrack · ${pantalla.titulo}`}
-        width={1600}
-        height={1000}
-        priority={prioridad}
-        sizes="(min-width: 1024px) 60vw, 100vw"
-        className="block h-auto w-full"
-      />
+      <p className="text-xs text-slate-500">Conversación de ejemplo</p>
     </div>
   );
 }
 
 export default function SitioPage() {
   const whatsapp = linkWhatsapp();
-  const [principal, ...resto] = DESTACADAS;
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 [color-scheme:light]">
+    <div className="min-h-screen bg-[#050B16] text-white antialiased [color-scheme:dark] selection:bg-[#F07C1B]/40">
       {/* Encabezado */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-          <a href="#inicio" className="flex items-center gap-2" aria-label="IronTrack, inicio">
-            <Image src="/icono-192.png" alt="" width={36} height={36} className="size-9" priority />
-            <Image src="/irontrack-nombre.png" alt="IronTrack · Gestión de flotas" width={164} height={32} className="h-7 w-auto" priority />
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#050B16]/80 backdrop-blur-md">
+        <div className={`${CONTENEDOR} flex h-14 items-center justify-between sm:h-16`}>
+          <a href="#inicio" className="flex items-center gap-2.5" aria-label="IronTrack, inicio">
+            <Image src="/icono-192.png" alt="" width={32} height={32} className="size-8" priority />
+            <span className="text-lg font-extrabold tracking-tight">
+              Iron<span className="text-[#F07C1B]">Track</span>
+            </span>
           </a>
-          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
-            <a href="#funciones" className="hover:text-slate-900">Funciones</a>
-            <a href="#pantallas" className="hover:text-slate-900">Pantallas</a>
-            <a href="#empezar" className="hover:text-slate-900">Cómo empezar</a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <a
-              href={whatsapp}
-              className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#0f5fa8] hover:bg-[#e7f0fa] sm:inline-flex"
-            >
-              <MessageCircle className="size-4" /> Pedir demo
-            </a>
-            <a
-              href={`${URL_SISTEMA}/login`}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#0f5fa8] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0c4f8d]"
-            >
-              <LogIn className="size-4" /> Ingresar
-            </a>
-          </div>
+          <a href={`${URL_SISTEMA}/login`} className="rounded-lg px-2 py-3 text-sm text-slate-400 hover:text-white">
+            Ingresar
+          </a>
         </div>
       </header>
 
       <main>
-        {/* Portada */}
-        <section id="inicio" className="relative overflow-hidden bg-[#0b1f3a] text-white">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_80%_0%,rgba(240,124,27,0.25),transparent),radial-gradient(50%_50%_at_0%_100%,rgba(47,127,208,0.35),transparent)]" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-16 lg:grid-cols-[1fr_1.25fr] lg:pt-24">
-            <div>
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-orange-200">
-                <Truck className="size-3.5" /> Transporte internacional de cargas · Argentina y Chile
+        {/* 1 · Portada */}
+        <section id="inicio" className="relative overflow-hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-40 -top-40 size-[640px] rounded-full bg-[radial-gradient(closest-side,rgba(240,124,27,0.16),transparent)]"
+          />
+          <div className={`${CONTENEDOR} relative grid items-center gap-12 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24`}>
+            <div className={s.entrar}>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 sm:text-xs">
+                Para dueños y gerentes de empresas de transporte
               </p>
-              <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-                Todo tu transporte, <span className="text-[#f39a3d]">en un solo sistema</span>
+              <h1 className="mt-4 text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]">
+                Tu transporte factura. La pregunta es cuánto te queda.
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
-                Operaciones, combustible, telemetría, choferes y finanzas en pesos y dólares. Hecho por una empresa de transporte,
-                para empresas de transporte.
+              <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-300 sm:text-lg">
+                Combustible que se paga y no llega al motor. Fletes aceptados por debajo del costo. Plata entregada a choferes que nunca se
+                rinde. Ninguna de esas pérdidas aparece en la factura: IronTrack te las pone en números, viaje por viaje, antes de que cierre
+                el mes.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href={whatsapp}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#f07c1b] px-5 py-3 font-semibold text-white shadow-lg shadow-orange-900/30 hover:bg-[#d96b10]"
-                >
-                  <MessageCircle className="size-5" /> Pedir una demo por WhatsApp
-                </a>
-                <a
-                  href="#pantallas"
-                  className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 font-semibold text-white hover:bg-white/10"
-                >
-                  Ver pantallas <ArrowRight className="size-4" />
-                </a>
-              </div>
-              <ul className="mt-8 grid gap-2 text-sm text-slate-300 sm:grid-cols-2">
-                {['Pesos argentinos, chilenos y dólares', 'Alertas que alguien resuelve', 'Funciona en la compu y en el teléfono', 'Permisos por puesto de trabajo'].map((t) => (
-                  <li key={t} className="flex items-center gap-2">
-                    <CheckCircle2 className="size-4 shrink-0 text-[#f39a3d]" /> {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="lg:translate-x-6">
-              <Marco pantalla={principal!} prioridad />
-            </div>
-          </div>
-        </section>
-
-        {/* Funciones */}
-        <section id="funciones" className="scroll-mt-16 bg-slate-50 py-20">
-          <div className="mx-auto max-w-6xl px-5">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-sm font-semibold uppercase tracking-wider text-[#f07c1b]">Funciones</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">De la carga a la factura, sin planillas</h2>
-              <p className="mt-4 text-lg text-slate-600">
-                Cada área trabaja sobre los mismos datos: lo que carga operaciones lo ve finanzas, y lo que marca la telemetría lo ve el
-                encargado de combustible.
+              <a href={whatsapp} data-cta="portada" className={`${BOTON} mt-8 h-[52px] w-full whitespace-nowrap px-4 text-base sm:h-14 sm:w-auto sm:px-7 sm:text-lg`}>
+                <MessageCircle className="size-5" aria-hidden />
+                {CTA}
+              </a>
+              <p className="mt-3 max-w-md text-[13px] leading-relaxed text-slate-500 sm:text-sm">
+                30 minutos por videollamada. Te mostramos las tres pérdidas más comunes de una transportista y cómo se ven con tus viajes. Sin
+                compromiso.
               </p>
             </div>
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {FUNCIONES.map((f, i) => {
-                const Icono = ICONOS[i] ?? LayoutGrid;
-                return (
-                  <article key={f.titulo} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div className="mb-4 inline-flex size-11 items-center justify-center rounded-lg bg-[#e7f0fa] text-[#0f5fa8]">
-                      <Icono className="size-6" />
-                    </div>
-                    <h3 className="text-lg font-semibold">{f.titulo}</h3>
-                    <p className="mt-2 text-slate-600">{f.texto}</p>
-                    <ul className="mt-4 space-y-1.5 text-sm text-slate-700">
-                      {f.puntos.map((p) => (
-                        <li key={p} className="flex gap-2">
-                          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#1e7a45]" /> {p}
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-                );
-              })}
+            <div className="flex justify-center lg:justify-end">
+              <Telefono />
             </div>
           </div>
-        </section>
 
-        {/* Pantallas destacadas */}
-        <section id="pantallas" className="scroll-mt-16 py-20">
-          <div className="mx-auto max-w-6xl space-y-24 px-5">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-sm font-semibold uppercase tracking-wider text-[#f07c1b]">Pantallas reales</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Así se ve IronTrack por dentro</h2>
-              <p className="mt-4 text-slate-500">Capturas del sistema con datos de prueba.</p>
-            </div>
-            {resto.map((p, i) => (
-              <div key={p.imagen} className="grid items-center gap-10 lg:grid-cols-[1fr_1.4fr]">
-                <div className={i % 2 === 1 ? 'lg:order-2' : undefined}>
-                  <p className="text-sm font-semibold uppercase tracking-wider text-[#0f5fa8]">{p.etiqueta}</p>
-                  <h3 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{p.titulo}</h3>
-                  <p className="mt-4 text-lg leading-relaxed text-slate-600">{p.texto}</p>
-                </div>
-                <Marco pantalla={p} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Galería */}
-        <section className="bg-slate-50 py-20">
-          <div className="mx-auto max-w-6xl px-5">
-            <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">Y mucho más</h2>
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {GALERIA.map((p) => (
-                <figure key={p.imagen} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <Image
-                    src={p.imagen}
-                    alt={`IronTrack · ${p.titulo}`}
-                    width={1600}
-                    height={1000}
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    className="block h-auto w-full border-b border-slate-200"
-                  />
-                  <figcaption className="p-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#0f5fa8]">{p.etiqueta}</p>
-                    <p className="mt-1 font-semibold">{p.titulo}</p>
-                    <p className="mt-1 text-sm text-slate-600">{p.texto}</p>
-                  </figcaption>
-                </figure>
-              ))}
-              <div className="flex flex-col justify-center rounded-xl border border-dashed border-slate-300 p-6">
-                <p className="font-semibold">Además</p>
-                <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
-                  {['Mantenimiento y vencimientos', 'Mapa de la flota', 'Actas de infracción', 'Asistente con inteligencia artificial', 'Portal de seguimiento para tus clientes'].map((t) => (
-                    <li key={t} className="flex gap-2">
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#1e7a45]" /> {t}
+          {/* Franja y prueba de origen */}
+          <div className={`${CONTENEDOR} relative pb-12 pt-8 sm:pb-16`}>
+            <div className="border-t border-white/[0.08] pt-8">
+              <ul className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
+                {FRANJA.map((t, i) => {
+                  const Icono = ICONOS_FRANJA[i] ?? TrendingUp;
+                  return (
+                    <li key={t} className="flex items-center gap-3 text-[15px] font-semibold sm:text-base">
+                      <span className="flex size-9 items-center justify-center rounded-full bg-[#F07C1B]/15">
+                        <Icono className="size-[18px] text-[#F39A3D]" aria-hidden />
+                      </span>
+                      {t}
                     </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-6 flex items-start gap-2.5 text-[13px] leading-relaxed text-slate-500 sm:items-center sm:text-sm">
+                <span aria-hidden className="mt-1 flex shrink-0 gap-1 sm:mt-0">
+                  <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#74ACDF_33%,#fff_33%_66%,#74ACDF_66%)]" />
+                  <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#fff_50%,#D52B1E_50%)]" />
+                </span>
+                Hecho y usado todos los días por una empresa de transporte internacional entre Argentina y Chile
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 2 · Hoy contra con Iris */}
+        <section className="border-t border-white/[0.06] bg-[#08111F] py-16 sm:py-24">
+          <div className={`${CONTENEDOR} max-w-5xl`}>
+            <h2 className="text-center text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">
+              Tu día hoy contra tu día con Iris
+            </h2>
+            <div className="mt-10 hidden grid-cols-2 gap-x-12 md:grid">
+              <p className="pb-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Hoy</p>
+              <p className="pb-4 text-xs font-bold uppercase tracking-[0.12em] text-[#6FB1F2]">Con Iris</p>
+              {HOY_CON_IRIS.map((f) => (
+                <div key={f.hoy} className="contents">
+                  <p className="border-t border-white/[0.08] py-6 text-lg leading-snug text-slate-500">{f.hoy}</p>
+                  <p className="border-t border-white/[0.08] py-6 text-lg font-semibold leading-snug">{f.conIris}</p>
+                </div>
+              ))}
+            </div>
+            <ul className="mt-8 flex flex-col gap-3 md:hidden">
+              {HOY_CON_IRIS.map((f) => (
+                <li key={f.hoy} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+                  <p className="text-[15px] leading-snug text-slate-500 line-through decoration-slate-600">{f.hoy}</p>
+                  <p className="mt-2.5 flex gap-2 text-[17px] font-semibold leading-snug">
+                    <span className="text-[#6FB1F2]" aria-hidden>
+                      →
+                    </span>
+                    {f.conIris}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* 3 · Combustible */}
+        <section className="border-t border-white/[0.06] pt-16 sm:pt-28">
+          <div className={CONTENEDOR}>
+            <h2 className="max-w-3xl text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">Estás pagando combustible que nadie usó.</h2>
+            <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-slate-300 sm:text-xl">
+              No hace falta que nadie robe para perder plata. Alcanza con una carga mal anotada, un tanque que baja de noche con el camión parado
+              o un ticket que nadie cruza con el motor. Cada uno es poco. Todos juntos, cada mes, son un camión entero.
+            </p>
+
+            <div className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+              <div>
+                <p className="mb-4 text-lg font-bold sm:text-xl">Hacé la cuenta con tu flota:</p>
+                <div className="overflow-hidden rounded-2xl border border-white/10">
+                  <div className="hidden grid-cols-[2fr_1fr_1fr] bg-white/[0.04] text-xs text-slate-400 sm:grid">
+                    <span className="px-5 py-3" />
+                    <span className="px-5 py-3 text-right">Por camión, por mes</span>
+                    <span className="px-5 py-3 text-right">Con 20 camiones</span>
+                  </div>
+                  {CUENTA_COMBUSTIBLE.map((f) => (
+                    <div
+                      key={f.concepto}
+                      className={`grid grid-cols-2 gap-y-1 border-t border-white/[0.08] px-4 py-4 first:border-t-0 sm:grid-cols-[2fr_1fr_1fr] sm:px-0 sm:py-0 sm:first:border-t ${
+                        f.perdida ? 'bg-[#F07C1B]/[0.14]' : ''
+                      }`}
+                    >
+                      <span className={`col-span-2 text-sm sm:col-span-1 sm:px-5 sm:py-4 sm:text-base ${f.perdida ? 'font-semibold text-[#FFC48F]' : 'text-slate-300'}`}>
+                        {f.concepto}
+                      </span>
+                      <span className={`sm:px-5 sm:py-4 sm:text-right ${f.perdida ? 'text-xl font-extrabold text-[#F39A3D]' : 'font-semibold'}`}>
+                        <span className="mr-1.5 text-xs font-normal text-slate-500 sm:hidden">Por camión</span>
+                        {f.porCamion}
+                      </span>
+                      <span className={`text-right sm:px-5 sm:py-4 ${f.perdida ? 'text-xl font-extrabold text-[#F39A3D]' : 'font-semibold'}`}>
+                        <span className="mr-1.5 text-xs font-normal text-slate-500 sm:hidden">20 camiones</span>
+                        {f.flota}
+                      </span>
+                    </div>
                   ))}
-                </ul>
+                </div>
+              </div>
+
+              {/* Antes y después */}
+              <div className="flex flex-col justify-center gap-7">
+                <div>
+                  <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Hoy</p>
+                  <div className="flex h-9 overflow-hidden rounded-lg bg-white/10 sm:h-10">
+                    <div className="flex-[95]" />
+                    <div className="min-w-6 flex-[5] bg-[repeating-linear-gradient(135deg,#F07C1B_0_6px,#C2570C_6px_12px)]" />
+                  </div>
+                  <p className="mt-2.5 text-right text-sm font-semibold text-[#FFC48F] sm:text-[15px]">175 L · a fin de mes</p>
+                </div>
+                <div>
+                  <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Con IronTrack</p>
+                  <div className="flex h-9 overflow-hidden rounded-lg bg-white/10 sm:h-10">
+                    <div className="flex-[95]" />
+                    <div className="flex min-w-6 flex-[5] gap-0.5">
+                      <span className="flex-1 bg-[#4C9BE8]" />
+                      <span className="flex-1 bg-[#4C9BE8]" />
+                      <span className="flex-1 bg-[#4C9BE8]" />
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <span className="text-xs text-slate-500">viaje · cuánto · a cargo de quién</span>
+                    <span className="text-sm font-semibold text-[#9CC8F2] sm:text-[15px]">175 L · la semana en que pasó</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Cifra */}
+            <div className="flex min-h-[70vh] flex-col items-center justify-center py-20 text-center sm:min-h-0 sm:py-32">
+              <p className="text-[3.75rem] font-extrabold leading-none tracking-tighter text-[#F07C1B] sm:text-8xl">40.000</p>
+              <p className="mt-2 text-xl font-semibold sm:text-2xl">litros por año</p>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-400 sm:text-lg">
+                3.500 litros por mes son más de 40.000 por año. Plata que hoy figura como «gasto de combustible» y que nadie puede explicar.
+              </p>
+            </div>
+          </div>
+
+          {/* La salida */}
+          <div className="border-t border-white/[0.06] bg-[#0A1526] py-16 sm:py-24">
+            <div className={`${CONTENEDOR} grid items-center gap-12 lg:grid-cols-2 lg:gap-16`}>
+              <div>
+                <p className="text-lg leading-relaxed text-slate-300 sm:text-xl">
+                  <strong className="text-white">Con IronTrack, cada viaje se cierra litro por litro.</strong> Lo que se cargó contra lo que
+                  consumió el motor. Si falta, sabés cuánto, en qué viaje y a cargo de quién, la semana en que pasó y no a fin de mes. Y lo
+                  recuperás.
+                </p>
+                <blockquote className="mt-7 border-l-4 border-[#F07C1B] pl-5 text-lg font-semibold sm:text-xl">
+                  Cuánto perdés vos no lo sabemos. Te lo mostramos en la demo.
+                </blockquote>
+                <a href={whatsapp} data-cta="combustible" className={`${BOTON} mt-8 h-[52px] w-full whitespace-nowrap px-4 text-[15px] sm:w-auto sm:px-7 sm:text-[17px]`}>
+                  Quiero saber cuánto combustible pierdo
+                </a>
+              </div>
+
+              {/* Cierre de viaje (ejemplo, datos inventados) */}
+              <figure className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-white text-slate-900 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.7)]">
+                <div className="flex justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 text-[13px] text-slate-500 sm:px-5">
+                  <span className="font-bold text-[#0B1F3A]">Cierre CV-000123 · AF137LM</span>
+                  <span className="hidden sm:inline">Mendoza → San Antonio</span>
+                </div>
+                <div className="grid grid-cols-3 gap-3 px-4 py-5 sm:px-5">
+                  <div>
+                    <p className="text-[11px] text-slate-500 sm:text-xs">Cargado</p>
+                    <p className="text-lg font-extrabold sm:text-[22px]">3.480 L</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500 sm:text-xs">Consumió el motor</p>
+                    <p className="text-lg font-extrabold sm:text-[22px]">3.305 L</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500 sm:text-xs">Diferencia</p>
+                    <p className="text-lg font-extrabold text-[#C2570C] sm:text-[22px]">175 L</p>
+                  </div>
+                </div>
+                <div className="mx-4 mb-4 flex justify-between gap-3 rounded-xl bg-[#FFF4EA] px-3.5 py-3 text-sm text-[#7A3A06] sm:mx-5">
+                  <span>A cargo del chofer · con acta</span>
+                  <span className="font-bold">Para decidir</span>
+                </div>
+                <figcaption className="border-t border-slate-200 px-4 py-2.5 text-[11px] text-slate-400 sm:px-5">Ejemplo con datos inventados</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* 4 · Preguntas de Iris */}
+        <section className="border-t border-white/[0.06] py-16 sm:py-24">
+          <div className={CONTENEDOR}>
+            <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-center sm:text-4xl">
+              Las preguntas que te hacés todas las semanas
+            </h2>
+          </div>
+          <ul className="mx-auto mt-8 flex max-w-6xl snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-8 lg:grid-cols-3">
+            {PREGUNTAS_IRIS.map((p) => (
+              <li
+                key={p.pregunta}
+                className="flex w-[78%] shrink-0 snap-start flex-col gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 sm:w-auto sm:p-6"
+              >
+                <p className="text-lg font-bold leading-snug sm:text-xl">{p.pregunta}</p>
+                <p className="rounded-2xl rounded-tl-md bg-[#0F5FA8]/20 px-4 py-3 text-[14.5px] leading-relaxed text-slate-200">
+                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#6FB1F2]">Iris</span>
+                  {p.respuesta}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className={CONTENEDOR}>
+            <p className="mt-8 text-base sm:mt-10 sm:text-center sm:text-lg">
+              <a href={whatsapp} className="font-semibold text-[#6FB1F2] underline-offset-4 hover:underline">
+                ¿Tenés otra pregunta? Hacésela a Iris en la demo →
+              </a>
+            </p>
+          </div>
+        </section>
+
+        {/* 5 · Iris te avisa */}
+        <section className="border-t border-white/[0.06] bg-[#08111F] py-16 sm:py-24">
+          <div className={`${CONTENEDOR} grid max-w-5xl items-center gap-10 md:grid-cols-2 md:gap-16`}>
+            <div className="md:order-2">
+              <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">Iris te avisa antes de que preguntes</h2>
+              <p className="mt-4 text-[17px] leading-relaxed text-slate-400 sm:text-xl">Cada mañana, lo que tenés que decidir hoy. Si no hay nada, no molesta.</p>
+            </div>
+            <div className="md:flex md:justify-center">
+              <div className="md:w-[300px] md:rounded-[40px] md:bg-[linear-gradient(160deg,#1B3A63,#0B1F3A)] md:px-4 md:pb-28 md:pt-12 md:ring-1 md:ring-white/10">
+                <p className="hidden text-center text-6xl font-light tracking-tight md:block">7:35</p>
+                <p className="mb-8 hidden text-center text-sm text-slate-300 md:block">martes</p>
+                <div className="rounded-2xl bg-white/95 px-4 py-3 text-[15px] leading-snug text-slate-800 shadow-xl md:text-sm">
+                  <div className="mb-1 flex justify-between text-xs text-slate-500">
+                    <span className="font-bold text-[#0B1F3A]">Iris · IronTrack</span>
+                    <span>7:35</span>
+                  </div>
+                  {AVISO_MANANA}
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Cómo empezar */}
-        <section id="empezar" className="scroll-mt-16 py-20">
-          <div className="mx-auto max-w-6xl px-5">
-            <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">Cómo empezar</h2>
-            <ol className="mt-12 grid gap-6 md:grid-cols-3">
+        {/* 6 · Contra el GPS */}
+        <section className="border-t border-white/[0.06] py-16 sm:py-28">
+          <div className={CONTENEDOR}>
+            <h2 className="mx-auto max-w-4xl text-[1.85rem] font-extrabold leading-[1.12] tracking-tight sm:text-center sm:text-5xl">
+              Tu GPS te dice dónde está el camión. No te dice cuánto te costó que esté ahí.
+            </h2>
+            <div className="mx-auto mt-8 max-w-2xl space-y-4 text-base leading-relaxed text-slate-300 sm:mt-12 sm:text-lg">
+              <p>
+                Sabés que salió de Mendoza, que cruzó el paso y que llegó a San Antonio. Lo que no sabés es si ese viaje te dejó plata, cuántos
+                litros quemó de más ni si el flete cubría los costos. Esa es la diferencia entre ver tu flota y ganar plata con ella.
+              </p>
+              <p>
+                No tenés que cambiar el GPS. IronTrack usa lo que ya mide y le agrega lo que falta: cuánto ganaste en cada viaje y dónde se fue
+                la diferencia.
+              </p>
+            </div>
+
+            {/* Compu: tabla */}
+            <div className="mt-14 hidden overflow-hidden rounded-2xl border border-white/10 text-[15px] leading-snug lg:grid lg:grid-cols-[0.8fr_1fr_1.2fr_1.4fr]">
+              {['En vez de', 'Lo que hace bien', 'Lo que no hace'].map((t) => (
+                <span key={t} className="bg-white/[0.04] px-5 py-3.5 text-xs font-bold text-slate-400">
+                  {t}
+                </span>
+              ))}
+              <span className="bg-emerald-500/10 px-5 py-3.5 text-xs font-bold text-emerald-300">Lo que te queda con IronTrack</span>
+              {CONTRA_GPS.map((f) => (
+                <div key={f.enVezDe} className="contents">
+                  <span className="border-t border-white/[0.08] px-5 py-5 font-bold">{f.enVezDe}</span>
+                  <span className="border-t border-white/[0.08] px-5 py-5 text-slate-400">{f.haceBien}</span>
+                  <span className="border-t border-white/[0.08] px-5 py-5 text-slate-400">{f.noHace}</span>
+                  <span className="border-t border-white/[0.08] bg-emerald-500/[0.06] px-5 py-5 font-semibold text-emerald-100">{f.teQueda}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Teléfono y tablet: tarjetas */}
+            <ul className="mt-10 grid gap-3 md:grid-cols-2 lg:hidden">
+              {CONTRA_GPS.map((f) => (
+                <li key={f.enVezDe}>
+                  <details className="group h-full rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+                    <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                      <span className="block text-xs text-slate-500">En vez de {f.enVezDe.charAt(0).toLowerCase() + f.enVezDe.slice(1)}</span>
+                      <span className="mt-1.5 block text-[15px] font-semibold leading-snug text-emerald-100">{f.teQueda}</span>
+                      <span className="mt-2 block text-xs text-[#6FB1F2] group-open:hidden">Ver la comparación</span>
+                    </summary>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                      <b className="text-slate-300">Lo que hace bien:</b> {f.haceBien}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-400">
+                      <b className="text-slate-300">Lo que no hace:</b> {f.noHace}
+                    </p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-12 text-xl font-bold leading-snug sm:text-center sm:text-2xl">Lo que ya tenés te dice qué pasó. IronTrack te dice qué hacer.</p>
+          </div>
+        </section>
+
+        {/* 7 · Cómo empezamos */}
+        <section className="border-t border-white/[0.06] bg-[#08111F] pb-28 pt-16 sm:pb-24 sm:pt-24">
+          <div className={`${CONTENEDOR} max-w-5xl`}>
+            <h2 className="text-[1.75rem] font-extrabold tracking-tight sm:text-center sm:text-4xl">Cómo empezamos</h2>
+            <ol className="mt-10 grid gap-8 sm:mt-14 md:grid-cols-3">
               {PASOS.map((p, i) => (
-                <li key={p.titulo} className="rounded-xl border border-slate-200 p-6">
-                  <span className="inline-flex size-9 items-center justify-center rounded-full bg-[#f07c1b] font-bold text-white">{i + 1}</span>
-                  <h3 className="mt-4 text-lg font-semibold">{p.titulo}</h3>
-                  <p className="mt-2 text-slate-600">{p.texto}</p>
+                <li key={p.titulo} className="flex gap-4 md:flex-col md:gap-3">
+                  <span className="text-4xl font-extrabold leading-none text-[#F07C1B] md:text-5xl">{i + 1}</span>
+                  <div>
+                    <p className="text-lg font-bold sm:text-xl">{p.titulo}</p>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-slate-400 sm:text-base">{p.texto}</p>
+                  </div>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-
-        {/* Contacto */}
-        <section id="contacto" className="scroll-mt-16 bg-[#0b1f3a] py-20 text-white">
-          <div className="mx-auto max-w-3xl px-5 text-center">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">¿Lo querés ver con tu flota?</h2>
-            <p className="mt-4 text-lg text-slate-300">Escribinos y coordinamos una demo.</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <a
-                href={whatsapp}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#f07c1b] px-6 py-3 font-semibold text-white hover:bg-[#d96b10]"
-              >
-                <MessageCircle className="size-5" /> Escribir por WhatsApp
-              </a>
-              <a
-                href={`${URL_SISTEMA}/login`}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-6 py-3 font-semibold text-white hover:bg-white/10"
-              >
-                <LogIn className="size-5" /> Ya soy cliente: ingresar
+            <div className="mt-20 sm:mt-28 sm:text-center">
+              <p className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:mx-auto sm:max-w-2xl sm:text-4xl">
+                Cada mes sin medirlo es un mes que ya pagaste.
+              </p>
+              <a href={whatsapp} data-cta="cierre" className={`${BOTON} mt-8 h-[60px] w-full whitespace-nowrap px-4 text-[17px] sm:h-16 sm:w-auto sm:px-10 sm:text-xl`}>
+                <MessageCircle className="size-5" aria-hidden />
+                Pedir mi demo de 30 minutos
               </a>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-8 text-sm text-slate-500 sm:flex-row">
-          <Image src="/irontrack-nombre.png" alt="IronTrack · Gestión de flotas" width={123} height={24} className="h-6 w-auto" />
-          <p>© {new Date().getFullYear()} IronTrack · Gestión de flotas</p>
-          <a href={`${URL_SISTEMA}/login`} className="font-medium text-[#0f5fa8] hover:underline">
+      {/* 8 · Pie */}
+      <footer className="border-t border-white/[0.06] bg-[#03070F] pb-24 md:pb-0">
+        <div className={`${CONTENEDOR} flex flex-col gap-3 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between`}>
+          <span>IronTrack · Gestión de flotas</span>
+          <a href={`${URL_SISTEMA}/login`} className="text-slate-300 hover:text-white">
             Ingresar al sistema
           </a>
+          <span>© {new Date().getFullYear()}</span>
         </div>
       </footer>
+
+      <BarraWhatsapp href={whatsapp} texto={CTA} />
     </div>
   );
 }
