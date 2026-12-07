@@ -59,7 +59,7 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
 
   return (
     <div className="space-y-5">
-      <Encabezado titulo="Cargado vs. motor" />
+      <Encabezado titulo="Tablero de combustible" />
       <p className="text-sm text-tinta-suave">
         <b className="font-medium text-tinta">Cargado</b> es el combustible que se le puso al camión para cada viaje. <b className="font-medium text-tinta">Motor</b> es lo
         que midió la telemetría. La <b className="font-medium text-tinta">diferencia</b> es lo que se cargó de más. Todo cada 100 km, con los cierres de viaje aprobados.

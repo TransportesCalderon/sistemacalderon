@@ -45,7 +45,7 @@ export function ConciliacionPantalla() {
               onClick={() => setVista(v)}
               className={cn('rounded-md px-3 py-1.5 text-sm', vista === v ? 'bg-marca text-white' : 'bg-panel text-tinta-suave hover:text-tinta')}
             >
-              {v === 'resumen' ? 'Resumen' : v === 'viajes' ? 'Por viaje' : v === 'choferes' ? 'Por chofer' : v === 'estaciones' ? 'Por estación' : 'Comité del mes'}
+              {v === 'resumen' ? 'Tablero' : v === 'viajes' ? 'Por viaje' : v === 'choferes' ? 'Por chofer' : v === 'estaciones' ? 'Por estación' : 'Comité del mes'}
             </button>
           ))}
         </div>

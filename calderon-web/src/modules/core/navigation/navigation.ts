@@ -133,6 +133,8 @@ export const NAVEGACION: readonly GrupoMenu[] = [
     id: 'combustible',
     etiqueta: 'Combustible',
     entradas: [
+      // Migración 440: el tablero de combustible (cargado vs. motor: semana a semana, mes a mes y lo que ve Iris)
+      { href: '/analisis/consumo/cargado-vs-motor', etiqueta: 'Tablero' },
       {
         href: '/analisis/cargas',
         etiqueta: 'Cargas',
@@ -142,7 +144,7 @@ export const NAVEGACION: readonly GrupoMenu[] = [
       {
         href: '/analisis/consumo',
         etiqueta: 'Consumo y ralentí',
-        incluye: ['/analisis/consumo/cargado-vs-motor', '/analisis/consumo/ralenti'],
+        incluye: ['/analisis/consumo/ralenti'],
       },
     ],
   },
