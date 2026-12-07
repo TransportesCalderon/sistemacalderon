@@ -169,6 +169,86 @@ export function parsearInforme(raw: unknown): Informe {
 /** «Semana del 19/10 al 25/10». */
 export const textoSemana = (desde: string, hasta: string) => `Semana del ${textoPeriodo({ desde, hasta }) ?? desde}`;
 
+// Iris 25 · Iris revisa sola cada área y deja su parte (semáforo, hallazgos y preguntas para el equipo)
+export type Semaforo = 'verde' | 'amarillo' | 'rojo';
+export interface Hallazgo {
+  gravedad: 'alta' | 'media' | 'baja';
+  que: string;
+  porQue: string | null;
+  queHaria: string | null;
+}
+export interface PreguntaDeIris {
+  para: string;
+  pregunta: string;
+}
+export interface ParteDeArea {
+  id: number;
+  estado: Semaforo;
+  titulo: string;
+  hallazgos: Hallazgo[];
+  preguntas: PreguntaDeIris[];
+  /** Cuándo lo escribió y cuándo miró por última vez (si nada cambió, no lo reescribe). */
+  creadoEn: string;
+  revisadoEn: string;
+}
+export interface AreaDeIris {
+  codigo: string;
+  nombre: string;
+  pantalla: string | null;
+  revisando: boolean;
+  error: string | null;
+  parte: ParteDeArea | null;
+}
+export interface Partes {
+  areas: AreaDeIris[];
+  puedeRevisar: boolean;
+  activo: boolean;
+}
+const semaforoDe = (v: unknown): Semaforo => (v === 'verde' || v === 'rojo' ? v : 'amarillo');
+const gravedadDe = (v: unknown): Hallazgo['gravedad'] => (v === 'alta' || v === 'baja' ? v : 'media');
+
+export function parsearPartes(raw: unknown): Partes {
+  const j = obj(raw);
+  return {
+    puedeRevisar: j.puede_revisar === true,
+    activo: j.activo === true,
+    areas: arr(j.areas).map((a) => {
+      const q = a.parte && typeof a.parte === 'object' ? obj(a.parte) : null;
+      return {
+        codigo: String(a.codigo ?? ''),
+        nombre: String(a.nombre ?? ''),
+        pantalla: strN(a.pantalla),
+        revisando: a.revisando === true,
+        error: strN(a.error),
+        parte: q
+          ? {
+              id: Number(q.id),
+              estado: semaforoDe(q.estado),
+              titulo: String(q.titulo ?? ''),
+              hallazgos: arr(q.hallazgos).map((h) => ({ gravedad: gravedadDe(h.gravedad), que: String(h.que ?? ''), porQue: strN(h.por_que), queHaria: strN(h.que_haria) })),
+              preguntas: arr(q.preguntas).map((x) => ({ para: String(x.para ?? ''), pregunta: String(x.pregunta ?? '') })),
+              creadoEn: String(q.creado_en ?? ''),
+              revisadoEn: String(q.revisado_en ?? q.creado_en ?? ''),
+            }
+          : null,
+      };
+    }),
+  };
+}
+
+/** El peor semáforo entre los partes que la persona todavía no vio (null si ya vio todos). */
+export function semaforoSinVer(areas: AreaDeIris[], ultimoVisto: number): Semaforo | null {
+  const nuevos = areas.flatMap((a) => (a.parte && a.parte.id > ultimoVisto ? [a.parte.estado] : []));
+  if (nuevos.includes('rojo')) return 'rojo';
+  if (nuevos.includes('amarillo')) return 'amarillo';
+  return null; // los verdes no llaman la atención
+}
+export const ultimoParte = (areas: AreaDeIris[]) => areas.reduce((m, a) => Math.max(m, a.parte?.id ?? 0), 0);
+
+const AREAS: Record<string, string> = { operaciones: 'Operaciones', telemetria: 'Combustible y telemetría', finanzas: 'Finanzas', ventas: 'Ventas', contabilidad: 'Contabilidad', gerencia: 'Gerencia' };
+/** «operaciones» → «Operaciones» (para «Iris le preguntaría a …»). */
+export const nombreDeArea = (codigo: string) => AREAS[codigo] ?? (codigo ? codigo.charAt(0).toUpperCase() + codigo.slice(1) : 'el equipo');
+
 export const asistenteRepository = (db: Db) => {
   const ops = () => db.schema('ops');
   const leer = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
@@ -203,6 +283,14 @@ export const asistenteRepository = (db: Db) => {
     },
     async generarInforme(desde: string | null): Promise<number> {
       return leer(ops().rpc('fn_ia_informe_generar', { p_desde: desde }));
+    },
+    /** Iris 25 · Los partes de las áreas que ve quien pregunta. */
+    async partes() {
+      return parsearPartes(await leer(ops().rpc('fn_ia_partes')));
+    },
+    /** Le pide a Iris que revise ahora un área (o todas). La base exige Gerencia o TI. */
+    async revisarArea(area: string | null): Promise<number> {
+      return leer(ops().rpc('fn_ia_parte_revisar', { p_area: area }));
     },
     async valorar(turno: number, util: boolean, comentario: string | null) {
       await leer(ops().rpc('fn_ia_valorar', { p_turno: turno, p_util: util, p_comentario: comentario }));

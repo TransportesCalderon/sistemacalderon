@@ -23,3 +23,10 @@ export const generarInforme = createAction({
   schema: z.object({ desde: z.string().nullable() }),
   handler: (d, { db }) => asistenteRepository(db).generarInforme(d.desde),
 });
+
+/** Iris 25: pedirle a Iris que revise ahora un área. La base exige Gerencia o TI. */
+export const revisarArea = createAction({
+  permiso: 'ia.asistente:editar',
+  schema: z.object({ area: z.string().max(40).nullable() }),
+  handler: (d, { db }) => asistenteRepository(db).revisarArea(d.area),
+});

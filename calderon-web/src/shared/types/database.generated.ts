@@ -1353,6 +1353,8 @@ export type Database = {
       fn_ia_informes: { Args: { p_limite?: number }; Returns: Json };
       fn_ia_informe: { Args: { p_id: number }; Returns: Json };
       fn_ia_informe_generar: { Args: { p_desde?: string | null }; Returns: number };
+      fn_ia_parte_revisar: { Args: { p_area?: string | null }; Returns: number };
+      fn_ia_partes: { Args: Record<string, never>; Returns: Json };
       fn_ia_leer: { Args: { p_tipo: string; p_imagen_base64: string; p_media_type?: string }; Returns: number };
       fn_ia_resultado: { Args: { p_lectura: number }; Returns: Json };
       fn_ia_marcar_usada: { Args: { p_lectura: number; p_guardado: Json }; Returns: undefined };

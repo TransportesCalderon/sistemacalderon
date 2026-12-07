@@ -4,13 +4,25 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AudioLines, History, LoaderCircle, MessageSquarePlus, Mic, Printer, Send, Square, ThumbsDown, ThumbsUp, TriangleAlert, Users, Volume2, X } from 'lucide-react';
+import { AudioLines, ClipboardList, History, LoaderCircle, MessageSquarePlus, Mic, Printer, Send, Square, ThumbsDown, ThumbsUp, TriangleAlert, Users, Volume2, X } from 'lucide-react';
 import Image from 'next/image';
 import { useCan } from '@/modules/core/permissions/can';
 import { cn } from '@/shared/lib/cn';
 import { browserDb } from '@/shared/supabase/browser';
-import { asistenteRepository, cuandoConversacion, textoPeriodo, textoSemana, type Fuente, type Turno } from './asistente';
-import { generarInforme, preguntarAsistente, valorarRespuesta } from './asistente.actions';
+import {
+  asistenteRepository,
+  cuandoConversacion,
+  nombreDeArea,
+  semaforoSinVer,
+  textoPeriodo,
+  textoSemana,
+  ultimoParte,
+  type AreaDeIris,
+  type Fuente,
+  type Semaforo,
+  type Turno,
+} from './asistente';
+import { generarInforme, preguntarAsistente, revisarArea, valorarRespuesta } from './asistente.actions';
 import { parsearMarkdown, type Bloque, type Trozo } from './markdown';
 import { imprimirRespuesta } from './imprimir';
 import irisLogo from './iris-logo.png';
@@ -63,6 +75,35 @@ function textoDeCorte(e: unknown): string {
 }
 const repo = () => asistenteRepository(browserDb());
 
+/** Iris 25 · Hasta qué parte vio esta persona en este navegador (para el punto de color del botón). */
+const CLAVE_PARTES = 'iris.partes.visto';
+function leerParteVisto(): number {
+  try {
+    const n = Number(window.localStorage.getItem(CLAVE_PARTES));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+function guardarParteVisto(id: number) {
+  try {
+    window.localStorage.setItem(CLAVE_PARTES, String(id));
+  } catch {
+    // sin almacenamiento: el punto vuelve a aparecer, nada más
+  }
+}
+const COLOR_SEMAFORO: Record<Semaforo, string> = { verde: 'bg-exito', amarillo: 'bg-alerta', rojo: 'bg-error' };
+const TEXTO_SEMAFORO: Record<Semaforo, string> = { verde: 'En orden', amarillo: 'Para mirar', rojo: 'No puede esperar' };
+const usePartes = (activo: boolean) =>
+  useQuery({
+    queryKey: ['ia', 'asistente', 'partes'],
+    queryFn: () => repo().partes(),
+    enabled: activo,
+    staleTime: 60_000,
+    retry: false, // si falta la migración Iris 25, no insiste
+    refetchInterval: (q) => (q.state.data?.areas.some((a) => a.revisando) ? 8_000 : 5 * 60_000),
+  });
+
 /** El logo de Iris (el ojo), sin letras. */
 function IrisLogo({ className }: { className?: string }) {
   return <Image src={irisLogo} alt="" aria-hidden className={cn('shrink-0 object-contain', className)} />;
@@ -81,8 +122,22 @@ export function BotonAsistente() {
     enabled: permitido,
     staleTime: 60_000,
   });
+  // Iris 25: los partes los ve cada uno según su área, aunque no pueda preguntarle a Iris
+  const partes = usePartes(permitido);
   const [abierto, setAbierto] = useState(false);
-  if (!permitido || !estado.data?.puede) return null;
+  const [visto, setVisto] = useState(0);
+  useEffect(() => setVisto(leerParteVisto()), []);
+  const areas = partes.data?.areas ?? [];
+  const puede = estado.data?.puede === true;
+  if (!permitido || (!puede && areas.length === 0)) return null;
+  const punto = semaforoSinVer(areas, visto);
+  const marcarVisto = () => {
+    const u = ultimoParte(areas);
+    if (u > visto) {
+      guardarParteVisto(u);
+      setVisto(u);
+    }
+  };
   return (
     <>
       {!abierto && (
@@ -95,22 +150,66 @@ export function BotonAsistente() {
           className="fixed right-5 z-[1040] grid size-14 place-items-center rounded-full border border-borde bg-panel shadow-lg transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-marca"
         >
           <IrisLogo className="size-10" />
+          {punto && <span aria-label={`Iris tiene un parte nuevo: ${TEXTO_SEMAFORO[punto].toLowerCase()}`} className={cn('absolute right-0 top-0 size-4 rounded-full border-2 border-panel', COLOR_SEMAFORO[punto])} />}
         </button>
       )}
       {/* Fuera de la barra (su desenfoque encierra a los elementos fijos): directo en el body */}
-      {abierto && createPortal(<PanelAsistente onCerrar={() => setAbierto(false)} onCambio={() => void estado.refetch()} />, document.body)}
+      {abierto &&
+        createPortal(
+          puede ? (
+            <PanelAsistente onCerrar={() => setAbierto(false)} onCambio={() => void estado.refetch()} conPartes={areas.length > 0} empezarEnPartes={punto !== null} onPartesVistos={marcarVisto} />
+          ) : (
+            <PanelSoloPartes onCerrar={() => setAbierto(false)} onPartesVistos={marcarVisto} />
+          ),
+          document.body,
+        )}
     </>
   );
 }
 
-function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio: () => void }) {
+/** Iris 25 · Quien no le puede preguntar a Iris igual ve los partes de su área. */
+function PanelSoloPartes({ onCerrar, onPartesVistos }: { onCerrar: () => void; onPartesVistos: () => void }) {
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) onCerrar();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [onCerrar]);
+  return (
+    <aside role="dialog" aria-label="Los partes de Iris" className="fixed bottom-0 right-0 top-14 z-[1050] flex w-full max-w-[540px] flex-col border-l border-borde bg-panel shadow-2xl">
+      <div className="flex items-center gap-2 border-b border-borde px-4 py-2">
+        <IrisLogo className="size-6" />
+        <p className="flex-1 text-sm font-semibold text-tinta">Lo que ve Iris</p>
+        <button type="button" onClick={onCerrar} aria-label="Cerrar a Iris" title="Cerrar (Esc)" className="rounded-md p-1.5 text-tinta-suave hover:bg-hover">
+          <X className="size-5" />
+        </button>
+      </div>
+      <PartesVista onVistos={onPartesVistos} onCerrar={onCerrar} />
+    </aside>
+  );
+}
+
+function PanelAsistente({
+  onCerrar,
+  onCambio,
+  conPartes,
+  empezarEnPartes,
+  onPartesVistos,
+}: {
+  onCerrar: () => void;
+  onCambio: () => void;
+  conPartes: boolean;
+  empezarEnPartes: boolean;
+  onPartesVistos: () => void;
+}) {
   const { data: est } = useQuery({ queryKey: ['ia', 'asistente', 'estado'], queryFn: () => repo().estado(), staleTime: 60_000 });
   const [conversacion, setConversacion] = useState<number | null>(null);
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [vista, setVista] = useState<'preguntar' | 'informes' | 'anteriores'>('preguntar');
+  const [vista, setVista] = useState<'preguntar' | 'informes' | 'anteriores' | 'partes'>(conPartes && empezarEnPartes ? 'partes' : 'preguntar');
   // Iris 23: abriendo una conversación guardada (la última al abrir el panel, o una de «Anteriores»)
   const [abriendo, setAbriendo] = useState(false);
   const [reunion, setReunion] = useState(false);
@@ -442,6 +541,12 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
           <PestanaPanel activa={vista === 'preguntar'} onClick={() => setVista('preguntar')}>
             Iris
           </PestanaPanel>
+          {/* Iris 25: lo que Iris vio al revisar sola cada área */}
+          {conPartes && (
+            <PestanaPanel activa={vista === 'partes'} onClick={() => setVista('partes')}>
+              Partes
+            </PestanaPanel>
+          )}
           {/* IA-4: los informes de los lunes */}
           <PestanaPanel activa={vista === 'informes'} onClick={() => setVista('informes')}>
             Informes semanales
@@ -459,7 +564,7 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
           </button>
         )}
         {/* Iris 23: las conversaciones guardadas, para volver a abrirlas */}
-        {!reunion && (
+        {!reunion && vista !== 'partes' && (
           <button
             type="button"
             onClick={() => setVista(vista === 'anteriores' ? 'preguntar' : 'anteriores')}
@@ -470,7 +575,7 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
             <History className="size-4" /> Anteriores
           </button>
         )}
-        {vista !== 'informes' && turnos.length > 0 && (
+        {vista !== 'informes' && vista !== 'partes' && turnos.length > 0 && (
           <button type="button" onClick={nueva} className="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-tinta-suave hover:bg-hover">
             <MessageSquarePlus className="size-4" /> Nueva
           </button>
@@ -553,6 +658,8 @@ function PanelAsistente({ onCerrar, onCambio }: { onCerrar: () => void; onCambio
       )}
       {vista === 'informes' ? (
         <InformesVista />
+      ) : vista === 'partes' ? (
+        <PartesVista onVistos={onPartesVistos} onCerrar={onCerrar} />
       ) : vista === 'anteriores' ? (
         <ConversacionesVista actual={conversacion} abriendo={abriendo} error={error} onAbrir={(id) => void abrirConversacion(id)} onVolver={() => setVista('preguntar')} />
       ) : (
@@ -924,6 +1031,121 @@ function InformesVista() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * Iris 25 · Los partes: lo que Iris vio al revisar sola cada área (cada media hora, de día). Por área: el semáforo, una
+ * frase, los hallazgos (qué pasa, por qué importa y qué haría) y las preguntas que le haría al equipo.
+ * Cada persona ve las áreas de su rol. Iris todavía no cambia nada: propone.
+ */
+function PartesVista({ onVistos, onCerrar }: { onVistos: () => void; onCerrar: () => void }) {
+  const partes = usePartes(true);
+  const [pidiendo, setPidiendo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const vistos = useRef(onVistos);
+  vistos.current = onVistos;
+  const d = partes.data;
+  const ultimo = d ? ultimoParte(d.areas) : 0;
+  useEffect(() => {
+    if (ultimo > 0) vistos.current();
+  }, [ultimo]);
+  const revisar = async (area: string) => {
+    setError(null);
+    setPidiendo(area);
+    const r = await revisarArea({ area });
+    setPidiendo(null);
+    if (!r.ok) return setError(r.error.mensaje);
+    void partes.refetch();
+  };
+  return (
+    <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <p className="text-sm text-tinta-suave">
+        Iris revisa sola cada área cada media hora, de día, y deja acá lo que ve. Por ahora propone: no cambia nada en el sistema.
+      </p>
+      {d && !d.activo && <p className="rounded-md bg-alerta-suave p-3 text-sm text-alerta">Las revisiones automáticas de Iris están apagadas. Las prende TI.</p>}
+      {partes.isPending && (
+        <p className="flex items-center gap-2 text-sm text-tinta-suave">
+          <LoaderCircle className="size-4 animate-spin" /> Buscando…
+        </p>
+      )}
+      {partes.isError && (
+        <p className="text-sm text-error">
+          No se pudieron leer los partes. Si dice que la función no existe, falta correr la migración <b>iris_25_partes_por_area</b>.
+        </p>
+      )}
+      {error && <p className="text-sm text-error">{error}</p>}
+      {(d?.areas ?? []).map((a) => (
+        <ParteDeAreaVista key={a.codigo} a={a} puedeRevisar={d?.puedeRevisar === true} pidiendo={pidiendo === a.codigo} onRevisar={() => void revisar(a.codigo)} onIr={onCerrar} />
+      ))}
+    </div>
+  );
+}
+
+const GRAVEDAD: Record<'alta' | 'media' | 'baja', { texto: string; clase: string }> = {
+  alta: { texto: 'Urgente', clase: 'bg-error-suave text-error' },
+  media: { texto: 'Para mirar', clase: 'bg-alerta-suave text-alerta' },
+  baja: { texto: 'A tener en cuenta', clase: 'bg-hover text-tinta-suave' },
+};
+
+function ParteDeAreaVista({ a, puedeRevisar, pidiendo, onRevisar, onIr }: { a: AreaDeIris; puedeRevisar: boolean; pidiendo: boolean; onRevisar: () => void; onIr: () => void }) {
+  const p = a.parte;
+  const ocupada = a.revisando || pidiendo;
+  return (
+    <section className="space-y-3 rounded-lg border border-borde p-3">
+      <div className="flex items-center gap-2">
+        <span className={cn('size-3 shrink-0 rounded-full', p ? COLOR_SEMAFORO[p.estado] : 'bg-borde')} aria-hidden />
+        <h3 className="flex-1 text-sm font-semibold text-tinta">{a.nombre}</h3>
+        {p && <span className="text-xs text-tinta-suave">{TEXTO_SEMAFORO[p.estado]} · miró {cuandoConversacion(p.revisadoEn)}</span>}
+      </div>
+      {!p && !ocupada && <p className="text-sm text-tinta-suave">{a.error ? `Iris no pudo revisar esta área: ${a.error}.` : 'Iris todavía no revisó esta área.'}</p>}
+      {p && <p className="text-sm font-medium text-tinta">{p.titulo}</p>}
+      {p && p.hallazgos.length > 0 && (
+        <ul className="space-y-2.5">
+          {p.hallazgos.map((h, i) => (
+            <li key={i} className="space-y-1 text-sm">
+              <p>
+                <span className={cn('mr-1.5 rounded px-1.5 py-0.5 text-xs font-medium', GRAVEDAD[h.gravedad].clase)}>{GRAVEDAD[h.gravedad].texto}</span>
+                <span className="text-tinta">{h.que}</span>
+              </p>
+              {h.porQue && <p className="text-tinta-suave">Por qué importa: {h.porQue}</p>}
+              {h.queHaria && (
+                <p className="text-tinta">
+                  <span className="font-medium text-marca">Iris haría:</span> {h.queHaria}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {p && p.preguntas.length > 0 && (
+        <div className="space-y-1 rounded-md bg-marca-suave p-2.5 text-sm">
+          <p className="font-medium text-tinta">Iris quiere preguntar</p>
+          {p.preguntas.map((q, i) => (
+            <p key={i} className="text-tinta">
+              <span className="text-tinta-suave">A {nombreDeArea(q.para)}:</span> {q.pregunta}
+            </p>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center gap-3 text-xs">
+        {ocupada && (
+          <span className="flex items-center gap-1 text-tinta-suave">
+            <LoaderCircle className="size-3.5 animate-spin" /> Iris está revisando…
+          </span>
+        )}
+        {a.pantalla && (
+          <Link href={a.pantalla} onClick={onIr} className="text-marca hover:underline">
+            Ir a la pantalla
+          </Link>
+        )}
+        {puedeRevisar && !ocupada && (
+          <button type="button" onClick={onRevisar} className="ml-auto flex items-center gap-1 rounded-md border border-borde px-2 py-1 hover:bg-hover">
+            <ClipboardList className="size-3.5" /> Revisar ahora
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
