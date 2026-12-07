@@ -54,6 +54,7 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
     );
   }
   const filas = cada === 'semana' ? data.semanas : data.meses;
+  const conAntes = data.flotaAntes.viajes > 0;
   const etiqueta = (f: FilaCvm) => (cada === 'semana' ? diaMes(f.desde) : nombreMes(f.desde).split(' ')[0]!.slice(0, 3));
   const nombre = (f: FilaCvm) => (cada === 'semana' ? `Semana del ${diaMes(f.desde)}` : nombreMes(f.desde).replace(/^./, (c) => c.toUpperCase()));
 
@@ -73,13 +74,13 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
         <>
           {/* Las últimas 4 semanas contra las 4 anteriores */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Numero titulo="Se carga" valor={`${l1(data.flota.l100Cargado)} L/100 km`} ahora={data.flota.l100Cargado} antes={data.flotaAntes.l100Cargado} />
-            <Numero titulo="Mide el motor" valor={`${l1(data.flota.l100Motor)} L/100 km`} ahora={data.flota.l100Motor} antes={data.flotaAntes.l100Motor} />
+            <Numero titulo="Se carga" valor={`${l1(data.flota.l100Cargado)} L/100 km`} ahora={data.flota.l100Cargado} antes={conAntes ? data.flotaAntes.l100Cargado : null} />
+            <Numero titulo="Mide el motor" valor={`${l1(data.flota.l100Motor)} L/100 km`} ahora={data.flota.l100Motor} antes={conAntes ? data.flotaAntes.l100Motor : null} />
             <Numero
               titulo="Diferencia"
               valor={`${l1(data.flota.difL100)} L/100 km`}
               ahora={data.flota.difL100}
-              antes={data.flotaAntes.difL100}
+              antes={conAntes ? data.flotaAntes.difL100 : null}
               detalle={data.flota.difPct === null ? undefined : `${l1(data.flota.difPct)} % sobre lo del motor`}
               tono={tonoDiferencia(data.flota.difPct, data.umbrales)}
             />
@@ -87,13 +88,25 @@ export function CargadoVsMotorResumen({ onVerViajes }: { onVerViajes: () => void
               titulo="Litros de diferencia"
               valor={`${l0(data.flota.difL)} L`}
               ahora={data.flota.difL}
-              antes={data.flotaAntes.viajes > 0 ? data.flotaAntes.difL : null}
+              antes={conAntes ? data.flotaAntes.difL : null}
+              unidad="L"
               piso={1}
               sinDecimales
               detalle={`en ${data.flota.viajes} viajes y ${l0(data.flota.km)} km`}
             />
           </div>
-          <p className="-mt-2 text-xs text-tinta-suave">Últimas 4 semanas, comparadas con las 4 anteriores.</p>
+          <p className="-mt-2 text-xs text-tinta-suave">Últimas 4 semanas, comparadas con las 4 anteriores («antes»).</p>
+
+          {data.flotaAntes.viajes > 0 && (
+            <section className={cn(TARJETA, 'space-y-3 p-4')} aria-label="Antes y ahora">
+              <h2 className="font-medium text-tinta">Antes y ahora: ¿mejoró o empeoró?</h2>
+              <AntesYAhora ahora={data.flota} antes={data.flotaAntes} />
+              <p className="text-xs text-tinta-suave">
+                El punto gris es cómo estaba en las 4 semanas anteriores ({data.flotaAntes.viajes} viajes) y el de color, las últimas 4 ({data.flota.viajes} viajes). Hacia la
+                izquierda es menos combustible: mejor.
+              </p>
+            </section>
+          )}
 
           <div className="flex gap-1" role="tablist" aria-label="Cada cuánto">
             {(['semana', 'mes'] as const).map((c) => (
@@ -262,13 +275,21 @@ function Parte({ titulo, frases, suave }: { titulo: string; frases: string[]; su
 }
 
 /** «bajó 0,4» en verde, «subió 0,6» en ámbar: en la diferencia y en el consumo, bajar es mejorar. */
-function Cambio({ ahora, antes, piso = 0.1, sinDecimales }: { ahora: number | null; antes: number | null; piso?: number; sinDecimales?: boolean }) {
+function Cambio({ ahora, antes, piso = 0.1, sinDecimales, unidad }: { ahora: number | null; antes: number | null; piso?: number; sinDecimales?: boolean; unidad?: string }) {
   const x = tendencia(ahora, antes, piso);
-  if (x === null) return <span className="text-tinta-suave">—</span>;
+  if (x === null || antes === null) return <span className="text-tinta-suave">—</span>;
   const Icono = x === 'bajo' ? ArrowDownRight : x === 'subio' ? ArrowUpRight : Minus;
+  const f = (v: number) => formatearNumero(v, sinDecimales ? 0 : 1);
   return (
-    <span className={cn('inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap', x === 'bajo' ? 'text-exito' : x === 'subio' ? 'text-alerta' : 'text-tinta-suave')}>
-      <Icono className="size-3.5" aria-hidden /> {textoTendencia(ahora, antes, (v) => formatearNumero(v, sinDecimales ? 0 : 1), piso)}
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs whitespace-nowrap">
+      {/* El dato con el que se compara, siempre a la vista */}
+      <span className="text-tinta-suave tabular-nums">
+        antes {f(antes)}
+        {unidad ? ` ${unidad}` : ''}
+      </span>
+      <span className={cn('inline-flex items-center gap-0.5 font-medium', x === 'bajo' ? 'text-exito' : x === 'subio' ? 'text-alerta' : 'text-tinta-suave')}>
+        <Icono className="size-3.5" aria-hidden /> {textoTendencia(ahora, antes, f, piso)}
+      </span>
     </span>
   );
 }
@@ -282,6 +303,7 @@ function Numero({
   tono,
   piso,
   sinDecimales,
+  unidad,
 }: {
   titulo: string;
   valor: string;
@@ -291,15 +313,16 @@ function Numero({
   tono?: ReturnType<typeof tonoDiferencia>;
   piso?: number;
   sinDecimales?: boolean;
+  unidad?: string;
 }) {
   return (
     <div className={cn(TARJETA, 'p-4')}>
       <p className="text-xs font-medium text-tinta-suave">{titulo}</p>
       <p className={cn('mt-1 text-2xl font-semibold tabular-nums', tono === 'alto' ? 'text-error' : tono === 'atencion' ? 'text-alerta' : 'text-tinta')}>{valor}</p>
-      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-tinta-suave">
-        <Cambio ahora={ahora} antes={antes} piso={piso} sinDecimales={sinDecimales} />
-        {detalle && <span>{detalle}</span>}
+      <p className="mt-0.5">
+        <Cambio ahora={ahora} antes={antes} piso={piso} sinDecimales={sinDecimales} unidad={unidad} />
       </p>
+      {detalle && <p className="mt-0.5 text-xs text-tinta-suave">{detalle}</p>}
     </div>
   );
 }
@@ -378,6 +401,68 @@ function Ayuda({ x, children }: { x: number; children: React.ReactNode }) {
     >
       {children}
     </div>
+  );
+}
+
+/**
+ * Antes y ahora, renglón por renglón: un punto gris (las 4 semanas anteriores) y uno de color (las últimas 4), unidos por
+ * una flecha. «Se carga» y «Mide el motor» comparten la escala; la diferencia tiene la suya. Menos es mejor.
+ */
+function AntesYAhora({ ahora, antes }: { ahora: FilaCvm; antes: FilaCvm }) {
+  const renglones = [
+    { titulo: 'Se carga', a: antes.l100Cargado, b: ahora.l100Cargado, color: NARANJA, grupo: 0 },
+    { titulo: 'Mide el motor', a: antes.l100Motor, b: ahora.l100Motor, color: AZUL, grupo: 0 },
+    { titulo: 'Diferencia', a: antes.difL100, b: ahora.difL100, color: '#7a5af8', grupo: 1 },
+  ];
+  const W = 760;
+  const IZQ = 130;
+  const DER = 190;
+  const ALTO = 54;
+  const escalaDe = (grupo: number) => {
+    const v = renglones.filter((r) => r.grupo === grupo).flatMap((r) => [r.a, r.b]).filter((x): x is number => x !== null);
+    const min = Math.min(...v);
+    const max = Math.max(...v);
+    const margen = Math.max((max - min) * 0.35, grupo === 0 ? 0.6 : 0.3);
+    return { min: min - margen, max: max + margen };
+  };
+  const escalas = [escalaDe(0), escalaDe(1)];
+  return (
+    <svg viewBox={`0 0 ${W} ${renglones.length * ALTO + 6}`} className="h-auto w-full" role="img" aria-label="Antes y ahora: lo que se carga, lo que mide el motor y la diferencia, en litros cada 100 km">
+      {renglones.map((r, i) => {
+        const e = escalas[r.grupo]!;
+        const x = (v: number) => IZQ + ((v - e.min) / (e.max - e.min || 1)) * (W - IZQ - DER);
+        const cy = i * ALTO + ALTO / 2 + 6;
+        const t = tendencia(r.b, r.a);
+        const hay = r.a !== null && r.b !== null;
+        // Las etiquetas de los dos puntos no se pisan: la del que está más a la izquierda va a su izquierda
+        const izq = hay && r.a! <= r.b! ? 'a' : 'b';
+        return (
+          <g key={r.titulo}>
+            {i === 2 && <line x1={0} x2={W} y1={i * ALTO + 4} y2={i * ALTO + 4} stroke="currentColor" className="text-borde" strokeWidth={1} strokeDasharray="3 4" />}
+            <text x={0} y={cy + 4} className="fill-tinta text-[14px] font-medium">
+              {r.titulo}
+            </text>
+            <line x1={IZQ} x2={W - DER} y1={cy} y2={cy} stroke="currentColor" className="text-borde" strokeWidth={1} />
+            {hay && (
+              <>
+                <line x1={x(r.a!)} x2={x(r.b!)} y1={cy} y2={cy} stroke={r.color} strokeWidth={4} strokeLinecap="round" opacity={0.45} />
+                <circle cx={x(r.a!)} cy={cy} r={7} className="fill-tinta-suave" opacity={0.7} />
+                <circle cx={x(r.b!)} cy={cy} r={8} fill={r.color} />
+                <text x={x(r.a!) + (izq === 'a' ? -12 : 12)} y={cy - 12} textAnchor={izq === 'a' ? 'end' : 'start'} className="fill-tinta-suave text-[12px] tabular-nums">
+                  antes {l1(r.a)}
+                </text>
+                <text x={x(r.b!) + (izq === 'b' ? -12 : 12)} y={cy + 22} textAnchor={izq === 'b' ? 'end' : 'start'} className="fill-tinta text-[13px] font-semibold tabular-nums">
+                  ahora {l1(r.b)}
+                </text>
+                <text x={W} y={cy + 5} textAnchor="end" className={cn('text-[13px] font-medium', t === 'bajo' ? 'fill-exito' : t === 'subio' ? 'fill-alerta' : 'fill-tinta-suave')}>
+                  {t === 'igual' ? 'igual que antes' : `${textoTendencia(r.b, r.a, (v) => formatearNumero(v, 1))} · ${t === 'bajo' ? 'mejoró' : 'empeoró'}`}
+                </text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
