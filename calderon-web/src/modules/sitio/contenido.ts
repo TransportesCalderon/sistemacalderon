@@ -136,3 +136,67 @@ export const PASOS: readonly { titulo: string; texto: string }[] = [
   { titulo: 'Te mostramos el sistema', texto: 'Una demo con tus rutas y tu forma de operar.' },
   { titulo: 'Cargamos tu flota', texto: 'Camiones, choferes, clientes y saldos iniciales: arrancás con todo listo.' },
 ];
+
+/** Sección «Un día en una transportista usando IronTrack» (aprobada). Las imágenes de cada momento están en un-dia.tsx. */
+export interface MomentoDia {
+  hora: string;
+  quien: string;
+  texto: string;
+}
+
+export const DIA_TITULO = 'Un día en una transportista usando IronTrack';
+export const DIA_BAJADA = 'Un viaje de Mendoza a San Antonio. Del chofer a Gerencia, en un solo día.';
+export const DIA_CIERRE = 'Un día. Ninguna planilla. Ninguna llamada para preguntar.';
+
+export const DIA: readonly MomentoDia[] = [
+  {
+    hora: '6:40',
+    quien: 'Martín, el chofer',
+    texto:
+      'Abre el teléfono antes de arrancar. Ya tiene su viaje a San Antonio, la carga de Andina Frutas y cuántos litros cargar para cruzar la cordillera.',
+  },
+  {
+    hora: '7:35',
+    quien: 'Gerencia',
+    texto:
+      'Antes del primer mate, Iris le manda lo que tiene que decidir hoy: un viaje cerrado con 175 litros de diferencia y un pedido de dinero pasado del tope.',
+  },
+  {
+    hora: '8:10',
+    quien: 'Martín, en la estación',
+    texto: 'Carga 480 litros en Uspallata y le saca una foto al ticket. Cuando llega el remito de la estación, se cruza solo con esa carga.',
+  },
+  {
+    hora: '9:30',
+    quien: 'Martín, en la aduana',
+    texto:
+      'Paga un trámite con la plata del viaje y sube la foto del comprobante. Administración lo aprueba desde la oficina, sin papeles que viajen.',
+  },
+  {
+    hora: '11:00',
+    quien: 'La oficina',
+    texto: 'Martín pide plata para el regreso. El pedido llega con lo que ya generó y lo que rindió: se aprueba en un toque.',
+  },
+  {
+    hora: '13:20',
+    quien: 'El cliente',
+    texto: 'Andina Frutas mira dónde va su carga sin llamar a nadie: ya cruzó el paso y llega a San Antonio a las 16.',
+  },
+  {
+    hora: '16:10',
+    quien: 'La entrega',
+    texto: 'La carga llega. El flete queda listo para facturar en dólares y el cobro ya aparece en la caja de la semana que viene.',
+  },
+  {
+    hora: '18:00',
+    quien: 'El cierre',
+    texto:
+      'Otro camión vuelve a la base y su viaje se cierra litro por litro: lo cargado contra lo que consumió el motor. Si falta, queda a cargo de quien corresponde, con acta.',
+  },
+  {
+    hora: '19:30',
+    quien: 'Gerencia',
+    texto:
+      'Le pregunta a Iris si le conviene un flete a Asunción a 2.800 dólares. Iris hace la cuenta con los costos reales y le dice cuánto pedir para ganar el 30 %. Decide antes de cenar.',
+  },
+];
