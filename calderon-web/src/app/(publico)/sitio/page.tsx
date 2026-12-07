@@ -80,7 +80,7 @@ function Telefono() {
           </div>
         </div>
       </div>
-      <p className="text-xs text-slate-500">Conversación de ejemplo</p>
+      <p className="text-xs text-slate-300">Conversación de ejemplo</p>
     </div>
   );
 }
@@ -89,9 +89,9 @@ export default function SitioPage() {
   const whatsapp = linkWhatsapp();
 
   return (
-    <div className="min-h-screen bg-[#050B16] text-white antialiased [color-scheme:dark] selection:bg-[#F07C1B]/40">
+    <div className="min-h-screen bg-[#0B1628] text-white antialiased [color-scheme:dark] selection:bg-[#F07C1B]/40">
       {/* Encabezado */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#050B16]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/[0.10] bg-[#0B1628]/80 backdrop-blur-md">
         <div className={`${CONTENEDOR} flex h-14 items-center justify-between sm:h-16`}>
           <a href="#inicio" className="flex items-center gap-2.5" aria-label="IronTrack, inicio">
             <Image src="/icono-192.png" alt="" width={32} height={32} className="size-8" priority />
@@ -99,7 +99,7 @@ export default function SitioPage() {
               Iron<span className="text-[#F07C1B]">Track</span>
             </span>
           </a>
-          <a href={`${URL_SISTEMA}/login`} className="rounded-lg px-2 py-3 text-sm text-slate-400 hover:text-white">
+          <a href={`${URL_SISTEMA}/login`} className="rounded-lg px-2 py-3 text-sm text-slate-200 hover:text-white">
             Ingresar
           </a>
         </div>
@@ -114,13 +114,13 @@ export default function SitioPage() {
           />
           <div className={`${CONTENEDOR} relative grid items-center gap-12 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24`}>
             <div className={s.entrar}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 sm:text-xs">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-200 sm:text-xs">
                 Para dueños y gerentes de empresas de transporte
               </p>
               <h1 className="mt-4 text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]">
                 Tu transporte factura. La pregunta es cuánto te queda.
               </h1>
-              <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-300 sm:text-lg">
+              <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-100 sm:text-lg">
                 Combustible que se paga y no llega al motor. Fletes aceptados por debajo del costo. Plata entregada a choferes que nunca se
                 rinde. Ninguna de esas pérdidas aparece en la factura: IronTrack te las pone en números, viaje por viaje, antes de que cierre
                 el mes.
@@ -129,7 +129,7 @@ export default function SitioPage() {
                 <MessageCircle className="size-5" aria-hidden />
                 {CTA}
               </a>
-              <p className="mt-3 max-w-md text-[13px] leading-relaxed text-slate-500 sm:text-sm">
+              <p className="mt-3 max-w-md text-[13px] leading-relaxed text-slate-300 sm:text-sm">
                 30 minutos por videollamada. Te mostramos las tres pérdidas más comunes de una transportista y cómo se ven con tus viajes. Sin
                 compromiso.
               </p>
@@ -141,7 +141,7 @@ export default function SitioPage() {
 
           {/* Franja y prueba de origen */}
           <div className={`${CONTENEDOR} relative pb-12 pt-8 sm:pb-16`}>
-            <div className="border-t border-white/[0.08] pt-8">
+            <div className="border-t border-white/[0.12] pt-8">
               <ul className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
                 {FRANJA.map((t, i) => {
                   const Icono = ICONOS_FRANJA[i] ?? TrendingUp;
@@ -155,7 +155,7 @@ export default function SitioPage() {
                   );
                 })}
               </ul>
-              <p className="mt-6 flex items-start gap-2.5 text-[13px] leading-relaxed text-slate-500 sm:items-center sm:text-sm">
+              <p className="mt-6 flex items-start gap-2.5 text-[13px] leading-relaxed text-slate-300 sm:items-center sm:text-sm">
                 <span aria-hidden className="mt-1 flex shrink-0 gap-1 sm:mt-0">
                   <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#74ACDF_33%,#fff_33%_66%,#74ACDF_66%)]" />
                   <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#fff_50%,#D52B1E_50%)]" />
@@ -167,25 +167,25 @@ export default function SitioPage() {
         </section>
 
         {/* 2 · Hoy contra con Iris */}
-        <section className="border-t border-white/[0.06] bg-[#08111F] py-16 sm:py-24">
+        <section className="border-t border-white/[0.10] bg-[#102038] py-16 sm:py-24">
           <div className={`${CONTENEDOR} max-w-5xl`}>
             <h2 className="text-center text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">
               Tu día hoy contra tu día con Iris
             </h2>
             <div className="mt-10 hidden grid-cols-2 gap-x-12 md:grid">
-              <p className="pb-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Hoy</p>
+              <p className="pb-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Hoy</p>
               <p className="pb-4 text-xs font-bold uppercase tracking-[0.12em] text-[#6FB1F2]">Con Iris</p>
               {HOY_CON_IRIS.map((f) => (
                 <div key={f.hoy} className="contents">
-                  <p className="border-t border-white/[0.08] py-6 text-lg leading-snug text-slate-500">{f.hoy}</p>
-                  <p className="border-t border-white/[0.08] py-6 text-lg font-semibold leading-snug">{f.conIris}</p>
+                  <p className="border-t border-white/[0.12] py-6 text-lg leading-snug text-slate-400">{f.hoy}</p>
+                  <p className="border-t border-white/[0.12] py-6 text-lg font-semibold leading-snug">{f.conIris}</p>
                 </div>
               ))}
             </div>
             <ul className="mt-8 flex flex-col gap-3 md:hidden">
               {HOY_CON_IRIS.map((f) => (
-                <li key={f.hoy} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
-                  <p className="text-[15px] leading-snug text-slate-500 line-through decoration-slate-600">{f.hoy}</p>
+                <li key={f.hoy} className="rounded-2xl border border-white/[0.12] bg-white/[0.02] p-4">
+                  <p className="text-[15px] leading-snug text-slate-400 line-through decoration-slate-500">{f.hoy}</p>
                   <p className="mt-2.5 flex gap-2 text-[17px] font-semibold leading-snug">
                     <span className="text-[#6FB1F2]" aria-hidden>
                       →
@@ -199,10 +199,10 @@ export default function SitioPage() {
         </section>
 
         {/* 3 · Combustible */}
-        <section className="border-t border-white/[0.06] pt-16 sm:pt-28">
+        <section className="border-t border-white/[0.10] pt-16 sm:pt-28">
           <div className={CONTENEDOR}>
             <h2 className="max-w-3xl text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">Estás pagando combustible que nadie usó.</h2>
-            <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-slate-300 sm:text-xl">
+            <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-slate-100 sm:text-xl">
               No hace falta que nadie robe para perder plata. Alcanza con una carga mal anotada, un tanque que baja de noche con el camión parado
               o un ticket que nadie cruza con el motor. Cada uno es poco. Todos juntos, cada mes, son un camión entero.
             </p>
@@ -211,7 +211,7 @@ export default function SitioPage() {
               <div>
                 <p className="mb-4 text-lg font-bold sm:text-xl">Hacé la cuenta con tu flota:</p>
                 <div className="overflow-hidden rounded-2xl border border-white/10">
-                  <div className="hidden grid-cols-[2fr_1fr_1fr] bg-white/[0.04] text-xs text-slate-400 sm:grid">
+                  <div className="hidden grid-cols-[2fr_1fr_1fr] bg-white/[0.04] text-xs text-slate-200 sm:grid">
                     <span className="px-5 py-3" />
                     <span className="px-5 py-3 text-right">Por camión, por mes</span>
                     <span className="px-5 py-3 text-right">Con 20 camiones</span>
@@ -219,19 +219,19 @@ export default function SitioPage() {
                   {CUENTA_COMBUSTIBLE.map((f) => (
                     <div
                       key={f.concepto}
-                      className={`grid grid-cols-2 gap-y-1 border-t border-white/[0.08] px-4 py-4 first:border-t-0 sm:grid-cols-[2fr_1fr_1fr] sm:px-0 sm:py-0 sm:first:border-t ${
+                      className={`grid grid-cols-2 gap-y-1 border-t border-white/[0.12] px-4 py-4 first:border-t-0 sm:grid-cols-[2fr_1fr_1fr] sm:px-0 sm:py-0 sm:first:border-t ${
                         f.perdida ? 'bg-[#F07C1B]/[0.14]' : ''
                       }`}
                     >
-                      <span className={`col-span-2 text-sm sm:col-span-1 sm:px-5 sm:py-4 sm:text-base ${f.perdida ? 'font-semibold text-[#FFC48F]' : 'text-slate-300'}`}>
+                      <span className={`col-span-2 text-sm sm:col-span-1 sm:px-5 sm:py-4 sm:text-base ${f.perdida ? 'font-semibold text-[#FFC48F]' : 'text-slate-100'}`}>
                         {f.concepto}
                       </span>
                       <span className={`sm:px-5 sm:py-4 sm:text-right ${f.perdida ? 'text-xl font-extrabold text-[#F39A3D]' : 'font-semibold'}`}>
-                        <span className="mr-1.5 text-xs font-normal text-slate-500 sm:hidden">Por camión</span>
+                        <span className="mr-1.5 text-xs font-normal text-slate-300 sm:hidden">Por camión</span>
                         {f.porCamion}
                       </span>
                       <span className={`text-right sm:px-5 sm:py-4 ${f.perdida ? 'text-xl font-extrabold text-[#F39A3D]' : 'font-semibold'}`}>
-                        <span className="mr-1.5 text-xs font-normal text-slate-500 sm:hidden">20 camiones</span>
+                        <span className="mr-1.5 text-xs font-normal text-slate-300 sm:hidden">20 camiones</span>
                         {f.flota}
                       </span>
                     </div>
@@ -242,7 +242,7 @@ export default function SitioPage() {
               {/* Antes y después */}
               <div className="flex flex-col justify-center gap-7">
                 <div>
-                  <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Hoy</p>
+                  <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-300">Hoy</p>
                   <div className="flex h-9 overflow-hidden rounded-lg bg-white/10 sm:h-10">
                     <div className="flex-[95]" />
                     <div className="min-w-6 flex-[5] bg-[repeating-linear-gradient(135deg,#F07C1B_0_6px,#C2570C_6px_12px)]" />
@@ -250,7 +250,7 @@ export default function SitioPage() {
                   <p className="mt-2.5 text-right text-sm font-semibold text-[#FFC48F] sm:text-[15px]">175 L · a fin de mes</p>
                 </div>
                 <div>
-                  <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Con IronTrack</p>
+                  <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-300">Con IronTrack</p>
                   <div className="flex h-9 overflow-hidden rounded-lg bg-white/10 sm:h-10">
                     <div className="flex-[95]" />
                     <div className="flex min-w-6 flex-[5] gap-0.5">
@@ -260,7 +260,7 @@ export default function SitioPage() {
                     </div>
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <span className="text-xs text-slate-500">viaje · cuánto · a cargo de quién</span>
+                    <span className="text-xs text-slate-300">viaje · cuánto · a cargo de quién</span>
                     <span className="text-sm font-semibold text-[#9CC8F2] sm:text-[15px]">175 L · la semana en que pasó</span>
                   </div>
                 </div>
@@ -271,17 +271,17 @@ export default function SitioPage() {
             <div className="flex min-h-[70vh] flex-col items-center justify-center py-20 text-center sm:min-h-0 sm:py-32">
               <p className="text-[3.75rem] font-extrabold leading-none tracking-tighter text-[#F07C1B] sm:text-8xl">40.000</p>
               <p className="mt-2 text-xl font-semibold sm:text-2xl">litros por año</p>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-400 sm:text-lg">
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
                 3.500 litros por mes son más de 40.000 por año. Plata que hoy figura como «gasto de combustible» y que nadie puede explicar.
               </p>
             </div>
           </div>
 
           {/* La salida */}
-          <div className="border-t border-white/[0.06] bg-[#0A1526] py-16 sm:py-24">
+          <div className="border-t border-white/[0.10] bg-[#13253F] py-16 sm:py-24">
             <div className={`${CONTENEDOR} grid items-center gap-12 lg:grid-cols-2 lg:gap-16`}>
               <div>
-                <p className="text-lg leading-relaxed text-slate-300 sm:text-xl">
+                <p className="text-lg leading-relaxed text-slate-100 sm:text-xl">
                   <strong className="text-white">Con IronTrack, cada viaje se cierra litro por litro.</strong> Lo que se cargó contra lo que
                   consumió el motor. Si falta, sabés cuánto, en qué viaje y a cargo de quién, la semana en que pasó y no a fin de mes. Y lo
                   recuperás.
@@ -325,7 +325,7 @@ export default function SitioPage() {
         </section>
 
         {/* 4 · Preguntas de Iris */}
-        <section className="border-t border-white/[0.06] py-16 sm:py-24">
+        <section className="border-t border-white/[0.10] py-16 sm:py-24">
           <div className={CONTENEDOR}>
             <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-center sm:text-4xl">
               Las preguntas que te hacés todas las semanas
@@ -335,7 +335,7 @@ export default function SitioPage() {
             {PREGUNTAS_IRIS.map((p) => (
               <li
                 key={p.pregunta}
-                className="flex w-[78%] shrink-0 snap-start flex-col gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 sm:w-auto sm:p-6"
+                className="flex w-[78%] shrink-0 snap-start flex-col gap-4 rounded-2xl border border-white/[0.12] bg-white/[0.03] p-5 sm:w-auto sm:p-6"
               >
                 <p className="text-lg font-bold leading-snug sm:text-xl">{p.pregunta}</p>
                 <p className="rounded-2xl rounded-tl-md bg-[#0F5FA8]/20 px-4 py-3 text-[14.5px] leading-relaxed text-slate-200">
@@ -355,16 +355,16 @@ export default function SitioPage() {
         </section>
 
         {/* 5 · Iris te avisa */}
-        <section className="border-t border-white/[0.06] bg-[#08111F] py-16 sm:py-24">
+        <section className="border-t border-white/[0.10] bg-[#102038] py-16 sm:py-24">
           <div className={`${CONTENEDOR} grid max-w-5xl items-center gap-10 md:grid-cols-2 md:gap-16`}>
             <div className="md:order-2">
               <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">Iris te avisa antes de que preguntes</h2>
-              <p className="mt-4 text-[17px] leading-relaxed text-slate-400 sm:text-xl">Cada mañana, lo que tenés que decidir hoy. Si no hay nada, no molesta.</p>
+              <p className="mt-4 text-[17px] leading-relaxed text-slate-200 sm:text-xl">Cada mañana, lo que tenés que decidir hoy. Si no hay nada, no molesta.</p>
             </div>
             <div className="md:flex md:justify-center">
               <div className="md:w-[300px] md:rounded-[40px] md:bg-[linear-gradient(160deg,#1B3A63,#0B1F3A)] md:px-4 md:pb-28 md:pt-12 md:ring-1 md:ring-white/10">
                 <p className="hidden text-center text-6xl font-light tracking-tight md:block">7:35</p>
-                <p className="mb-8 hidden text-center text-sm text-slate-300 md:block">martes</p>
+                <p className="mb-8 hidden text-center text-sm text-slate-100 md:block">martes</p>
                 <div className="rounded-2xl bg-white/95 px-4 py-3 text-[15px] leading-snug text-slate-800 shadow-xl md:text-sm">
                   <div className="mb-1 flex justify-between text-xs text-slate-500">
                     <span className="font-bold text-[#0B1F3A]">Iris · IronTrack</span>
@@ -378,12 +378,12 @@ export default function SitioPage() {
         </section>
 
         {/* 6 · Contra el GPS */}
-        <section className="border-t border-white/[0.06] py-16 sm:py-28">
+        <section className="border-t border-white/[0.10] py-16 sm:py-28">
           <div className={CONTENEDOR}>
             <h2 className="mx-auto max-w-4xl text-[1.85rem] font-extrabold leading-[1.12] tracking-tight sm:text-center sm:text-5xl">
               Tu GPS te dice dónde está el camión. No te dice cuánto te costó que esté ahí.
             </h2>
-            <div className="mx-auto mt-8 max-w-2xl space-y-4 text-base leading-relaxed text-slate-300 sm:mt-12 sm:text-lg">
+            <div className="mx-auto mt-8 max-w-2xl space-y-4 text-base leading-relaxed text-slate-100 sm:mt-12 sm:text-lg">
               <p>
                 Sabés que salió de Mendoza, que cruzó el paso y que llegó a San Antonio. Lo que no sabés es si ese viaje te dejó plata, cuántos
                 litros quemó de más ni si el flete cubría los costos. Esa es la diferencia entre ver tu flota y ganar plata con ella.
@@ -397,17 +397,17 @@ export default function SitioPage() {
             {/* Compu: tabla */}
             <div className="mt-14 hidden overflow-hidden rounded-2xl border border-white/10 text-[15px] leading-snug lg:grid lg:grid-cols-[0.8fr_1fr_1.2fr_1.4fr]">
               {['En vez de', 'Lo que hace bien', 'Lo que no hace'].map((t) => (
-                <span key={t} className="bg-white/[0.04] px-5 py-3.5 text-xs font-bold text-slate-400">
+                <span key={t} className="bg-white/[0.04] px-5 py-3.5 text-xs font-bold text-slate-200">
                   {t}
                 </span>
               ))}
               <span className="bg-emerald-500/10 px-5 py-3.5 text-xs font-bold text-emerald-300">Lo que te queda con IronTrack</span>
               {CONTRA_GPS.map((f) => (
                 <div key={f.enVezDe} className="contents">
-                  <span className="border-t border-white/[0.08] px-5 py-5 font-bold">{f.enVezDe}</span>
-                  <span className="border-t border-white/[0.08] px-5 py-5 text-slate-400">{f.haceBien}</span>
-                  <span className="border-t border-white/[0.08] px-5 py-5 text-slate-400">{f.noHace}</span>
-                  <span className="border-t border-white/[0.08] bg-emerald-500/[0.06] px-5 py-5 font-semibold text-emerald-100">{f.teQueda}</span>
+                  <span className="border-t border-white/[0.12] px-5 py-5 font-bold">{f.enVezDe}</span>
+                  <span className="border-t border-white/[0.12] px-5 py-5 text-slate-200">{f.haceBien}</span>
+                  <span className="border-t border-white/[0.12] px-5 py-5 text-slate-200">{f.noHace}</span>
+                  <span className="border-t border-white/[0.12] bg-emerald-500/[0.06] px-5 py-5 font-semibold text-emerald-100">{f.teQueda}</span>
                 </div>
               ))}
             </div>
@@ -416,17 +416,17 @@ export default function SitioPage() {
             <ul className="mt-10 grid gap-3 md:grid-cols-2 lg:hidden">
               {CONTRA_GPS.map((f) => (
                 <li key={f.enVezDe}>
-                  <details className="group h-full rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+                  <details className="group h-full rounded-2xl border border-white/[0.12] bg-white/[0.02] p-4">
                     <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                      <span className="block text-xs text-slate-500">En vez de {f.enVezDe.charAt(0).toLowerCase() + f.enVezDe.slice(1)}</span>
+                      <span className="block text-xs text-slate-300">En vez de {f.enVezDe.charAt(0).toLowerCase() + f.enVezDe.slice(1)}</span>
                       <span className="mt-1.5 block text-[15px] font-semibold leading-snug text-emerald-100">{f.teQueda}</span>
                       <span className="mt-2 block text-xs text-[#6FB1F2] group-open:hidden">Ver la comparación</span>
                     </summary>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                      <b className="text-slate-300">Lo que hace bien:</b> {f.haceBien}
+                    <p className="mt-3 text-sm leading-relaxed text-slate-200">
+                      <b className="text-slate-100">Lo que hace bien:</b> {f.haceBien}
                     </p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-400">
-                      <b className="text-slate-300">Lo que no hace:</b> {f.noHace}
+                    <p className="mt-1 text-sm leading-relaxed text-slate-200">
+                      <b className="text-slate-100">Lo que no hace:</b> {f.noHace}
                     </p>
                   </details>
                 </li>
@@ -438,7 +438,7 @@ export default function SitioPage() {
         </section>
 
         {/* 7 · Cómo empezamos */}
-        <section className="border-t border-white/[0.06] bg-[#08111F] pb-28 pt-16 sm:pb-24 sm:pt-24">
+        <section className="border-t border-white/[0.10] bg-[#102038] pb-28 pt-16 sm:pb-24 sm:pt-24">
           <div className={`${CONTENEDOR} max-w-5xl`}>
             <h2 className="text-[1.75rem] font-extrabold tracking-tight sm:text-center sm:text-4xl">Cómo empezamos</h2>
             <ol className="mt-10 grid gap-8 sm:mt-14 md:grid-cols-3">
@@ -447,7 +447,7 @@ export default function SitioPage() {
                   <span className="text-4xl font-extrabold leading-none text-[#F07C1B] md:text-5xl">{i + 1}</span>
                   <div>
                     <p className="text-lg font-bold sm:text-xl">{p.titulo}</p>
-                    <p className="mt-1.5 text-[15px] leading-relaxed text-slate-400 sm:text-base">{p.texto}</p>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-slate-200 sm:text-base">{p.texto}</p>
                   </div>
                 </li>
               ))}
@@ -466,10 +466,10 @@ export default function SitioPage() {
       </main>
 
       {/* 8 · Pie */}
-      <footer className="border-t border-white/[0.06] bg-[#03070F] pb-24 md:pb-0">
-        <div className={`${CONTENEDOR} flex flex-col gap-3 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between`}>
+      <footer className="border-t border-white/[0.10] bg-[#081222] pb-24 md:pb-0">
+        <div className={`${CONTENEDOR} flex flex-col gap-3 py-8 text-sm text-slate-300 sm:flex-row sm:items-center sm:justify-between`}>
           <span>IronTrack · Gestión de flotas</span>
-          <a href={`${URL_SISTEMA}/login`} className="text-slate-300 hover:text-white">
+          <a href={`${URL_SISTEMA}/login`} className="text-slate-100 hover:text-white">
             Ingresar al sistema
           </a>
           <span>© {new Date().getFullYear()}</span>
