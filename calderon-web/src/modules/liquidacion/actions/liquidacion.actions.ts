@@ -13,6 +13,7 @@ import {
   firmadaSchema,
   idSchema,
   indicadoresSchema,
+  valoresGerenciaSchema,
   legalSchema,
   motivoSchema,
   pagarSchema,
@@ -112,6 +113,13 @@ export const guardarIndicadores = createAction({
   permiso: 'liquidacion.reglas:editar',
   schema: indicadoresSchema,
   handler: (d, { db }) => liquidacionRepository(db).guardarIndicadores(d),
+  invalida: rutas,
+});
+// Migración 449: la base deja solo a Gerencia o TI; acá alcanza con ver las liquidaciones
+export const guardarValoresGerencia = createAction({
+  permiso: 'liquidacion.liquidaciones:ver',
+  schema: valoresGerenciaSchema,
+  handler: (d, { db }) => liquidacionRepository(db).guardarValoresGerencia(d),
   invalida: rutas,
 });
 export const guardarFicha = createAction({

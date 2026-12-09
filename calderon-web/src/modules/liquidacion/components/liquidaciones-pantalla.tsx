@@ -37,6 +37,7 @@ import {
 import { BonosDelEstudio } from './bonos-del-estudio';
 import { CopiaFirmada } from './copia-firmada';
 import { PasosLiquidacion } from './pasos-liquidacion';
+import { ValoresGerencia } from './valores-gerencia';
 
 export const TONO_LIQ: Record<EstadoLiquidacion, Tono> = { borrador: 'alerta', aprobada: 'marca', pagada: 'exito', anulada: 'neutro' };
 
@@ -146,6 +147,8 @@ export function LiquidacionesPantalla() {
       )}
       <ErrorBase error={envio.error} />
       {resultado && <p className="text-sm text-tinta">{resultado}</p>}
+      {/* Migración 449: el precio del combustible a descontar y la conversión de pesos argentinos los fija Gerencia */}
+      {periodo && <ValoresGerencia periodo={periodo} />}
       {/* Migración 443: el PDF del estudio con los bonos (uno o todos juntos); Iris los cruza con las novedades */}
       {periodo && data && data.liquidaciones.length > 0 && <BonosDelEstudio onCargados={() => void refetch()} />}
 

@@ -15,6 +15,7 @@ import {
   guardarEmpresa,
   guardarFicha,
   guardarIndicadores,
+  guardarValoresGerencia,
   guardarLegal,
   anularLiquidacion,
   aprobarLiquidacion,
@@ -102,6 +103,10 @@ export const useReabrirLiquidacion = () => useEscritura(reabrirLiquidacion);
 export const useAnularLiquidacion = () => useEscritura(anularLiquidacion);
 export const useGuardarEmpresa = () => useEscritura(guardarEmpresa);
 export const useGuardarIndicadores = () => useEscritura(guardarIndicadores);
+// Migración 449
+export const useValoresGerencia = (periodo: string | null) =>
+  useQuery({ queryKey: [...CLAVE, 'valores-gerencia', periodo], queryFn: () => repo().valoresGerencia(periodo!), enabled: !!periodo, retry: false });
+export const useGuardarValoresGerencia = () => useEscritura(guardarValoresGerencia);
 export const useGuardarFicha = () => useEscritura(guardarFicha);
 export const useGuardarLegal = () => useEscritura(guardarLegal);
 export const useAdjuntarFirmada = () => useEscritura(adjuntarFirmada);

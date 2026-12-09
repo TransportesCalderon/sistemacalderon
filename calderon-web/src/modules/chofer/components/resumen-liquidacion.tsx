@@ -48,8 +48,8 @@ export function ResumenLiquidacionPantalla() {
         </button>
       </div>
       <p className="text-sm text-tinta-suave">
-        Combustible: los cierres de viaje aprobados en el período (litros a descontar × precio promedio del mes). Ralentí: los cierres de ralentí hechos
-        en el período. Fondo: el saldo al cierre del período (si todavía no se cerró, el saldo de hoy). A descontar = combustible + ralentí + fondo; en
+        Combustible: los cierres de viaje aprobados en el período (litros a descontar × el precio por litro que fija Gerencia). Ralentí: los cierres de ralentí hechos
+        en el período. Fondo: el saldo al cierre del período (si todavía no se cerró, el saldo de hoy); los pesos argentinos pasan a CLP con el valor que fija Gerencia. A descontar = combustible + ralentí + fondo; en
         verde, a favor del chofer.
       </p>
 
@@ -119,7 +119,7 @@ export function ResumenLiquidacionPantalla() {
                           </span>
                         ))}
                     <span className="block text-xs text-tinta-suave">{c.fondo.length > 0 && (c.fondoCerrado ? 'cerrado' : 'sin cerrar')}</span>
-                    {c.fondoSinCotizacion && <span className="block text-xs text-alerta">falta cotización</span>}
+                    {c.fondoSinCotizacion && <span className="block text-xs text-alerta">falta el valor de conversión</span>}
                   </td>
                   <td className={cn(TD, 'text-right font-semibold tabular-nums', c.aDescontar < 0 && 'text-exito')}>{dinero(c.aDescontar)}</td>
                 </tr>

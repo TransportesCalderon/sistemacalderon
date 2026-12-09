@@ -10,12 +10,14 @@ import type {
   EmpresaEntrada,
   FichaEntrada,
   IndicadoresEntrada,
+  ValoresGerenciaEntrada,
   LegalEntrada,
   RenglonEntrada,
   TarifaEntrada,
 } from '../domain/liquidacion.schemas';
 import type { NovedadChofer } from '../domain/novedades';
 import { parsearDatosLegales } from '../domain/legal.types';
+import { parsearValoresGerencia } from '../domain/valores-gerencia';
 
 /** La base todavía no tiene la función (o no con esos datos): se usa la forma anterior. */
 const FUNCION_INEXISTENTE = new Set(['PGRST202', '42883']);
@@ -117,6 +119,19 @@ export const liquidacionRepository = (db: Db) => {
     },
     async guardarEmpresa(e: EmpresaEntrada) {
       await leer(fin().rpc('fn_guardar_empresa', { p_razon_social: e.razonSocial, p_rut: e.rut, p_direccion: e.direccion, p_comuna: e.comuna }));
+    },
+    // Migración 449: precio del combustible a descontar y conversión de pesos argentinos (los fija Gerencia)
+    async valoresGerencia(periodo: string) {
+      return parsearValoresGerencia(await leer(fin().rpc('fn_valores_gerencia', { p_periodo: periodo })));
+    },
+    async guardarValoresGerencia(v: ValoresGerenciaEntrada) {
+      await leer(
+        fin().rpc('fn_guardar_valores_gerencia', {
+          p_periodo: v.periodo,
+          p_combustible: v.combustible as number,
+          p_clp_por_1000_ars: v.clpPor1000Ars as number,
+        }),
+      );
     },
     async guardarIndicadores(i: IndicadoresEntrada): Promise<number> {
       return leer(
