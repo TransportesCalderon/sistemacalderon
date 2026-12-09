@@ -164,7 +164,7 @@ export function BonosDelEstudio({ onCargados }: { onCargados: () => void }) {
                 <tr>
                   <th className="px-3 py-2 font-semibold">Hoja</th>
                   <th className="px-3 py-2 font-semibold">Persona</th>
-                  <th className="px-3 py-2 text-right font-semibold">Imponible sin gratificación</th>
+                  <th className="px-3 py-2 text-right font-semibold">Imponible</th>
                   <th className="px-3 py-2 text-right font-semibold">No imponible</th>
                   <th className="px-3 py-2 text-right font-semibold">Total haberes</th>
                   <th className="px-3 py-2 font-semibold">Estado</th>
@@ -227,7 +227,7 @@ function FilaVista({ f, puede, onCargar }: { f: FilaBono; puede: boolean; onCarg
             {f.numero && ` · ${f.numero}`}
           </span>
         </td>
-        <Comparado bono={f.imponibleSinGratificacion} sistema={f.novedadesImponible} dif={f.difImponible} />
+        <Comparado bono={f.imponible ?? f.imponibleSinGratificacion} sistema={f.novedadesImponible} dif={f.difImponible} />
         <Comparado bono={f.noImponible} sistema={f.novedadesNoImponible} dif={f.difNoImponible} />
         <td className="px-3 py-2 text-right align-top tabular-nums">{f.totalHaberes === null ? '—' : clp(f.totalHaberes)}</td>
         <td className="px-3 py-2 align-top">

@@ -33,6 +33,7 @@ describe('Bonos del estudio en un PDF (443)', () => {
     expect(c.periodoTexto).toBe('noviembre de 2026');
     expect(c.faltanEnElPdf).toEqual(['Zz, Tres (LQ-ZZ3)']);
     expect(c.filas[0]?.datos).toEqual({ imponible: 344665, noImponible: 120000, gratificacion: 68933, afp: 36052, salud: 24127, cesantia: 2068, impuesto: 0, otrosDescuentos: 123000, liquido: 279418 });
+    expect(c.filas[0]?.imponible).toBe(344665); // el total imponible, como viene en el papel
     expect(sePuedeCargar(c.filas[0]!)).toBe(true);
     expect(sePuedeCargar(c.filas[1]!)).toBe(false); // no es chofer del sistema
     expect(c.filas[2]?.estado).toBe('no_leido');

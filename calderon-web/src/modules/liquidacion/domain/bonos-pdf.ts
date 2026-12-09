@@ -50,6 +50,9 @@ export interface FilaBono {
   /** Ya tenía un bono cargado (se reemplaza si se carga de nuevo). */
   yaCargado: boolean;
   totalHaberes: number | null;
+  /** Total imponible del bono, como viene en el papel (con la gratificación). */
+  imponible: number | null;
+  gratificacion: number | null;
   imponibleSinGratificacion: number | null;
   noImponible: number | null;
   liquido: number | null;
@@ -110,6 +113,8 @@ export function parsearCruceBonos(raw: unknown): CruceBonos {
         numero: strN(f.numero),
         yaCargado: f.ya_cargado === true,
         totalHaberes: numN(f.total_haberes),
+        imponible: numN(f.imponible) ?? numN(d?.imponible),
+        gratificacion: numN(f.gratificacion) ?? numN(d?.gratificacion),
         imponibleSinGratificacion: numN(f.imponible_sin_gratificacion),
         noImponible: numN(f.no_imponible),
         liquido: numN(f.liquido),
