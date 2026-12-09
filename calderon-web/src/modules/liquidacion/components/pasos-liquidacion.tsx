@@ -7,7 +7,7 @@ import { ErrorBase } from '@/modules/combustible/components/comun/ui';
 import { useCan } from '@/modules/core/permissions/can';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { nombrePeriodo } from '@/modules/chofer/domain/chofer.types';
-import { usePeriodoDe } from '@/modules/chofer/queries/hooks';
+import { usePeriodoDe, usePeriodosFondo } from '@/modules/chofer/queries/hooks';
 import { formatearFechaDia, hoyEnZona } from '@/shared/lib/fechas';
 import { cuentaParaCopiar } from '@/modules/chofer/domain/cuenta-transferencia';
 import { useCuentasTransferencia } from '@/modules/chofer/components/use-cuentas';
@@ -16,6 +16,7 @@ import { cn } from '@/shared/lib/cn';
 import { browserDb } from '@/shared/supabase/browser';
 import { BOTON_ICONO, BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
+import { ResumenPeriodo } from '@/modules/chofer/components/fondo-resumen-periodo';
 import { clp } from '../domain/legal.types';
 import {
   bonoTramosDesactualizado,
@@ -800,6 +801,8 @@ function PasoTransferencia({ l }: { l: Liquidacion }) {
   const descuentos = l.renglones.filter((r) => r.tipo === 'descuento');
   const reintegros = l.renglones.filter((r) => r.codigo === 'REINTEGRO' && r.tipo !== 'descuento');
   const conBono = g?.fuente === 'colaboradores';
+  // Migración 446: el resumen del fondo fijo del período (de dónde sale «Fondo fijo sin rendir» o el reintegro)
+  const [verFondo, setVerFondo] = useState(false);
   return (
     <Paso n={3} titulo="Descuentos y transferencia" listo={l.estado === 'pagada'}>
       <div className="grid gap-x-6 sm:grid-cols-2">
@@ -826,7 +829,44 @@ function PasoTransferencia({ l }: { l: Liquidacion }) {
         </div>
         {(l.estado === 'aprobada' || l.estado === 'borrador') && <CuentaDelChofer choferId={l.choferId} moneda={l.moneda} />}
       </div>
+      <div className="mt-3">
+        <button type="button" className="text-sm text-marca hover:underline" aria-expanded={verFondo} onClick={() => setVerFondo(!verFondo)}>
+          {verFondo ? 'Ocultar el resumen del fondo fijo' : 'Ver el resumen del fondo fijo (entregado, gastos, devuelto y diferencia)'}
+        </button>
+        {verFondo && <ResumenFondoDeLaLiquidacion choferId={l.choferId} periodo={l.periodo} />}
+      </div>
     </Paso>
+  );
+}
+
+/**
+ * Migración 446 · El fondo fijo del chofer en el período de esta liquidación, como la planilla: lo entregado para viajes,
+ * los gastos que presentó, lo devuelto y la diferencia; aparte, lo extraordinario (adelanto, visa, pasaporte).
+ */
+function ResumenFondoDeLaLiquidacion({ choferId, periodo }: { choferId: number; periodo: string }) {
+  const q = usePeriodosFondo(choferId);
+  if (q.isPending) return <p className="pt-2 text-sm text-tinta-suave">Leyendo el fondo…</p>;
+  if (q.isError || !q.data)
+    return <p className="pt-2 text-sm text-tinta-suave">No se pudo leer el resumen del fondo. Si dice que la función no existe, falta correr la migración 446.</p>;
+  const p = q.data.periodos.find((x) => x.periodo === periodo);
+  const abiertosAntes = q.data.periodos.filter((x) => x.periodo < periodo && !x.cerrado);
+  return (
+    <div className="mt-2 space-y-2 rounded-lg border border-borde p-3">
+      {!p ? (
+        <p className="text-sm text-tinta-suave">El chofer no tiene entregas ni gastos de fondo en este período.</p>
+      ) : (
+        <>
+          <p className="text-sm text-tinta">
+            Fondo fijo de este período · {p.cerrado ? 'cerrado' : 'todavía abierto: los números pueden cambiar hasta que se cierre'}
+          </p>
+          <ResumenPeriodo p={p} />
+        </>
+      )}
+      {abiertosAntes.length > 0 && <p className="text-xs text-alerta">Hay períodos anteriores sin cerrar: su saldo se suma al cerrar este.</p>}
+      <p className="text-xs text-tinta-suave">
+        Cada moneda va en su columna. En la liquidación el saldo se pasa a la moneda del sueldo. El detalle de cada gasto está en Administración › Fondos de choferes.
+      </p>
+    </div>
   );
 }
 

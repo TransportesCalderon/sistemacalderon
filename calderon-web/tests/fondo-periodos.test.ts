@@ -49,5 +49,7 @@ describe('Fondos de choferes: resumen por período y extraordinarios (446)', () 
     expect(p).toContain('Períodos cerrados');
     expect(p).toContain('esDePeriodoAbierto(m.periodo, ultimoCierre)');
     expect(p).toContain('Extraordinario del chofer (adelanto, visa, pasaporte…)');
+    // y desde el paso 3 de la liquidación se abre el mismo resumen
+    expect(readFileSync('src/modules/liquidacion/components/pasos-liquidacion.tsx', 'utf8')).toContain('<ResumenFondoDeLaLiquidacion');
   });
 });
