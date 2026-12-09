@@ -171,6 +171,8 @@ export const NAVEGACION: readonly GrupoMenu[] = [
       { href: '/liquidaciones/fondos', etiqueta: 'Fondos de choferes' },
       // Migración 62: liquidación mensual; el resumen y las tarifas son pestañas
       { href: '/liquidaciones', etiqueta: 'Liquidaciones', incluye: ['/liquidaciones/resumen', '/ajustes/liquidacion', '/ajustes/liquidacion/datos-legales'] },
+      // Migración 444: vencimientos administrativos (carnets, dominios web, rodados particulares). Vista de Gastos fijos: la ven Gerencia, Finanzas y TI
+      { href: '/ajustes/gastos-fijos?vista=vencimientos', etiqueta: 'Vencimientos' },
     ],
   },
   {

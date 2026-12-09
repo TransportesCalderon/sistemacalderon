@@ -1089,6 +1089,11 @@ export type Database = {
       };
       /** Migración 143: punto de una estación de servicio (null = sin punto). */
       fn_ubicar_estacion: { Args: { p_estacion: number; p_latitud: number | null; p_longitud: number | null }; Returns: undefined };
+      // Migración 444: vencimientos administrativos
+      fn_vencimientos_admin: { Args: Record<string, never>; Returns: Json };
+      fn_guardar_vencimiento_admin: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
+      fn_renovar_vencimiento_admin: { Args: { p_id: number; p_vence: string; p_observacion?: string | null }; Returns: number };
+      fn_anular_vencimiento_admin: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       // Migración 198: vencimientos de técnicas y matafuegos
       fn_vencimientos: { Args: Record<string, never>; Returns: Json };
       fn_historial_vencimientos: { Args: { p_equipo: string; p_id: number }; Returns: Json };

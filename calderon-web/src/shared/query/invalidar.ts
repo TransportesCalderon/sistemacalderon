@@ -70,6 +70,8 @@ export const OBJETOS = {
   tanque_bajo: [['logistica', 'tanque_bajo']],
   /** Migración 198: vencimiento cargado o anulado (la lista, el historial y la ventana). */
   vencimiento: [['flota', 'vencimientos'], ['flota', 'mantenimiento']],
+  /** Migración 444: vencimientos administrativos (carnets, dominios web, rodados particulares…). */
+  vencimientoAdmin: [['finanzas', 'vencimientos-admin']],
   /** Migración 199: plan de mantenimiento y órdenes de trabajo (una OT puede cerrar la de un vencimiento). */
   mantenimiento: [['flota', 'mantenimiento'], ['flota', 'vencimientos']],
   /** Migración 216: stock de insumos (también la OT donde se usaron y la contabilidad). */
