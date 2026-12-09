@@ -523,11 +523,14 @@ export function observacionParaChofer(texto: string | null): string | null {
   return limpio || null;
 }
 
-/** El anterior al período de hoy si tiene movimientos sin cerrar; si no, el de hoy. */
+/**
+ * El período más viejo, anterior al de hoy, que tiene movimientos sin cerrar; si no hay ninguno, el de hoy.
+ * Migración 447: va el más viejo primero (si una entrega se pasó a octubre, se cierra octubre antes que noviembre).
+ */
 export function periodoACerrar(actual: string, ultimoCierre: string | null, movimientos: { periodo: string }[]): string {
   const anterior = mesAnterior(actual);
-  const pendiente = movimientos.some((m) => m.periodo <= anterior && (!ultimoCierre || m.periodo > ultimoCierre));
-  return pendiente ? anterior : actual;
+  const pendientes = movimientos.filter((m) => m.periodo <= anterior && (!ultimoCierre || m.periodo > ultimoCierre)).map((m) => m.periodo);
+  return pendientes.length > 0 ? pendientes.reduce((a, b) => (a < b ? a : b)) : actual;
 }
 
 /** Migración 396: el período siguiente a uno dado («2026-11-01» → «2026-12-01»). */
@@ -536,9 +539,12 @@ export function periodoSiguiente(periodo: string): string {
   return new Date(Date.UTC(a, m, 1)).toISOString().slice(0, 10);
 }
 
-/** Migración 396: gastos y vueltos que se pueden cambiar de período (no las entregas ni los cierres). */
+/** Migración 396: gastos y vueltos que se pueden cambiar de período. Migración 447: también las entregas (los cierres no). */
 export const sePuedeCambiarPeriodo = (m: { tipo: string; estado: string }) =>
-  (m.tipo === 'gasto' || m.tipo === 'devolucion') && m.estado !== 'anulado' && m.estado !== 'rechazado';
+  (m.tipo === 'gasto' || m.tipo === 'devolucion' || m.tipo === 'entrega') && m.estado !== 'anulado' && m.estado !== 'rechazado';
+
+/** Migración 447: el período anterior a uno dado («2026-11-01» → «2026-10-01»). */
+export const periodoAnterior = (periodo: string): string => mesAnterior(periodo);
 
 function mesAnterior(periodo: string): string {
   const [a, m] = periodo.split('-').map(Number) as [number, number];

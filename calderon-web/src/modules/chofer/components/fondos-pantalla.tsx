@@ -20,6 +20,7 @@ import {
   ETIQUETA_MOVIMIENTO,
   nombrePeriodo,
   periodoACerrar,
+  periodoAnterior,
   periodoSiguiente,
   sePuedeCambiarPeriodo,
   type FondoDeChofer,
@@ -502,6 +503,21 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                         }}
                       />
                     )}
+                    {/* Migración 447: lo que cayó en este período por la fecha pero es del anterior (si el anterior sigue abierto) */}
+                    {puedeCerrar && sePuedeCambiarPeriodo(m) && esDePeriodoAbierto(periodoAnterior(m.periodo), ultimoCierre) && (
+                      <AccionConMotivo
+                        etiqueta={`Pasar a ${nombrePeriodo(periodoAnterior(m.periodo))}`}
+                        titulo={`Pasar ${m.numero} a ${nombrePeriodo(periodoAnterior(m.periodo))}`}
+                        explicacion="Sale de este período y entra en el anterior. La fecha y el importe no cambian. Después cerrá primero el período anterior."
+                        ocupado={cambiarPeriodo.isPending}
+                        error={envio.error}
+                        onConfirmar={async (motivo) => {
+                          const r = await cambiarPeriodo.mutateAsync({ movimientos: [m.id], periodo: periodoAnterior(m.periodo), motivo });
+                          if (!r.ok) envio.setError(r.error);
+                          return r.ok;
+                        }}
+                      />
+                    )}
                     {/* Migración 396: un gasto del período que se cierra puede pasar al siguiente */}
                     {puedeCerrar && abierto && periodo && m.periodo === periodo && sePuedeCambiarPeriodo(m) && (
                       <AccionConMotivo
@@ -604,7 +620,7 @@ function TraerDelSiguiente({ periodo, movimientos }: { periodo: string; movimien
   const cambiar = useCambiarPeriodoFondo();
   const envio = useEnvio();
   const siguiente = periodoSiguiente(periodo);
-  const candidatos = movimientos.filter((m) => m.periodo === siguiente && sePuedeCambiarPeriodo(m)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const candidatos = movimientos.filter((m) => m.periodo === siguiente && m.tipo !== 'entrega' && sePuedeCambiarPeriodo(m)).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const [elegidos, setElegidos] = useState<number[]>([]);
   const [motivo, setMotivo] = useState('');
   if (candidatos.length === 0) return null;
