@@ -2,6 +2,7 @@
 
 import { AvisoCartola } from '@/modules/finanzas/components/aviso-cartola';
 import { ElegirCuentaDinero } from '@/modules/finanzas/components/elegir-cuenta';
+import { useCuentasParaElegir } from '@/modules/finanzas/queries/hooks';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, ExternalLink, LoaderCircle, Lock, Unlock, Wallet, X } from 'lucide-react';
 import { TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
@@ -36,6 +37,7 @@ import {
   useCerrarFondo,
   useCuentaChofer,
   useMarcarClaseFondo,
+  useCorregirMonedaFondo,
   usePeriodosFondo,
   usePeriodoDe,
   useFondos,
@@ -576,6 +578,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                         onCambiar={(c) => void envio.enviar(marcar.mutateAsync({ movimientoId: m.id, clase: c }), () => undefined)}
                       />
                     )}
+                    {m.tipo === 'entrega' && puedeEditar && m.estado === 'registrado' && <CorregirMoneda m={m} />}
                     {m.periodoCambio && (
                       <span className="block text-xs text-marca" title={m.periodoCambio.motivo ?? undefined}>
                         En {nombrePeriodo(m.periodo)} (era de {nombrePeriodo(m.periodoCambio.de)})
@@ -726,6 +729,59 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
 }
 
 /** Migración 446: «Fondo de viaje» o «Extraordinario» en una entrega, con el botón para cambiarlo. */
+/**
+ * Migración 450: la entrega quedó en la moneda de la cuenta (CLP que salieron de Vita) y el chofer recibió otra (ARS).
+ * Se reemplaza por una en lo que recibió; el movimiento del banco no cambia. La base decide si se puede.
+ */
+function CorregirMoneda({ m }: { m: Movimiento }) {
+  const monedas = useMonedas();
+  const corregir = useCorregirMonedaFondo();
+  const envio = useEnvio();
+  const [abierto, setAbierto] = useState(false);
+  const [v, setV] = useState({ moneda: '', importe: '', motivo: '' });
+  if (!abierto)
+    return (
+      <button type="button" className="block text-xs text-tinta-suave hover:underline" onClick={() => setAbierto(true)}>
+        Recibió otra moneda
+      </button>
+    );
+  return (
+    <span className="mt-1 block space-y-2 rounded-lg border border-borde bg-fondo/40 p-2 text-xs">
+      <span className="block text-tinta">
+        Hoy figura {dinero(m.importe, m.moneda)}. Escribí lo que recibió el chofer; lo que salió del banco no cambia.
+      </span>
+      <span className="flex flex-wrap items-end gap-2">
+        <select aria-label="Moneda que recibió" value={v.moneda} onChange={(e) => setV({ ...v, moneda: e.target.value })}>
+          <option value="">Moneda…</option>
+          {(monedas.data ?? [])
+            .filter((x) => x.codigo !== m.moneda)
+            .map((x) => (
+              <option key={x.codigo} value={x.codigo}>
+                {x.codigo}
+              </option>
+            ))}
+        </select>
+        <input aria-label="Importe que recibió" className="w-32" inputMode="decimal" data-miles placeholder="Importe" value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
+        <input aria-label="Motivo" className="min-w-40 flex-1" placeholder="Motivo" maxLength={300} value={v.motivo} onChange={(e) => setV({ ...v, motivo: e.target.value })} />
+      </span>
+      <ErrorBase error={envio.error} />
+      <span className="flex gap-2">
+        <button
+          type="button"
+          className={BOTON_PRIMARIO}
+          disabled={corregir.isPending}
+          onClick={() => void envio.enviar(corregir.mutateAsync({ movimientoId: m.id, ...v }), () => setAbierto(false))}
+        >
+          Corregir
+        </button>
+        <button type="button" className={BOTON_SECUNDARIO} onClick={() => setAbierto(false)}>
+          Cancelar
+        </button>
+      </span>
+    </span>
+  );
+}
+
 function ClaseDeEntrega({ clase, puede, ocupado, onCambiar }: { clase: ClaseEntrega; puede: boolean; ocupado: boolean; onCambiar: (c: ClaseEntrega) => void }) {
   const otra: ClaseEntrega = clase === 'viaje' ? 'extraordinario' : 'viaje';
   return (
@@ -806,6 +862,12 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
   const [v, setV] = useState({ moneda: '', importe: '', fecha: hoyEnZona(zonaHoraria) as string, detalle: '', cuentaId: null as number | null });
   // Migración 446: fondo de viaje o algo extraordinario del chofer
   const [clase, setClase] = useState<ClaseEntrega>('viaje');
+  // Migración 450: la entrega va en lo que recibió el chofer; si la cuenta es de otra moneda, se escribe cuánto salió de ella
+  const cuentas = useCuentasParaElegir();
+  const cuenta = (cuentas.data ?? []).find((x) => x.id === v.cuentaId) ?? null;
+  const [montoCuenta, setMontoCuenta] = useState('');
+  const otraMoneda = tipo === 'entrega' && !!cuenta && !!v.moneda && cuenta.moneda !== v.moneda;
+  const vitaEnPesosChilenos = tipo === 'entrega' && !!cuenta && /vita/i.test(cuenta.nombre) && v.moneda === cuenta.moneda;
   const puedeEditar = useCan('rrhh.fondos:editar');
   return (
     <div className="grid gap-3 rounded-lg border border-borde bg-fondo/40 p-4 sm:grid-cols-4">
@@ -820,7 +882,7 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
           ))}
         </select>
       </Campo>
-      <Campo label="Importe" error={envio.campo('importe')}>
+      <Campo label={tipo === 'entrega' ? 'Importe que recibió el chofer' : 'Importe'} error={envio.campo('importe')}>
         <input inputMode="decimal" data-miles value={v.importe} onChange={(e) => setV({ ...v, importe: e.target.value })} />
       </Campo>
       <Campo label="Fecha" error={envio.campo('fecha')}>
@@ -842,6 +904,17 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
         onCambio={(c) => setV({ ...v, cuentaId: c })}
         etiqueta={tipo === 'entrega' ? 'Sale de (banco o caja)' : 'Entra a (banco o caja)'}
       />
+      {otraMoneda && cuenta && (
+        <Campo label={`Salió de la cuenta (${cuenta.moneda})`} ayuda={`El chofer queda debiendo los ${v.moneda} que recibió; de ${cuenta.nombre} salen ${cuenta.moneda}`} error={envio.campo('montoCuenta')}>
+          <input inputMode="decimal" data-miles value={montoCuenta} onChange={(e) => setMontoCuenta(e.target.value)} />
+        </Campo>
+      )}
+      {vitaEnPesosChilenos && (
+        <p className="text-sm text-alerta sm:col-span-4">
+          Vita transfiere a Argentina: si el chofer recibió pesos argentinos, elegí la moneda ARS y escribí lo que recibió. Lo que salió de Vita en CLP se
+          escribe aparte.
+        </p>
+      )}
       <AvisoCartola cuentaId={v.cuentaId} fecha={v.fecha} cobro={tipo !== 'entrega'} />
       {/* Migración 288: la cuenta del chofer en esa moneda, sola */}
       {tipo === 'entrega' && v.moneda && (
@@ -855,7 +928,7 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
           type="button"
           className={BOTON_PRIMARIO}
           disabled={registrar.isPending}
-          onClick={() => void envio.enviar(registrar.mutateAsync({ tipo, choferId, ...v, ...(tipo === 'entrega' ? { clase } : {}) }), onListo)}
+          onClick={() => void envio.enviar(registrar.mutateAsync({ tipo, choferId, ...v, ...(tipo === 'entrega' ? { clase } : {}), ...(otraMoneda ? { montoCuenta } : {}) }), onListo)}
         >
           {registrar.isPending && <LoaderCircle className="size-4 animate-spin" />} Guardar
         </button>

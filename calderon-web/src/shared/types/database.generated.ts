@@ -1975,6 +1975,12 @@ export type Database = {
       // Migración 446: resumen por período y clase de las entregas (viaje o extraordinario)
       fn_fondo_periodos: { Args: { p_chofer: number }; Returns: Json };
       fn_fondo_marcar_clase: { Args: { p_movimiento: number; p_clase: string }; Returns: undefined };
+      // Migración 450: la entrega en la moneda que recibió el chofer
+      fn_entregar_fondo_cuenta: {
+        Args: { p_chofer: number; p_moneda: string; p_importe: number; p_fecha: string; p_detalle: string | null; p_cuenta: number | null; p_monto_cuenta: number | null };
+        Returns: number;
+      };
+      fn_fondo_corregir_moneda: { Args: { p_movimiento: number; p_moneda: string; p_importe: number; p_motivo: string }; Returns: Json };
       fn_gastos_por_revisar: { Args: Record<string, never>; Returns: Json };
       /** Migración 164 */
       fn_apelar_gasto: { Args: { p_gasto: number; p_explicacion: string }; Returns: undefined };

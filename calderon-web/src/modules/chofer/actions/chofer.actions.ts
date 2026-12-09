@@ -7,6 +7,7 @@ import {
   cambiarPeriodoFondoSchema,
   cerrarFondoSchema,
   entregaSchema,
+  corregirMonedaFondoSchema,
   gastoOficinaSchema,
   posicionSchema,
   quitarDocumentoSchema,
@@ -86,6 +87,13 @@ export const registrarEntregaFondo = createAction({
   permiso: 'rrhh.fondos:editar',
   schema: entregaSchema,
   handler: (d, { db }) => choferRepository(db).registrarEntrega(d),
+  invalida: rutasFondos,
+});
+/** Migración 450: la entrega pasa a la moneda y el importe que recibió el chofer; el banco no se toca. */
+export const corregirMonedaFondo = createAction({
+  permiso: 'rrhh.fondos:editar',
+  schema: corregirMonedaFondoSchema,
+  handler: (d, { db }) => choferRepository(db).corregirMonedaFondo(d.movimientoId, d.moneda, d.importe, d.motivo),
   invalida: rutasFondos,
 });
 /** Migración 446: marcar una entrega como fondo de viaje o extraordinaria (adelanto, visa, pasaporte). */

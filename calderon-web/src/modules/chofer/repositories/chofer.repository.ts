@@ -151,9 +151,16 @@ export const choferRepository = (db: Db) => {
     async marcarClaseFondo(movimientoId: number, clase: 'viaje' | 'extraordinario') {
       await leer(fin().rpc('fn_fondo_marcar_clase', { p_movimiento: movimientoId, p_clase: clase }));
     },
+    // Migración 450
+    async corregirMonedaFondo(movimientoId: number, moneda: string, importe: number, motivo: string) {
+      await leer(fin().rpc('fn_fondo_corregir_moneda', { p_movimiento: movimientoId, p_moneda: moneda, p_importe: importe, p_motivo: motivo }));
+    },
     async registrarEntrega(e: Entrega): Promise<number> {
       const id: number = await (e.tipo === 'entrega'
-        ? leer(fin().rpc('fn_entregar_fondo', { p_chofer: e.choferId, p_moneda: e.moneda, p_importe: e.importe, p_fecha: e.fecha, p_detalle: e.detalle, p_cuenta: e.cuentaId ?? null }))
+        ? e.montoCuenta
+          ? // Migración 450: sale de una cuenta en otra moneda (el chofer queda debiendo lo que recibió)
+            leer(fin().rpc('fn_entregar_fondo_cuenta', { p_chofer: e.choferId, p_moneda: e.moneda, p_importe: e.importe, p_fecha: e.fecha, p_detalle: e.detalle, p_cuenta: e.cuentaId ?? null, p_monto_cuenta: e.montoCuenta }))
+          : leer(fin().rpc('fn_entregar_fondo', { p_chofer: e.choferId, p_moneda: e.moneda, p_importe: e.importe, p_fecha: e.fecha, p_detalle: e.detalle, p_cuenta: e.cuentaId ?? null }))
         : leer(fin().rpc('fn_registrar_devolucion', { p_chofer: e.choferId, p_moneda: e.moneda, p_importe: e.importe, p_fecha: e.fecha, p_detalle: e.detalle, p_cuenta: e.cuentaId ?? null })));
       // La clase va aparte del movimiento (no toca su asiento): si no se eligió, la base la deduce del detalle
       if (e.tipo === 'entrega' && e.clase) await leer(fin().rpc('fn_fondo_marcar_clase', { p_movimiento: id, p_clase: e.clase }));

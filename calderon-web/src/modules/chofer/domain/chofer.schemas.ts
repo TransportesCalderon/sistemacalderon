@@ -80,8 +80,12 @@ export const entregaSchema = z.object({
   cuentaId: id.nullable().optional(),
   /** Migración 446: fondo de viaje (por defecto) o algo extraordinario del chofer (adelanto, visa, pasaporte). */
   clase: z.enum(['viaje', 'extraordinario']).optional(),
+  /** Migración 450: cuánto salió de la cuenta cuando es de otra moneda (Vita en CLP, el chofer recibe ARS). */
+  montoCuenta: importe.nullable().optional(),
 });
 export type Entrega = z.infer<typeof entregaSchema>;
+/** Migración 450: la entrega quedó en la moneda de la cuenta; se pasa a lo que recibió el chofer (la base decide si se puede). */
+export const corregirMonedaFondoSchema = z.object({ movimientoId: id, moneda, importe, motivo: z.string().trim().min(1, 'Escribí el motivo.').max(300) });
 
 export const gastoOficinaSchema = z.object({
   choferId: id,

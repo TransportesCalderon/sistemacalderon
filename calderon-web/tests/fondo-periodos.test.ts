@@ -54,6 +54,10 @@ describe('Fondos de choferes: resumen por período y extraordinarios (446)', () 
     for (const t of ['Períodos abiertos', 'Períodos cerrados', 'Cuentas y cuotas']) expect(p).toContain(t);
     expect(p).toContain('aLaVista.map((m) => (');
     expect(p).toContain('Ver también los anulados');
+    // Migración 450: la entrega va en lo que recibió el chofer; si la cuenta es de otra moneda se pide cuánto salió
+    expect(p).toContain('Salió de la cuenta (${cuenta.moneda})');
+    expect(p).toContain('<CorregirMoneda m={m} />');
+    expect(readFileSync('src/modules/chofer/repositories/chofer.repository.ts', 'utf8')).toContain("fn_entregar_fondo_cuenta");
     // 09/12/2026: el último cerrado se reabre siempre (en la caja del período y dentro del período cerrado)
     expect(p.split('etiqueta={`Reabrir ${nombrePeriodo(ultimoCierre)}`}').length - 1).toBe(2);
     expect(p).toContain('esDePeriodoAbierto(m.periodo, ultimoCierre)');

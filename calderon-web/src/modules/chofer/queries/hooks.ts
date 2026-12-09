@@ -11,6 +11,7 @@ import {
   cargarGastoOficina,
   cerrarFondo,
   marcarClaseFondo,
+  corregirMonedaFondo,
   enviarPosicion,
   quitarDocumentoChofer,
   quitarDocumentoOficina,
@@ -81,6 +82,7 @@ export const useCambiarMonedaGasto = () => useEscritura(cambiarMonedaGasto);
 export const useAnularMovimiento = () => useEscritura(anularMovimientoFondo);
 export const useCerrarFondo = () => useEscritura(cerrarFondo);
 export const useMarcarClaseFondo = () => useEscritura(marcarClaseFondo);
+export const useCorregirMonedaFondo = () => useEscritura(corregirMonedaFondo);
 export const useReabrirFondo = () => useEscritura(reabrirFondo);
 export const useCambiarPeriodoFondo = () => useEscritura(cambiarPeriodoFondo);
 /** La posición no invalida nada (se manda cada minuto). */
