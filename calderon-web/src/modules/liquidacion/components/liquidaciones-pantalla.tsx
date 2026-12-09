@@ -34,6 +34,7 @@ import {
   useQuitarRenglon,
   useReabrirLiquidacion,
 } from '../queries/hooks';
+import { BonosDelEstudio } from './bonos-del-estudio';
 import { CopiaFirmada } from './copia-firmada';
 import { PasosLiquidacion } from './pasos-liquidacion';
 
@@ -145,6 +146,8 @@ export function LiquidacionesPantalla() {
       )}
       <ErrorBase error={envio.error} />
       {resultado && <p className="text-sm text-tinta">{resultado}</p>}
+      {/* Migración 443: el PDF del estudio con los bonos (uno o todos juntos); Iris los cruza con las novedades */}
+      {periodo && data && data.liquidaciones.length > 0 && <BonosDelEstudio onCargados={() => void refetch()} />}
 
       {isLoading || !periodo ? (
         <Cargando texto="Leyendo las liquidaciones…" />

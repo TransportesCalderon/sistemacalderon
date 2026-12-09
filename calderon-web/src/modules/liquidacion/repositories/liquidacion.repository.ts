@@ -1,3 +1,4 @@
+import { parsearCruceBonos, type PaginaBono } from '../domain/bonos-pdf';
 import { RepoError, type Db } from '@/shared/repository/types';
 import { parsearConceptos, parsearDias, parsearLiquidacion, parsearPeriodo, parsearTarifas, type DiaTrabajado } from '../domain/liquidacion.types';
 import type {
@@ -185,6 +186,10 @@ export const liquidacionRepository = (db: Db) => {
           p_motivo: b.motivo as string,
         }),
       );
+    },
+    /** Migración 443: lee los bonos del PDF del estudio (el texto de cada página) y los cruza con las liquidaciones. No guarda nada. */
+    async cruzarBonos(paginas: PaginaBono[]) {
+      return parsearCruceBonos(await leer(fin().rpc('fn_bonos_cruzar', { p_paginas: paginas as never })));
     },
     async guardarBonoColaboradores(b: BonoColaboradoresEntrada) {
       await leer(
