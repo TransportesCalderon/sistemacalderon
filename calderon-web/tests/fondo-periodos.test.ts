@@ -50,6 +50,10 @@ describe('Fondos de choferes: resumen por período y extraordinarios (446)', () 
     // 09/12/2026: tres pestañas en vez de una página larga
     for (const t of ['Saldo de cada chofer', 'Gastos por revisar', 'Comprobantes repetidos']) expect(p).toContain(`texto: '${t}'`);
     expect(p).toContain('role="tablist"');
+    // 09/12/2026: la cuenta del chofer en tres partes, un período abierto por vez y los anulados aparte
+    for (const t of ['Períodos abiertos', 'Períodos cerrados', 'Cuentas y cuotas']) expect(p).toContain(t);
+    expect(p).toContain('aLaVista.map((m) => (');
+    expect(p).toContain('Ver también los anulados');
     // 09/12/2026: el último cerrado se reabre siempre (en la caja del período y dentro del período cerrado)
     expect(p.split('etiqueta={`Reabrir ${nombrePeriodo(ultimoCierre)}`}').length - 1).toBe(2);
     expect(p).toContain('esDePeriodoAbierto(m.periodo, ultimoCierre)');

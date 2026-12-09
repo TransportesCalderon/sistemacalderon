@@ -388,6 +388,21 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
   const cerrados = (periodos.data?.periodos ?? []).filter((x) => x.cerrado);
   const abiertos = (periodos.data?.periodos ?? []).filter((x) => !x.cerrado);
   const [verPeriodo, setVerPeriodo] = useState<string | null>(null);
+  // 09/12/2026: la cuenta del chofer en tres partes y un período abierto por vez (antes era todo junto: cuentas, cuotas,
+  // dos resúmenes y los movimientos de dos períodos mezclados, con los anulados en el medio)
+  const [parte, setParte] = useState<'abiertos' | 'cerrados' | 'cuentas'>('abiertos');
+  const [elegidoAbierto, setElegidoAbierto] = useState<string | null>(null);
+  const [verAnulados, setVerAnulados] = useState(false);
+  const periodosAbiertos = useMemo(
+    () => [...new Set([...abiertos.map((x) => x.periodo), ...movimientos.map((m) => m.periodo)])].sort(),
+    [abiertos, movimientos],
+  );
+  // El que se ve: el elegido; si no, el que toca cerrar; si no, el más viejo abierto
+  const periodoVisto =
+    elegidoAbierto && periodosAbiertos.includes(elegidoAbierto) ? elegidoAbierto : periodo && periodosAbiertos.includes(periodo) ? periodo : (periodosAbiertos[0] ?? null);
+  const delPeriodo = movimientos.filter((m) => !conPeriodos || !periodoVisto || m.periodo === periodoVisto);
+  const anulados = delPeriodo.filter((m) => m.estado === 'anulado').length;
+  const aLaVista = delPeriodo.filter((m) => verAnulados || m.estado !== 'anulado');
 
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')}>
@@ -414,14 +429,40 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
           </button>
         </div>
       )}
-      {/* Migración 288: a qué cuenta se le transfiere */}
-      <CuentasChoferOficina choferId={f.choferId} puedeEditar={puedeEditar} />
-      {/* Migración 289: gastos que pagó la empresa y se le cobran en cuotas (visa y otros) */}
-      <CargosChofer choferId={f.choferId} />
       {(panel === 'entrega' || panel === 'devolucion') && <FormEntrega choferId={f.choferId} tipo={panel} onListo={() => setPanel(null)} />}
       {panel === 'gasto' && <FormGastoOficina choferId={f.choferId} onListo={() => setPanel(null)} />}
 
-      {puedeCerrar && periodo && (
+      <div role="tablist" aria-label="Partes de la cuenta del chofer" className="flex flex-wrap gap-1 border-b border-borde">
+        {(
+          [
+            { id: 'abiertos', texto: 'Períodos abiertos' },
+            { id: 'cerrados', texto: `Períodos cerrados${cerrados.length > 0 ? ` (${cerrados.length})` : ''}` },
+            { id: 'cuentas', texto: 'Cuentas y cuotas' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={parte === t.id}
+            onClick={() => setParte(t.id)}
+            className={cn('-mb-px border-b-2 px-3 py-2 text-sm', parte === t.id ? 'border-marca font-semibold text-marca' : 'border-transparent text-tinta-suave hover:text-tinta')}
+          >
+            {t.texto}
+          </button>
+        ))}
+      </div>
+
+      {parte === 'cuentas' && (
+        <>
+          {/* Migración 288: a qué cuenta se le transfiere */}
+          <CuentasChoferOficina choferId={f.choferId} puedeEditar={puedeEditar} />
+          {/* Migración 289: gastos que pagó la empresa y se le cobran en cuotas (visa y otros) */}
+          <CargosChofer choferId={f.choferId} />
+        </>
+      )}
+
+      {parte === 'abiertos' && puedeCerrar && periodo && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-borde p-3 text-sm">
           <span className="text-tinta">
             Período {nombrePeriodo(periodo)}
@@ -465,19 +506,47 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
         </div>
       )}
 
-      {cuenta.isLoading ? (
+      {parte !== 'abiertos' ? null : cuenta.isLoading ? (
         <Cargando texto="Leyendo la cuenta…" />
       ) : !cuenta.data || movimientos.length === 0 ? (
         <Vacio icono={<Wallet className="size-6" />} texto={conPeriodos ? 'Sin movimientos en el período abierto.' : 'Sin movimientos en los últimos 4 meses.'} />
       ) : (
         <div className="space-y-3 overflow-x-auto">
-          {conPeriodos && <h3 className="text-sm font-semibold text-tinta">Período abierto · movimientos</h3>}
-          {abiertos.map((x) => (
-            <div key={x.periodo} className="rounded-lg border border-borde p-3">
-              <p className="mb-2 text-sm font-medium text-tinta">Resumen de {nombrePeriodo(x.periodo)} (abierto)</p>
-              <ResumenPeriodo p={x} />
+          {conPeriodos && periodosAbiertos.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-tinta-suave">Ver:</span>
+              {periodosAbiertos.map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  aria-pressed={periodoVisto === x}
+                  onClick={() => setElegidoAbierto(x)}
+                  className={cn('rounded-full border px-3 py-1', periodoVisto === x ? 'border-marca bg-marca text-white' : 'border-borde text-tinta hover:bg-hover')}
+                >
+                  {nombrePeriodo(x)}
+                  {x === periodo ? ' · el que toca cerrar' : ''}
+                </button>
+              ))}
             </div>
-          ))}
+          )}
+          {abiertos
+            .filter((x) => x.periodo === periodoVisto)
+            .map((x) => (
+              <div key={x.periodo} className="rounded-lg border border-borde p-3">
+                <p className="mb-2 text-sm font-medium text-tinta">Resumen de {nombrePeriodo(x.periodo)} (abierto)</p>
+                <ResumenPeriodo p={x} />
+              </div>
+            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-tinta">
+              Movimientos{conPeriodos && periodoVisto ? ` de ${nombrePeriodo(periodoVisto)}` : ''} ({aLaVista.length})
+            </h3>
+            {anulados > 0 && (
+              <button type="button" className="text-xs text-marca hover:underline" onClick={() => setVerAnulados(!verAnulados)}>
+                {verAnulados ? 'Ocultar los anulados' : `Ver también los anulados (${anulados})`}
+              </button>
+            )}
+          </div>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-borde">
@@ -490,7 +559,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
               </tr>
             </thead>
             <tbody className="divide-y divide-borde">
-              {movimientos.map((m) => (
+              {aLaVista.map((m) => (
                 <tr key={m.id}>
                   <td className={TD}>{formatearFechaDia(m.fecha)}</td>
                   <td className={TD}>
@@ -581,7 +650,8 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
         </div>
       )}
 
-      {cerrados.length > 0 && (
+      {parte === 'cerrados' && cerrados.length === 0 && <Vacio icono={<Lock className="size-6" />} texto="Todavía no hay períodos cerrados." />}
+      {parte === 'cerrados' && cerrados.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-tinta">Períodos cerrados</h3>
           <p className="text-xs text-tinta-suave">Cada período cerrado queda con su resumen. Los movimientos de un período cerrado ya no aparecen arriba.</p>
