@@ -862,7 +862,7 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
   const [v, setV] = useState({ moneda: '', importe: '', fecha: hoyEnZona(zonaHoraria) as string, detalle: '', cuentaId: null as number | null });
   // Migración 446: fondo de viaje o algo extraordinario del chofer
   const [clase, setClase] = useState<ClaseEntrega>('viaje');
-  // Migración 450: la entrega va en lo que recibió el chofer; si la cuenta es de otra moneda, se escribe cuánto salió de ella
+  // Migración 450: la entrega va en lo que recibió el chofer; si la cuenta es de otra moneda, se escribe cuánto salió de ella (09/12 17:00)
   const cuentas = useCuentasParaElegir();
   const cuenta = (cuentas.data ?? []).find((x) => x.id === v.cuentaId) ?? null;
   const [montoCuenta, setMontoCuenta] = useState('');
