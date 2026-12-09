@@ -436,16 +436,19 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
             >
               <Lock className="size-4" /> Cerrar el período
             </button>
-          ) : (
+          ) : null}
+          {/* 09/12/2026: el último período cerrado se puede reabrir siempre (antes el botón solo salía si el cerrado era
+              el mismo que se ofrecía cerrar, y con el período siguiente ya abierto no aparecía nunca) */}
+          {ultimoCierre && (
             <AccionConMotivo
-              etiqueta="Reabrir el período"
+              etiqueta={`Reabrir ${nombrePeriodo(ultimoCierre)}`}
               icono={<Unlock className="size-4" />}
-              titulo="Reabrir el período"
+              titulo={`Reabrir ${nombrePeriodo(ultimoCierre)}`}
               explicacion="Se anula el cierre y el saldo vuelve a la cuenta. Solo si la liquidación no está pagada."
               ocupado={reabrir.isPending}
               error={envio.error}
               onConfirmar={async (motivo) => {
-                const r = await reabrir.mutateAsync({ choferId: f.choferId, periodo: f.ultimoCierre!, motivo });
+                const r = await reabrir.mutateAsync({ choferId: f.choferId, periodo: ultimoCierre, motivo });
                 if (!r.ok) envio.setError(r.error);
                 return r.ok;
               }}
@@ -602,6 +605,24 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                   {verPeriodo === x.periodo && (
                     <div className="space-y-3 border-t border-borde bg-fondo/40 p-3">
                       <ResumenPeriodo p={x} />
+                      {puedeCerrar && ultimoCierre && x.periodo === ultimoCierre && (
+                        <AccionConMotivo
+                          etiqueta={`Reabrir ${nombrePeriodo(ultimoCierre)}`}
+                          icono={<Unlock className="size-4" />}
+                          titulo={`Reabrir ${nombrePeriodo(ultimoCierre)}`}
+                          explicacion="Se anula el cierre y el saldo vuelve a la cuenta. Solo si la liquidación no está pagada."
+                          ocupado={reabrir.isPending}
+                          error={envio.error}
+                          onConfirmar={async (motivo) => {
+                            const r = await reabrir.mutateAsync({ choferId: f.choferId, periodo: ultimoCierre, motivo });
+                            if (!r.ok) envio.setError(r.error);
+                            return r.ok;
+                          }}
+                        />
+                      )}
+                      {puedeCerrar && ultimoCierre && x.periodo < ultimoCierre && (
+                        <p className="text-xs text-tinta-suave">Para reabrir este período, primero hay que reabrir {nombrePeriodo(ultimoCierre)}.</p>
+                      )}
                       <details className="text-sm">
                         <summary className="cursor-pointer text-marca">Ver los gastos y movimientos de este período ({detalle.length})</summary>
                         {detalle.length === 0 ? (

@@ -50,6 +50,8 @@ describe('Fondos de choferes: resumen por período y extraordinarios (446)', () 
     // 09/12/2026: tres pestañas en vez de una página larga
     for (const t of ['Saldo de cada chofer', 'Gastos por revisar', 'Comprobantes repetidos']) expect(p).toContain(`texto: '${t}'`);
     expect(p).toContain('role="tablist"');
+    // 09/12/2026: el último cerrado se reabre siempre (en la caja del período y dentro del período cerrado)
+    expect(p.split('etiqueta={`Reabrir ${nombrePeriodo(ultimoCierre)}`}').length - 1).toBe(2);
     expect(p).toContain('esDePeriodoAbierto(m.periodo, ultimoCierre)');
     expect(p).toContain('Extraordinario del chofer (adelanto, visa, pasaporte…)');
     // y desde el paso 3 de la liquidación se abre el mismo resumen
