@@ -10,6 +10,7 @@ import {
   cambiarPeriodoFondo,
   cargarGastoOficina,
   cerrarFondo,
+  marcarClaseFondo,
   enviarPosicion,
   quitarDocumentoChofer,
   quitarDocumentoOficina,
@@ -48,6 +49,9 @@ export const useMiFondo = () => useQuery({ queryKey: [...CLAVE, 'mi-fondo'], que
 export const useFondos = () => useQuery({ queryKey: [...CLAVE, 'fondos'], queryFn: () => repo().fondos() });
 export const useCuentaChofer = (choferId: number | null) =>
   useQuery({ queryKey: [...CLAVE, 'cuenta', choferId], queryFn: () => repo().cuenta(choferId!), enabled: !!choferId });
+/** Migración 446: el resumen de cada período del fondo de un chofer. */
+export const usePeriodosFondo = (choferId: number | null) =>
+  useQuery({ queryKey: [...CLAVE, 'cuenta', choferId, 'periodos'], queryFn: () => repo().periodosFondo(choferId!), enabled: !!choferId, retry: false });
 export const useGastosPorRevisar = () => useQuery({ queryKey: [...CLAVE, 'por-revisar'], queryFn: () => repo().gastosPorRevisar() });
 export const useResumenLiquidacion = (periodo: string | null) =>
   useQuery({ queryKey: [...CLAVE, 'resumen', periodo], queryFn: () => repo().resumen(periodo), placeholderData: keepPreviousData });
@@ -76,6 +80,7 @@ export const useRevisarGasto = () => useEscritura(revisarGasto);
 export const useCambiarMonedaGasto = () => useEscritura(cambiarMonedaGasto);
 export const useAnularMovimiento = () => useEscritura(anularMovimientoFondo);
 export const useCerrarFondo = () => useEscritura(cerrarFondo);
+export const useMarcarClaseFondo = () => useEscritura(marcarClaseFondo);
 export const useReabrirFondo = () => useEscritura(reabrirFondo);
 export const useCambiarPeriodoFondo = () => useEscritura(cambiarPeriodoFondo);
 /** La posición no invalida nada (se manda cada minuto). */

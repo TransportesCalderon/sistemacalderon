@@ -1,5 +1,6 @@
 'use server';
 
+import { z } from 'zod';
 import { createAction } from '@/server/actions/create-action';
 import {
   anularMovimientoSchema,
@@ -85,6 +86,13 @@ export const registrarEntregaFondo = createAction({
   permiso: 'rrhh.fondos:editar',
   schema: entregaSchema,
   handler: (d, { db }) => choferRepository(db).registrarEntrega(d),
+  invalida: rutasFondos,
+});
+/** Migración 446: marcar una entrega como fondo de viaje o extraordinaria (adelanto, visa, pasaporte). */
+export const marcarClaseFondo = createAction({
+  permiso: 'rrhh.fondos:editar',
+  schema: z.object({ movimientoId: z.number().int().positive(), clase: z.enum(['viaje', 'extraordinario']) }),
+  handler: (d, { db }) => choferRepository(db).marcarClaseFondo(d.movimientoId, d.clase),
   invalida: rutasFondos,
 });
 export const cargarGastoOficina = createAction({

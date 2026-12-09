@@ -78,6 +78,8 @@ export const entregaSchema = z.object({
   fecha,
   detalle: textoOpc(500),
   cuentaId: id.nullable().optional(),
+  /** Migración 446: fondo de viaje (por defecto) o algo extraordinario del chofer (adelanto, visa, pasaporte). */
+  clase: z.enum(['viaje', 'extraordinario']).optional(),
 });
 export type Entrega = z.infer<typeof entregaSchema>;
 

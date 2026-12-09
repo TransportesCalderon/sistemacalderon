@@ -1972,6 +1972,9 @@ export type Database = {
         }[];
       };
       fn_fondo_chofer: { Args: { p_chofer: number; p_desde?: string | null; p_hasta?: string | null }; Returns: Json };
+      // Migración 446: resumen por período y clase de las entregas (viaje o extraordinario)
+      fn_fondo_periodos: { Args: { p_chofer: number }; Returns: Json };
+      fn_fondo_marcar_clase: { Args: { p_movimiento: number; p_clase: string }; Returns: undefined };
       fn_gastos_por_revisar: { Args: Record<string, never>; Returns: Json };
       /** Migración 164 */
       fn_apelar_gasto: { Args: { p_gasto: number; p_explicacion: string }; Returns: undefined };

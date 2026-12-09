@@ -1,3 +1,4 @@
+import { parsearPeriodosFondo } from '../domain/fondo-periodos';
 import { RepoError, type Db } from '@/shared/repository/types';
 import {
   parsearCuenta,
@@ -143,10 +144,20 @@ export const choferRepository = (db: Db) => {
     async gastosPorRevisar() {
       return parsearGastosPorRevisar(await leer(fin().rpc('fn_gastos_por_revisar')));
     },
+    /** Migración 446: el resumen de cada período del fondo y la clase de las entregas. */
+    async periodosFondo(choferId: number) {
+      return parsearPeriodosFondo(await leer(fin().rpc('fn_fondo_periodos', { p_chofer: choferId })));
+    },
+    async marcarClaseFondo(movimientoId: number, clase: 'viaje' | 'extraordinario') {
+      await leer(fin().rpc('fn_fondo_marcar_clase', { p_movimiento: movimientoId, p_clase: clase }));
+    },
     async registrarEntrega(e: Entrega): Promise<number> {
-      return e.tipo === 'entrega'
+      const id: number = await (e.tipo === 'entrega'
         ? leer(fin().rpc('fn_entregar_fondo', { p_chofer: e.choferId, p_moneda: e.moneda, p_importe: e.importe, p_fecha: e.fecha, p_detalle: e.detalle, p_cuenta: e.cuentaId ?? null }))
-        : leer(fin().rpc('fn_registrar_devolucion', { p_chofer: e.choferId, p_moneda: e.moneda, p_importe: e.importe, p_fecha: e.fecha, p_detalle: e.detalle, p_cuenta: e.cuentaId ?? null }));
+        : leer(fin().rpc('fn_registrar_devolucion', { p_chofer: e.choferId, p_moneda: e.moneda, p_importe: e.importe, p_fecha: e.fecha, p_detalle: e.detalle, p_cuenta: e.cuentaId ?? null })));
+      // La clase va aparte del movimiento (no toca su asiento): si no se eligió, la base la deduce del detalle
+      if (e.tipo === 'entrega' && e.clase) await leer(fin().rpc('fn_fondo_marcar_clase', { p_movimiento: id, p_clase: e.clase }));
+      return id;
     },
     async cargarGasto(g: GastoOficina) {
       const r = (await leer(

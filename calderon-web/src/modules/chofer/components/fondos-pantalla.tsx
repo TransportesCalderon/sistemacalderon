@@ -34,6 +34,8 @@ import {
   useCambiarPeriodoFondo,
   useCerrarFondo,
   useCuentaChofer,
+  useMarcarClaseFondo,
+  usePeriodosFondo,
   usePeriodoDe,
   useFondos,
   useGastosPorRevisar,
@@ -48,6 +50,8 @@ import { CuentaParaEntrega, CuentasChoferOficina } from './cuentas-chofer';
 import { CargosChofer } from './cargos-chofer';
 import { TONO_ESTADO } from './mis-gastos';
 import { FilaDesplegable } from '@/shared/ui/fila-desplegable';
+import { clasesDeEntregas, esDePeriodoAbierto, ETIQUETA_CLASE, type ClaseEntrega } from '../domain/fondo-periodos';
+import { ResumenPeriodo } from './fondo-resumen-periodo';
 
 const Saldos = ({ saldos }: { saldos: Saldo[] }) =>
   saldos.filter((s) => s.saldo !== 0).length === 0 ? (
@@ -334,6 +338,18 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
   const cambiarPeriodo = useCambiarPeriodoFondo();
   const envio = useEnvio();
   const abierto = !!periodo && !(f.ultimoCierre && f.ultimoCierre >= periodo);
+  // Migración 446: la lista corta en lo cerrado (los períodos cerrados quedan abajo, cada uno con su resumen) y cada
+  // entrega dice si es fondo de viaje o algo extraordinario del chofer
+  const periodos = usePeriodosFondo(f.choferId);
+  const marcar = useMarcarClaseFondo();
+  const ultimoCierre = cuenta.data?.ultimoCierre ?? f.ultimoCierre;
+  const clases = useMemo(() => clasesDeEntregas(periodos.data?.periodos ?? []), [periodos.data]);
+  // Sin la migración 446 se muestra todo, como antes
+  const conPeriodos = !!periodos.data;
+  const movimientos = (cuenta.data?.movimientos ?? []).filter((m) => !conPeriodos || esDePeriodoAbierto(m.periodo, ultimoCierre));
+  const cerrados = (periodos.data?.periodos ?? []).filter((x) => x.cerrado);
+  const abiertos = (periodos.data?.periodos ?? []).filter((x) => !x.cerrado);
+  const [verPeriodo, setVerPeriodo] = useState<string | null>(null);
 
   return (
     <section className={cn(TARJETA, 'space-y-4 p-4')}>
@@ -410,10 +426,17 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
 
       {cuenta.isLoading ? (
         <Cargando texto="Leyendo la cuenta…" />
-      ) : !cuenta.data || cuenta.data.movimientos.length === 0 ? (
-        <Vacio icono={<Wallet className="size-6" />} texto="Sin movimientos en los últimos 4 meses." />
+      ) : !cuenta.data || movimientos.length === 0 ? (
+        <Vacio icono={<Wallet className="size-6" />} texto={conPeriodos ? 'Sin movimientos en el período abierto.' : 'Sin movimientos en los últimos 4 meses.'} />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="space-y-3 overflow-x-auto">
+          {conPeriodos && <h3 className="text-sm font-semibold text-tinta">Período abierto · movimientos</h3>}
+          {abiertos.map((x) => (
+            <div key={x.periodo} className="rounded-lg border border-borde p-3">
+              <p className="mb-2 text-sm font-medium text-tinta">Resumen de {nombrePeriodo(x.periodo)} (abierto)</p>
+              <ResumenPeriodo p={x} />
+            </div>
+          ))}
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-borde">
@@ -426,7 +449,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
               </tr>
             </thead>
             <tbody className="divide-y divide-borde">
-              {cuenta.data.movimientos.map((m) => (
+              {movimientos.map((m) => (
                 <tr key={m.id}>
                   <td className={TD}>{formatearFechaDia(m.fecha)}</td>
                   <td className={TD}>
@@ -435,6 +458,14 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                       {m.numero}
                       {m.porChofer && ' · lo subió el chofer'}
                     </span>
+                    {m.tipo === 'entrega' && clases.has(m.id) && (
+                      <ClaseDeEntrega
+                        clase={clases.get(m.id)!}
+                        puede={puedeEditar && m.estado === 'registrado'}
+                        ocupado={marcar.isPending}
+                        onCambiar={(c) => void envio.enviar(marcar.mutateAsync({ movimientoId: m.id, clase: c }), () => undefined)}
+                      />
+                    )}
                     {m.periodoCambio && (
                       <span className="block text-xs text-marca" title={m.periodoCambio.motivo ?? undefined}>
                         En {nombrePeriodo(m.periodo)} (era de {nombrePeriodo(m.periodoCambio.de)})
@@ -493,7 +524,75 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
           </table>
         </div>
       )}
+
+      {cerrados.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-tinta">Períodos cerrados</h3>
+          <p className="text-xs text-tinta-suave">Cada período cerrado queda con su resumen. Los movimientos de un período cerrado ya no aparecen arriba.</p>
+          <ul className="divide-y divide-borde rounded-lg border border-borde">
+            {cerrados.map((x) => {
+              const detalle = (cuenta.data?.movimientos ?? []).filter((m) => m.periodo === x.periodo && m.tipo !== 'cierre');
+              return (
+                <li key={x.periodo}>
+                  <button
+                    type="button"
+                    className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-left text-sm hover:bg-hover"
+                    aria-expanded={verPeriodo === x.periodo}
+                    onClick={() => setVerPeriodo(verPeriodo === x.periodo ? null : x.periodo)}
+                  >
+                    <span className="font-medium text-tinta">{nombrePeriodo(x.periodo)}</span>
+                    <span className="text-xs text-tinta-suave">cerrado</span>
+                    <span className="ml-auto text-xs text-tinta-suave">
+                      {x.monedas.map((m) => `Entregado ${dinero(m.entregadoViaje + m.extraordinario, m.moneda)} · pasó a la liquidación ${dinero(m.cierre ?? 0, m.moneda)}`).join('  |  ') || 'sin movimientos'}
+                    </span>
+                  </button>
+                  {verPeriodo === x.periodo && (
+                    <div className="space-y-3 border-t border-borde bg-fondo/40 p-3">
+                      <ResumenPeriodo p={x} />
+                      <details className="text-sm">
+                        <summary className="cursor-pointer text-marca">Ver los gastos y movimientos de este período ({detalle.length})</summary>
+                        {detalle.length === 0 ? (
+                          <p className="pt-2 text-tinta-suave">El detalle de más de 4 meses no se muestra acá.</p>
+                        ) : (
+                          <ul className="divide-y divide-borde pt-2">
+                            {detalle.map((m) => (
+                              <li key={m.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
+                                <span className="tabular-nums text-tinta-suave">{formatearFechaDia(m.fecha)}</span>
+                                <span className="text-tinta">{m.tipo === 'gasto' ? m.categoriaNombre : ETIQUETA_MOVIMIENTO[m.tipo]}</span>
+                                <span className="min-w-0 flex-1 truncate text-xs text-tinta-suave">{[m.numero, m.lugar, m.detalle].filter(Boolean).join(' · ')}</span>
+                                <span className="tabular-nums">
+                                  {m.efecto > 0 ? '+' : m.efecto < 0 ? '−' : ''} {dinero(Math.abs(m.importe), m.moneda)}
+                                </span>
+                                <span className="text-xs text-tinta-suave">{ETIQUETA_ESTADO[m.estado]}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </details>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Migración 446: «Fondo de viaje» o «Extraordinario» en una entrega, con el botón para cambiarlo. */
+function ClaseDeEntrega({ clase, puede, ocupado, onCambiar }: { clase: ClaseEntrega; puede: boolean; ocupado: boolean; onCambiar: (c: ClaseEntrega) => void }) {
+  const otra: ClaseEntrega = clase === 'viaje' ? 'extraordinario' : 'viaje';
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
+      <span className={cn('rounded px-1.5 py-0.5 font-medium', clase === 'extraordinario' ? 'bg-alerta-suave text-alerta' : 'bg-marca-suave text-marca')}>{ETIQUETA_CLASE[clase]}</span>
+      {puede && (
+        <button type="button" className="text-tinta-suave hover:underline disabled:opacity-50" disabled={ocupado} onClick={() => onCambiar(otra)}>
+          Es {ETIQUETA_CLASE[otra].toLowerCase()}
+        </button>
+      )}
+    </span>
   );
 }
 
@@ -561,6 +660,8 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
   const registrar = useRegistrarEntrega();
   const envio = useEnvio();
   const [v, setV] = useState({ moneda: '', importe: '', fecha: hoyEnZona(zonaHoraria) as string, detalle: '', cuentaId: null as number | null });
+  // Migración 446: fondo de viaje o algo extraordinario del chofer
+  const [clase, setClase] = useState<ClaseEntrega>('viaje');
   const puedeEditar = useCan('rrhh.fondos:editar');
   return (
     <div className="grid gap-3 rounded-lg border border-borde bg-fondo/40 p-4 sm:grid-cols-4">
@@ -584,6 +685,14 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
       <Campo label="Detalle (opcional)">
         <input value={v.detalle} maxLength={500} onChange={(e) => setV({ ...v, detalle: e.target.value })} placeholder="Ej.: para el viaje a Chile" />
       </Campo>
+      {tipo === 'entrega' && (
+        <Campo label="Para qué es" ayuda="Lo extraordinario no se rinde con tickets: se descuenta">
+          <select value={clase} onChange={(e) => setClase(e.target.value === 'extraordinario' ? 'extraordinario' : 'viaje')}>
+            <option value="viaje">Fondo fijo para el viaje</option>
+            <option value="extraordinario">Extraordinario del chofer (adelanto, visa, pasaporte…)</option>
+          </select>
+        </Campo>
+      )}
       <ElegirCuentaDinero
         valor={v.cuentaId}
         onCambio={(c) => setV({ ...v, cuentaId: c })}
@@ -602,7 +711,7 @@ function FormEntrega({ choferId, tipo, onListo }: { choferId: number; tipo: 'ent
           type="button"
           className={BOTON_PRIMARIO}
           disabled={registrar.isPending}
-          onClick={() => void envio.enviar(registrar.mutateAsync({ tipo, choferId, ...v }), onListo)}
+          onClick={() => void envio.enviar(registrar.mutateAsync({ tipo, choferId, ...v, ...(tipo === 'entrega' ? { clase } : {}) }), onListo)}
         >
           {registrar.isPending && <LoaderCircle className="size-4 animate-spin" />} Guardar
         </button>
