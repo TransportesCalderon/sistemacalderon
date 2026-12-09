@@ -47,6 +47,9 @@ describe('Fondos de choferes: resumen por período y extraordinarios (446)', () 
   it('la cuenta corta en lo cerrado y deja elegir para qué es la entrega', () => {
     const p = readFileSync('src/modules/chofer/components/fondos-pantalla.tsx', 'utf8');
     expect(p).toContain('Períodos cerrados');
+    // 09/12/2026: tres pestañas en vez de una página larga
+    for (const t of ['Saldo de cada chofer', 'Gastos por revisar', 'Comprobantes repetidos']) expect(p).toContain(`texto: '${t}'`);
+    expect(p).toContain('role="tablist"');
     expect(p).toContain('esDePeriodoAbierto(m.periodo, ultimoCierre)');
     expect(p).toContain('Extraordinario del chofer (adelanto, visa, pasaporte…)');
     // y desde el paso 3 de la liquidación se abre el mismo resumen

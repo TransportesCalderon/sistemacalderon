@@ -38,8 +38,9 @@ interface Intento {
  * Migración 257 · Fondos de choferes: intentos de cargar un comprobante que ya estaba cargado (por el mismo chofer o por
  * otro). La base no los dejó cargar; acá Administración los ve con las dos fotos y los marca revisados.
  */
-export function IntentosRepetidos() {
-  const { data } = useQuery({
+/** Los intentos de los últimos 60 días (la pestaña de Fondos también los cuenta). */
+export const useIntentosRepetidos = () =>
+  useQuery({
     queryKey: ['chofer', 'intentos-repetidos'] as const,
     refetchInterval: 120_000,
     queryFn: async () => {
@@ -48,6 +49,9 @@ export function IntentosRepetidos() {
       return (Array.isArray(d) ? d : []) as unknown as Intento[];
     },
   });
+
+export function IntentosRepetidos() {
+  const { data } = useIntentosRepetidos();
   if (!data || data.length === 0) return null;
   const pendientes = data.filter((i) => !i.revisado).length;
   return (

@@ -46,7 +46,7 @@ import {
   useCambiarMonedaGasto,
 } from '../queries/hooks';
 import { abrirArchivo, borrarArchivo, subirArchivo } from './archivos';
-import { IntentosRepetidos } from './intentos-repetidos';
+import { IntentosRepetidos, useIntentosRepetidos } from './intentos-repetidos';
 import { CuentaParaEntrega, CuentasChoferOficina } from './cuentas-chofer';
 import { CargosChofer } from './cargos-chofer';
 import { TONO_ESTADO } from './mis-gastos';
@@ -74,13 +74,49 @@ const Saldos = ({ saldos }: { saldos: Saldo[] }) =>
 export function FondosPantalla() {
   const fondos = useFondos();
   const [elegido, setElegido] = useState<number | null>(null);
+  // 09/12/2026: tres pestañas en vez de una sola página larga (había que bajar y bajar para llegar a los saldos)
+  const [pestana, setPestana] = useState<'saldos' | 'revisar' | 'repetidos'>('saldos');
+  const porRevisar = useGastosPorRevisar().data?.length ?? 0;
+  const repetidos = useIntentosRepetidos().data ?? [];
+  const repetidosSinRevisar = repetidos.filter((i) => !i.revisado).length;
+  const pestanas = [
+    { id: 'saldos' as const, texto: 'Saldo de cada chofer', cuenta: 0, tono: 'alerta' as const },
+    { id: 'revisar' as const, texto: 'Gastos por revisar', cuenta: porRevisar, tono: 'alerta' as const },
+    { id: 'repetidos' as const, texto: 'Comprobantes repetidos', cuenta: repetidosSinRevisar, tono: 'error' as const },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Encabezado titulo="Fondos de choferes" subtitulo="Administración" />
-      <GastosPorRevisar />
+      <div role="tablist" aria-label="Partes de Fondos de choferes" className="sticky top-0 z-10 flex flex-wrap gap-1 border-b border-borde bg-fondo pt-1">
+        {pestanas.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            aria-selected={pestana === p.id}
+            onClick={() => setPestana(p.id)}
+            className={cn(
+              '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm',
+              pestana === p.id ? 'border-marca font-semibold text-marca' : 'border-transparent text-tinta-suave hover:text-tinta',
+            )}
+          >
+            {p.texto}
+            {p.cuenta > 0 && <Chip tono={p.tono}>{p.cuenta}</Chip>}
+          </button>
+        ))}
+      </div>
+      {pestana === 'revisar' && <GastosPorRevisar />}
       {/* Migración 257: intentos de cargar un comprobante que ya estaba cargado */}
-      <IntentosRepetidos />
+      {pestana === 'repetidos' &&
+        (repetidos.length > 0 ? (
+          <IntentosRepetidos />
+        ) : (
+          <div className={cn(TARJETA, 'flex items-center gap-2 p-4 text-sm text-tinta-suave')}>
+            <Check className="size-5 text-exito" /> No hubo intentos de cargar un comprobante repetido en los últimos 60 días.
+          </div>
+        ))}
+      {pestana === 'saldos' && (
       <section className={cn(TARJETA, 'overflow-x-auto')}>
         <h2 className="px-4 pt-4 font-semibold text-tinta">Saldo de cada chofer</h2>
         <p className="px-4 pb-2 text-sm text-tinta-suave">
@@ -123,6 +159,7 @@ export function FondosPantalla() {
           </table>
         )}
       </section>
+      )}
     </div>
   );
 }
