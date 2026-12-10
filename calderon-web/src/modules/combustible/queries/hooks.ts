@@ -51,7 +51,7 @@ import { combustibleQueries as q } from './keys';
 import { cargaRepository } from '../repositories/carga.repository';
 import { gensetRepository } from '../repositories/genset.repository';
 import { ralentiRepository } from '../repositories/ralenti.repository';
-import { anularCierreRalenti, cerrarRalenti } from '../actions/ralenti.actions';
+import { anularCierreRalenti, anularPruebaRalenti, cerrarRalenti, guardarPruebaRalenti } from '../actions/ralenti.actions';
 import { anularCierreGenset, cerrarGenset, eliminarRegistroGenset, registrarGenset } from '../actions/genset.actions';
 import { invalidar } from '@/shared/query/invalidar';
 
@@ -263,6 +263,11 @@ export const useRalentiMes = (mes: string) =>
   useQuery({ queryKey: ['combustible', 'ralenti', mes] as const, queryFn: () => ralentiRepository(browserDb()).mes(mes), staleTime: 30_000, placeholderData: keepPreviousData });
 export const useCerrarRalenti = () => useEscritura(cerrarRalenti);
 export const useAnularCierreRalenti = () => useEscritura(anularCierreRalenti);
+// Migración 455: pruebas de ralentí por camión
+export const usePruebasRalenti = () =>
+  useQuery({ queryKey: ['combustible', 'ralenti', 'pruebas'] as const, queryFn: () => ralentiRepository(browserDb()).pruebas(), staleTime: 30_000, retry: false });
+export const useGuardarPruebaRalenti = () => useEscritura(guardarPruebaRalenti);
+export const useAnularPruebaRalenti = () => useEscritura(anularPruebaRalenti);
 
 // ---- Migración 223: consumo aprendido por ruta y choferes con consumo alto ----
 export const useConsumoRutas = (activo: boolean) =>

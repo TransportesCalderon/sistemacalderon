@@ -15,6 +15,7 @@ import { BOTON_PRIMARIO, CONTROL_FILTRO } from '@/shared/ui/clases';
 import { mesAnterior, type RalentiChofer } from '../../domain/ralenti.types';
 import { useAnularCierreRalenti, useCerrarRalenti, useRalentiMes } from '../../queries/hooks';
 import { AccionConMotivo, Cargando, Chip, CLASE_TEXTAREA, Encabezado, ErrorBase, ErrorLectura, Vacio } from '../comun/ui';
+import { PruebasRalenti } from './pruebas-ralenti';
 
 const L = (v: number | null, dec = 1) => (v === null ? '—' : `${formatearNumero(v, dec)} L`);
 const plata = (moneda: string, v: number | null) => (v === null ? '—' : `${moneda} ${formatearNumero(v, 2)}`);
@@ -33,6 +34,8 @@ export function RalentiPantalla() {
   const [mes, setMes] = useState(() => mesAnterior(hoyEnZona(zonaHoraria)));
   const { data, isPending, isError, error, isFetching, refetch } = useRalentiMes(mes);
   const [abierto, setAbierto] = useState<number | null>(null);
+  // Migración 455: las pruebas de ralentí por camión van en su pestaña
+  const [pestana, setPestana] = useState<'mes' | 'pruebas'>('mes');
   const permitido = data?.[0]?.permitidoL;
   const moneda = data?.[0]?.moneda ?? '';
   const porCerrar = (data ?? []).filter((c) => c.choferId !== null && !c.cierre && c.excesoL > 0).length;
@@ -40,9 +43,31 @@ export function RalentiPantalla() {
   return (
     <div className="space-y-5">
       <Encabezado titulo="Ralentí del mes" />
+      <div role="tablist" aria-label="Partes de Ralentí" className="flex flex-wrap gap-1 border-b border-borde">
+        {(
+          [
+            { id: 'mes', texto: 'Ralentí del mes' },
+            { id: 'pruebas', texto: 'Pruebas por camión' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={pestana === t.id}
+            onClick={() => setPestana(t.id)}
+            className={cn('-mb-px border-b-2 px-3 py-2 text-sm', pestana === t.id ? 'border-marca font-semibold text-marca' : 'border-transparent text-tinta-suave hover:text-tinta')}
+          >
+            {t.texto}
+          </button>
+        ))}
+      </div>
+      {pestana === 'pruebas' && <PruebasRalenti />}
+      {pestana === 'mes' && (
+      <>
       <p className="flex max-w-3xl gap-2 text-sm text-tinta-suave">
         <Info className="mt-0.5 size-4 shrink-0" />
-        Litros con el camión parado y el motor en marcha, según la telemetría, sumando todos los tractores que manejó cada chofer. Hasta
+        Litros con el camión parado y el motor en marcha, según la telemetría (en los camiones con prueba de ralentí, llevados a lo que consumen de verdad), sumando todos los tractores que manejó cada chofer. Hasta
         {permitido !== undefined ? ` ${formatearNumero(permitido, 0)} L` : ' el permitido'} por mes no se descuenta; el resto sí, al cerrar el mes. El
         permitido y el precio por litro se cambian en Configuración › Parámetros y catálogos.
       </p>
@@ -138,6 +163,8 @@ export function RalentiPantalla() {
             </table>
           </div>
         </section>
+      )}
+      </>
       )}
     </div>
   );

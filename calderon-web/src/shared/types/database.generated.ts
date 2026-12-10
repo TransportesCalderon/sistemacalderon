@@ -2538,6 +2538,10 @@ export type Database = {
       fn_anular_cierre_genset: { Args: { p_cierre: number; p_motivo: string }; Returns: undefined };
       // Migración 50: ralentí permitido por mes
       fn_ralenti_mes: { Args: { p_mes: string }; Returns: RalentiMesRow[] };
+      // Migración 455: pruebas de ralentí por camión
+      fn_pruebas_ralenti: { Args: Record<string, never>; Returns: Json };
+      fn_guardar_prueba_ralenti: { Args: { p: Json }; Returns: number };
+      fn_anular_prueba_ralenti: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       fn_precio_promedio_mes: { Args: { p_mes: string }; Returns: number | null };
       fn_cerrar_ralenti: {
         Args: { p_chofer: number; p_mes: string; p_justificado_l?: number; p_motivo_justificado?: string | null; p_precio_litro?: number | null; p_observacion?: string | null };
