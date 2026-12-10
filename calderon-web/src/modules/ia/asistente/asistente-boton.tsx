@@ -19,6 +19,9 @@ import {
   textoPeriodo,
   textoSemana,
   ultimoParte,
+  parteSimple,
+  ordenarAreas,
+  cosasParaHacer,
   type AreaDeIris,
   type Fuente,
   type Semaforo,
@@ -1132,9 +1135,11 @@ function PartesVista({ onVistos, onCerrar }: { onVistos: () => void; onCerrar: (
   };
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-4">
-      <p className="text-sm text-tinta-suave">
-        Iris revisa sola cada área cada media hora, de día, y deja acá lo que ve. Por ahora propone: no cambia nada en el sistema.
-      </p>
+      {d && d.areas.some((a) => a.parte) && (
+        <p className="text-base font-semibold text-tinta">
+          {cosasParaHacer(d.areas) === 0 ? 'Hoy está todo en orden.' : cosasParaHacer(d.areas) === 1 ? 'Hay 1 cosa para hacer hoy.' : `Hay ${cosasParaHacer(d.areas)} cosas para hacer hoy.`}
+        </p>
+      )}
       {d && !d.activo && <p className="rounded-md bg-alerta-suave p-3 text-sm text-alerta">Las revisiones automáticas de Iris están apagadas. Las prende TI.</p>}
       {partes.isPending && (
         <p className="flex items-center gap-2 text-sm text-tinta-suave">
@@ -1147,76 +1152,89 @@ function PartesVista({ onVistos, onCerrar }: { onVistos: () => void; onCerrar: (
         </p>
       )}
       {error && <p className="text-sm text-error">{error}</p>}
-      {(d?.areas ?? []).map((a) => (
+      {ordenarAreas(d?.areas ?? []).map((a) => (
         <ParteDeAreaVista key={a.codigo} a={a} puedeRevisar={d?.puedeRevisar === true} pidiendo={pidiendo === a.codigo} onRevisar={() => void revisar(a.codigo)} onIr={onCerrar} />
       ))}
+      <p className="text-xs text-tinta-suave">Iris revisa sola cada área cada media hora, de día. Por ahora propone: no cambia nada en el sistema.</p>
     </div>
   );
 }
 
-const GRAVEDAD: Record<'alta' | 'media' | 'baja', { texto: string; clase: string }> = {
-  alta: { texto: 'Urgente', clase: 'bg-error-suave text-error' },
-  media: { texto: 'Para mirar', clase: 'bg-alerta-suave text-alerta' },
-  baja: { texto: 'A tener en cuenta', clase: 'bg-hover text-tinta-suave' },
-};
-
+/**
+ * Iris 27 · Un área, como lo diría un supervisor: un mensaje y una sola cosa para hacer hoy. El resto, en «Ver más».
+ * Lo que está en orden ocupa un renglón.
+ */
 function ParteDeAreaVista({ a, puedeRevisar, pidiendo, onRevisar, onIr }: { a: AreaDeIris; puedeRevisar: boolean; pidiendo: boolean; onRevisar: () => void; onIr: () => void }) {
   const p = a.parte;
   const ocupada = a.revisando || pidiendo;
+  const v = p ? parteSimple(p) : null;
+  const enOrden = p?.estado === 'verde';
+  const pie = (
+    <div className="flex items-center gap-3 text-xs">
+      {ocupada && (
+        <span className="flex items-center gap-1 text-tinta-suave">
+          <LoaderCircle className="size-3.5 animate-spin" /> Iris está revisando…
+        </span>
+      )}
+      {a.pantalla && !enOrden && (
+        <Link href={a.pantalla} onClick={onIr} className="text-marca hover:underline">
+          Ir a la pantalla
+        </Link>
+      )}
+      {puedeRevisar && !ocupada && (
+        <button type="button" onClick={onRevisar} className="ml-auto flex items-center gap-1 rounded-md border border-borde px-2 py-1 hover:bg-hover">
+          <ClipboardList className="size-3.5" /> Revisar ahora
+        </button>
+      )}
+    </div>
+  );
+  if (p && v && enOrden)
+    return (
+      <section className="space-y-2 rounded-lg border border-borde px-3 py-2">
+        <div className="flex items-center gap-2 text-sm">
+          <span className={cn('size-3 shrink-0 rounded-full', COLOR_SEMAFORO.verde)} aria-hidden />
+          <span className="font-semibold text-tinta">{a.nombre}</span>
+          <span className="min-w-0 flex-1 truncate text-tinta-suave">{v.mensaje || 'Todo en orden'}</span>
+        </div>
+        {(ocupada || puedeRevisar) && pie}
+      </section>
+    );
   return (
     <section className="space-y-3 rounded-lg border border-borde p-3">
       <div className="flex items-center gap-2">
         <span className={cn('size-3 shrink-0 rounded-full', p ? COLOR_SEMAFORO[p.estado] : 'bg-borde')} aria-hidden />
         <h3 className="flex-1 text-sm font-semibold text-tinta">{a.nombre}</h3>
-        {p && <span className="text-xs text-tinta-suave">{TEXTO_SEMAFORO[p.estado]} · miró {cuandoConversacion(p.revisadoEn)}</span>}
+        {p && <span className="text-xs text-tinta-suave">miró {cuandoConversacion(p.revisadoEn)}</span>}
       </div>
       {!p && !ocupada && <p className="text-sm text-tinta-suave">{a.error ? `Iris no pudo revisar esta área: ${a.error}.` : 'Iris todavía no revisó esta área.'}</p>}
-      {p && <p className="text-sm font-medium text-tinta">{p.titulo}</p>}
-      {p && p.hallazgos.length > 0 && (
-        <ul className="space-y-2.5">
-          {p.hallazgos.map((h, i) => (
-            <li key={i} className="space-y-1 text-sm">
-              <p>
-                <span className={cn('mr-1.5 rounded px-1.5 py-0.5 text-xs font-medium', GRAVEDAD[h.gravedad].clase)}>{GRAVEDAD[h.gravedad].texto}</span>
-                <span className="text-tinta">{h.que}</span>
-              </p>
-              {h.porQue && <p className="text-tinta-suave">Por qué importa: {h.porQue}</p>}
-              {h.queHaria && (
-                <p className="text-tinta">
-                  <span className="font-medium text-marca">Iris haría:</span> {h.queHaria}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {p && p.preguntas.length > 0 && (
-        <div className="space-y-1 rounded-md bg-marca-suave p-2.5 text-sm">
-          <p className="font-medium text-tinta">Iris quiere preguntar</p>
-          {p.preguntas.map((q, i) => (
-            <p key={i} className="text-tinta">
-              <span className="text-tinta-suave">A {nombreDeArea(q.para)}:</span> {q.pregunta}
-            </p>
-          ))}
+      {v && <p className="text-base font-medium text-tinta">{v.mensaje}</p>}
+      {v?.accion && (
+        <div className="rounded-md bg-marca-suave p-3">
+          <p className="text-xs font-semibold text-marca uppercase">Para hacer hoy</p>
+          <p className="text-sm font-medium text-tinta">{v.accion}</p>
         </div>
       )}
-      <div className="flex items-center gap-3 text-xs">
-        {ocupada && (
-          <span className="flex items-center gap-1 text-tinta-suave">
-            <LoaderCircle className="size-3.5 animate-spin" /> Iris está revisando…
-          </span>
-        )}
-        {a.pantalla && (
-          <Link href={a.pantalla} onClick={onIr} className="text-marca hover:underline">
-            Ir a la pantalla
-          </Link>
-        )}
-        {puedeRevisar && !ocupada && (
-          <button type="button" onClick={onRevisar} className="ml-auto flex items-center gap-1 rounded-md border border-borde px-2 py-1 hover:bg-hover">
-            <ClipboardList className="size-3.5" /> Revisar ahora
-          </button>
-        )}
-      </div>
+      {v?.pregunta && (
+        <p className="text-sm text-tinta">
+          <span className="text-tinta-suave">Iris le pregunta a {nombreDeArea(v.pregunta.para)}:</span> {v.pregunta.pregunta}
+        </p>
+      )}
+      {v && (v.porQue || v.mas.length > 0) && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs text-marca">Ver más</summary>
+          <div className="space-y-1 pt-2 text-tinta-suave">
+            {v.porQue && <p>Por qué importa: {v.porQue}</p>}
+            {v.mas.length > 0 && (
+              <ul className="list-disc space-y-1 pl-4">
+                {v.mas.map((t, i) => (
+                  <li key={i}>{t}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      )}
+      {pie}
     </section>
   );
 }

@@ -243,6 +243,38 @@ export function semaforoSinVer(areas: AreaDeIris[], ultimoVisto: number): Semafo
   if (nuevos.includes('amarillo')) return 'amarillo';
   return null; // los verdes no llaman la atención
 }
+/**
+ * Iris 27 · Un parte, como lo diría un supervisor: UN mensaje y UNA cosa para hacer. Lo demás queda en «ver más».
+ * Sirve también para los partes viejos (con varios hallazgos): toma el primero como la acción.
+ */
+export interface ParteSimple {
+  mensaje: string;
+  /** Quién y qué tiene que hacer hoy (null si no hay nada que hacer) */
+  accion: string | null;
+  porQue: string | null;
+  /** A lo sumo una pregunta */
+  pregunta: PreguntaDeIris | null;
+  /** Lo que queda para quien quiera ver más: una línea cada uno */
+  mas: string[];
+}
+export function parteSimple(p: ParteDeArea): ParteSimple {
+  const [primero, ...resto] = p.hallazgos;
+  const accion = primero?.queHaria ?? null;
+  return {
+    mensaje: p.titulo,
+    accion,
+    porQue: primero?.porQue ?? null,
+    pregunta: p.preguntas[0] ?? null,
+    mas: [...(primero?.que && primero.que !== p.titulo ? [primero.que] : []), ...resto.map((h) => h.que), ...p.preguntas.slice(1).map((q) => q.pregunta)].filter((t) => t !== ''),
+  };
+}
+const ORDEN_SEMAFORO: Record<Semaforo, number> = { rojo: 0, amarillo: 1, verde: 3 };
+/** Primero lo que no puede esperar; lo que está en orden, al final. */
+export const ordenarAreas = (areas: AreaDeIris[]): AreaDeIris[] =>
+  areas.map((a, i) => ({ a, i })).sort((x, y) => (x.a.parte ? ORDEN_SEMAFORO[x.a.parte.estado] : 2) - (y.a.parte ? ORDEN_SEMAFORO[y.a.parte.estado] : 2) || x.i - y.i).map((x) => x.a);
+/** Cuántas áreas tienen algo para hacer (rojo o amarillo). */
+export const cosasParaHacer = (areas: AreaDeIris[]) => areas.filter((a) => a.parte && a.parte.estado !== 'verde').length;
+
 export const ultimoParte = (areas: AreaDeIris[]) => areas.reduce((m, a) => Math.max(m, a.parte?.id ?? 0), 0);
 
 const AREAS: Record<string, string> = { operaciones: 'Operaciones', telemetria: 'Combustible y telemetría', finanzas: 'Finanzas', ventas: 'Ventas', contabilidad: 'Contabilidad', gerencia: 'Gerencia' };

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { esChatDeIris, nombreDeArea, parsearChatsDeIris, parsearPartes, semaforoSinVer, temaDeIris, ultimoParte } from '@/modules/ia/asistente/asistente';
+import { cosasParaHacer, ordenarAreas, parteSimple, esChatDeIris, nombreDeArea, parsearChatsDeIris, parsearPartes, semaforoSinVer, temaDeIris, ultimoParte } from '@/modules/ia/asistente/asistente';
 
 const crudo = {
   puede_revisar: true,
@@ -41,6 +41,24 @@ describe('Iris 25 · los partes por área', () => {
     expect(p.areas[2]?.error).toBe('Iris estaba saturada');
   });
 
+  it('Iris 27: un mensaje y una sola cosa para hacer; lo demás queda en «ver más»', () => {
+    const { areas } = parsearPartes(crudo);
+    const v = parteSimple(areas[0]!.parte!);
+    expect(v.mensaje).toBe('ZZ hay 4 operaciones sin datos');
+    expect(v.accion).toBe('que Operaciones las complete hoy');
+    expect(v.porQue).toBe('no se pueden cerrar');
+    expect(v.pregunta?.pregunta).toBe('¿Con qué vuelve el ZZ01?');
+    expect(v.mas).toEqual(['ZZ 4 operaciones sin cliente', 'ZZ otra']);
+    // lo que está en orden no pide nada
+    expect(parteSimple(areas[1]!.parte!)).toMatchObject({ accion: null, pregunta: null, mas: [] });
+    // primero lo que no puede esperar, al final lo que está en orden
+    expect(ordenarAreas([areas[1]!, areas[2]!, areas[0]!]).map((a) => a.codigo)).toEqual(['operaciones', 'finanzas', 'telemetria']);
+    expect(cosasParaHacer(areas)).toBe(1);
+    const pantalla = readFileSync('src/modules/ia/asistente/asistente-boton.tsx', 'utf8');
+    expect(pantalla).toContain('Para hacer hoy');
+    expect(pantalla).not.toContain('Iris haría:');
+  });
+
   it('sin datos no muestra nada (falta la migración o el rol no ve ningún área)', () => {
     expect(parsearPartes(null)).toEqual({ areas: [], puedeRevisar: false, activo: false });
   });
@@ -63,8 +81,8 @@ describe('Iris 25 · los partes por área', () => {
   it('la pantalla muestra los partes también a quien no puede preguntarle a Iris', () => {
     const boton = readFileSync('src/modules/ia/asistente/asistente-boton.tsx', 'utf8');
     expect(boton).toContain('PanelSoloPartes');
-    expect(boton).toContain('Iris haría:');
-    expect(boton).toContain('Iris quiere preguntar');
+    expect(boton).toContain('Para hacer hoy');
+    expect(boton).toContain('Iris le pregunta a');
   });
 });
 
