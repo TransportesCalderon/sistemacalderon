@@ -1,7 +1,5 @@
 'use client';
 
-import { AvisoCartola } from '@/modules/finanzas/components/aviso-cartola';
-import { ElegirCuentaDinero } from '@/modules/finanzas/components/elegir-cuenta';
 import { TrazaContable } from '@/modules/finanzas/components/traza';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -27,7 +25,6 @@ import {
   useConceptos,
   useLiquidacion,
   useNovedades,
-  usePagarLiquidacion,
   usePeriodoLiquidaciones,
   usePrepararLiquidacion,
   usePrepararLiquidaciones,
@@ -38,6 +35,7 @@ import { BonosDelEstudio } from './bonos-del-estudio';
 import { CopiaFirmada } from './copia-firmada';
 import { PasosLiquidacion } from './pasos-liquidacion';
 import { ValoresGerencia } from './valores-gerencia';
+import { SueldosAPagar } from './sueldos-a-pagar';
 
 export const TONO_LIQ: Record<EstadoLiquidacion, Tono> = { borrador: 'alerta', aprobada: 'marca', pagada: 'exito', anulada: 'neutro' };
 
@@ -75,6 +73,8 @@ export function LiquidacionesPantalla() {
   const [resultado, setResultado] = useState<string | null>(null);
   const novedades = useNovedades();
   const porTransferir = (data?.liquidaciones ?? []).filter((l) => l.estado === 'aprobada');
+  // 10/12/2026: el listado de sueldos a pagar (para Gerencia) y registrar las transferencias van en su pestaña
+  const [pestana, setPestana] = useState<'liquidaciones' | 'pagar'>('liquidaciones');
 
   return (
     <div className="space-y-4">
@@ -135,15 +135,39 @@ export function LiquidacionesPantalla() {
           </button>
         )}
       </div>
+      <div role="tablist" aria-label="Partes de Liquidaciones" className="flex flex-wrap gap-1 border-b border-borde">
+        {(
+          [
+            { id: 'liquidaciones', texto: 'Liquidaciones', cuenta: 0 },
+            { id: 'pagar', texto: 'Sueldos a pagar', cuenta: porTransferir.length },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={pestana === t.id}
+            onClick={() => setPestana(t.id)}
+            className={cn('-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm', pestana === t.id ? 'border-marca font-semibold text-marca' : 'border-transparent text-tinta-suave hover:text-tinta')}
+          >
+            {t.texto}
+            {t.cuenta > 0 && <Chip tono="marca">{t.cuenta}</Chip>}
+          </button>
+        ))}
+      </div>
+      {pestana === 'pagar' &&
+        (data ? <SueldosAPagar liquidaciones={data.liquidaciones} moneda={data.moneda} /> : <Cargando texto="Leyendo las liquidaciones…" />)}
+      {pestana === 'liquidaciones' && (
+      <>
       <p className="text-sm text-tinta-suave">
         1) «Preparar» arma las novedades (básico, bono por viaje, viáticos por día trabajado, adicional por km y bono por desempeño) y los descuentos.
         Descargá las novedades y mandáselas a Colaboradores. 2) Cuando vuelve el bono de sueldo, cargalo en cada chofer con el PDF. 3) Cerrá la
         liquidación: queda «Por transferir» hasta que se registra la transferencia.
       </p>
       {porTransferir.length > 0 && (
-        <p className="rounded-lg bg-marca-suave px-4 py-2 text-sm font-medium text-marca">
-          {porTransferir.length} por transferir · {clp(porTransferir.reduce((a, l) => a + (l.aPagar ?? 0), 0))} {data?.moneda}
-        </p>
+        <button type="button" className="block w-full rounded-lg bg-marca-suave px-4 py-2 text-left text-sm font-medium text-marca hover:underline" onClick={() => setPestana('pagar')}>
+          {porTransferir.length} por transferir · {clp(porTransferir.reduce((a, l) => a + (l.aPagar ?? 0), 0))} {data?.moneda} · ver «Sueldos a pagar»
+        </button>
       )}
       <ErrorBase error={envio.error} />
       {resultado && <p className="text-sm text-tinta">{resultado}</p>}
@@ -202,12 +226,13 @@ export function LiquidacionesPantalla() {
           </table>
         </div>
       )}
+      </>
+      )}
     </div>
   );
 }
 
 function FichaLiquidacion({ id, periodo, onCerrar }: { id: number; periodo: string; onCerrar: () => void }) {
-  const { zonaHoraria } = useSesion();
   const puedeEditar = useCan('liquidacion.liquidaciones:editar');
   const puedeEstado = useCan('liquidacion.liquidaciones:transicionar');
   // S4: Finanzas registra el pago; aprobar, reabrir y anular lo deja la base solo a RR. HH. o TI
@@ -216,13 +241,11 @@ function FichaLiquidacion({ id, periodo, onCerrar }: { id: number; periodo: stri
   const { data: l, isLoading } = useLiquidacion(id);
   const preparar = usePrepararLiquidacion();
   const aprobar = useAprobarLiquidacion();
-  const pagar = usePagarLiquidacion();
   const reabrir = useReabrirLiquidacion();
   const anular = useAnularLiquidacion();
   const quitar = useQuitarRenglon();
   const envio = useEnvio();
   const [agregar, setAgregar] = useState(false);
-  const [pago, setPago] = useState({ fecha: hoyEnZona(zonaHoraria) as string, forma: 'Transferencia', banco: '', numero: '', cuentaId: null as number | null });
 
   if (isLoading || !l) return <Cargando texto="Abriendo la liquidación…" />;
   const borrador = l.estado === 'borrador';
@@ -322,31 +345,8 @@ function FichaLiquidacion({ id, periodo, onCerrar }: { id: number; periodo: stri
             {aprobar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />} Cerrar y dejar por transferir
           </button>
         )}
-        {l.estado === 'aprobada' && puedeEstado && !l.pagoFrenado && (
-          <div className="flex flex-wrap items-end gap-2">
-            <Campo label="Fecha de la transferencia">
-              <input type="date" value={pago.fecha} onChange={(e) => setPago({ ...pago, fecha: e.target.value })} />
-            </Campo>
-            <Campo label="Forma (opcional)">
-              <input value={pago.forma} maxLength={120} placeholder="Transferencia, cheque…" onChange={(e) => setPago({ ...pago, forma: e.target.value })} />
-            </Campo>
-            <Campo label="Banco (opcional)">
-              <input value={pago.banco} maxLength={80} onChange={(e) => setPago({ ...pago, banco: e.target.value })} />
-            </Campo>
-            <Campo label="N° de cheque u operación">
-              <input value={pago.numero} maxLength={40} onChange={(e) => setPago({ ...pago, numero: e.target.value })} />
-            </Campo>
-            <ElegirCuentaDinero valor={pago.cuentaId} onCambio={(c) => setPago({ ...pago, cuentaId: c })} />
-            <AvisoCartola cuentaId={pago.cuentaId} fecha={pago.fecha} />
-            <button
-              type="button"
-              className={BOTON_PRIMARIO}
-              disabled={pagar.isPending}
-              onClick={() => void envio.enviar(pagar.mutateAsync({ id: l.id, fecha: pago.fecha, forma: pago.forma, banco: pago.banco, numero: pago.numero, cuentaId: pago.cuentaId }), () => undefined)}
-            >
-              Registrar la transferencia (numera el comprobante de egreso)
-            </button>
-          </div>
+        {l.estado === 'aprobada' && (
+          <p className="w-full text-sm text-tinta-suave">Cerrada y por transferir: la transferencia se registra en la pestaña «Sueldos a pagar».</p>
         )}
         {l.estado === 'aprobada' && resuelve && (
           <AccionConMotivo
