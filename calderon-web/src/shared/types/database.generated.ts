@@ -2091,6 +2091,9 @@ export type Database = {
       fn_quitar_bono_colaboradores: { Args: { p_liq: number }; Returns: undefined };
       fn_novedades_periodo: { Args: { p_periodo: string }; Returns: Json };
       fn_valores_gerencia: { Args: { p_periodo: string }; Returns: Json };
+      // Migración 452: combustible a descontar de una liquidación
+      fn_combustible_de_liquidacion: { Args: { p_liq: number }; Returns: Json };
+      fn_combustible_pasar: { Args: { p_cierre: number; p_sentido: string; p_motivo: string }; Returns: Json };
       fn_guardar_valores_gerencia: { Args: { p_periodo: string; p_combustible: number; p_clp_por_1000_ars: number }; Returns: Json };
       fn_guardar_tramo_liquidacion: {
         Args: { p_item: number; p_liquidar: boolean; p_canon: number; p_moneda: string; p_km: number; p_motivo: string; p_liq?: number | null };

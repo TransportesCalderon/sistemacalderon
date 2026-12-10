@@ -18,6 +18,7 @@ import { BOTON_ICONO, BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/shared/ui/clase
 import { Campo } from '@/shared/ui/campo';
 import { ResumenPeriodo } from '@/modules/chofer/components/fondo-resumen-periodo';
 import { clp } from '../domain/legal.types';
+import { CombustibleDeLiquidacion } from './combustible-de-liquidacion';
 import {
   bonoTramosDesactualizado,
   etiquetaEstadoTramo,
@@ -835,6 +836,8 @@ function PasoTransferencia({ l }: { l: Liquidacion }) {
         </button>
         {verFondo && <ResumenFondoDeLaLiquidacion choferId={l.choferId} periodo={l.periodo} />}
       </div>
+      {/* Migración 452: el descuento de combustible va con el viaje; si el viaje no se liquida ahora, pasa a la siguiente */}
+      <CombustibleDeLiquidacion liquidacionId={l.id} periodo={l.periodo} />
     </Paso>
   );
 }

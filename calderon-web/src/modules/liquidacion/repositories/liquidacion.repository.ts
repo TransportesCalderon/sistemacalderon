@@ -18,6 +18,7 @@ import type {
 import type { NovedadChofer } from '../domain/novedades';
 import { parsearDatosLegales } from '../domain/legal.types';
 import { parsearValoresGerencia } from '../domain/valores-gerencia';
+import { parsearCombustibleDeLiquidacion } from '../domain/combustible-liquidacion';
 
 /** La base todavía no tiene la función (o no con esos datos): se usa la forma anterior. */
 const FUNCION_INEXISTENTE = new Set(['PGRST202', '42883']);
@@ -119,6 +120,13 @@ export const liquidacionRepository = (db: Db) => {
     },
     async guardarEmpresa(e: EmpresaEntrada) {
       await leer(fin().rpc('fn_guardar_empresa', { p_razon_social: e.razonSocial, p_rut: e.rut, p_direccion: e.direccion, p_comuna: e.comuna }));
+    },
+    // Migración 452: los cierres de combustible de una liquidación; pasarlos a la siguiente o devolverlos
+    async combustibleDeLiquidacion(liquidacionId: number) {
+      return parsearCombustibleDeLiquidacion(await leer(fin().rpc('fn_combustible_de_liquidacion', { p_liq: liquidacionId })));
+    },
+    async pasarCombustible(cierreId: number, sentido: 'siguiente' | 'anterior', motivo: string) {
+      await leer(fin().rpc('fn_combustible_pasar', { p_cierre: cierreId, p_sentido: sentido, p_motivo: motivo }));
     },
     // Migración 449: precio del combustible a descontar y conversión de pesos argentinos (los fija Gerencia)
     async valoresGerencia(periodo: string) {

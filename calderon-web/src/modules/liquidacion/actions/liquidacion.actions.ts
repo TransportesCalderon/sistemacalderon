@@ -14,6 +14,7 @@ import {
   idSchema,
   indicadoresSchema,
   valoresGerenciaSchema,
+  pasarCombustibleSchema,
   legalSchema,
   motivoSchema,
   pagarSchema,
@@ -120,6 +121,13 @@ export const guardarValoresGerencia = createAction({
   permiso: 'liquidacion.liquidaciones:ver',
   schema: valoresGerenciaSchema,
   handler: (d, { db }) => liquidacionRepository(db).guardarValoresGerencia(d),
+  invalida: rutas,
+});
+// Migración 452: la base decide quién puede y si las liquidaciones siguen abiertas
+export const pasarCombustible = createAction({
+  permiso: 'liquidacion.liquidaciones:ver',
+  schema: pasarCombustibleSchema,
+  handler: (d, { db }) => liquidacionRepository(db).pasarCombustible(d.cierreId, d.sentido, d.motivo),
   invalida: rutas,
 });
 export const guardarFicha = createAction({

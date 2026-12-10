@@ -16,6 +16,7 @@ import {
   guardarFicha,
   guardarIndicadores,
   guardarValoresGerencia,
+  pasarCombustible,
   guardarLegal,
   anularLiquidacion,
   aprobarLiquidacion,
@@ -107,6 +108,10 @@ export const useGuardarIndicadores = () => useEscritura(guardarIndicadores);
 export const useValoresGerencia = (periodo: string | null) =>
   useQuery({ queryKey: [...CLAVE, 'valores-gerencia', periodo], queryFn: () => repo().valoresGerencia(periodo!), enabled: !!periodo, retry: false });
 export const useGuardarValoresGerencia = () => useEscritura(guardarValoresGerencia);
+// Migración 452
+export const useCombustibleDeLiquidacion = (liquidacionId: number | null) =>
+  useQuery({ queryKey: [...CLAVE, 'combustible', liquidacionId], queryFn: () => repo().combustibleDeLiquidacion(liquidacionId!), enabled: !!liquidacionId, retry: false });
+export const usePasarCombustible = () => useEscritura(pasarCombustible);
 export const useGuardarFicha = () => useEscritura(guardarFicha);
 export const useGuardarLegal = () => useEscritura(guardarLegal);
 export const useAdjuntarFirmada = () => useEscritura(adjuntarFirmada);

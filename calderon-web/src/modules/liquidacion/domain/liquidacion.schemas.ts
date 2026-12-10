@@ -70,6 +70,8 @@ export type IndicadoresEntrada = z.infer<typeof indicadoresSchema>;
 // Migración 449: los dos valores que fija Gerencia (qué es válido lo decide la base)
 export const valoresGerenciaSchema = z.object({ periodo: fecha, combustible: numeroOpc, clpPor1000Ars: numeroOpc });
 export type ValoresGerenciaEntrada = z.infer<typeof valoresGerenciaSchema>;
+// Migración 452: el combustible de un viaje pasa a la liquidación siguiente (o vuelve); lo controla la base
+export const pasarCombustibleSchema = z.object({ cierreId: id, sentido: z.enum(['siguiente', 'anterior']), motivo: z.string().trim().min(1, 'Escribí el motivo.').max(300) });
 export const fichaSchema = z.object({
   choferId: id,
   rut: z.string().trim().min(3, 'Escribí el RUT.').max(15),
