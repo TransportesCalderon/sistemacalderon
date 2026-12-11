@@ -7,7 +7,7 @@ import { ElegirCuentaDinero } from '@/modules/finanzas/components/elegir-cuenta'
 import { TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
 import { ErrorBase, Vacio } from '@/modules/combustible/components/comun/ui';
 import { useCuentasTransferencia } from '@/modules/chofer/components/use-cuentas';
-import { cuentaParaCopiar } from '@/modules/chofer/domain/cuenta-transferencia';
+import { cuentaParaCopiar, type CuentaTransferencia } from '@/modules/chofer/domain/cuenta-transferencia';
 import { useCan } from '@/modules/core/permissions/can';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { cn } from '@/shared/lib/cn';
@@ -16,7 +16,7 @@ import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { clp } from '../domain/legal.types';
 import type { FilaLiquidacion } from '../domain/liquidacion.types';
-import { sueldosAPagar } from '../domain/sueldos-a-pagar';
+import { cuentaDelSueldo, sueldosAPagar } from '../domain/sueldos-a-pagar';
 import { useLiquidacion, usePagarLiquidacion } from '../queries/hooks';
 
 /**
@@ -132,24 +132,47 @@ function FilaSueldo({ l, moneda, puedePagar, abierta, onAlternar }: { l: FilaLiq
   );
 }
 
-/** La cuenta del chofer en la moneda de la liquidación (la recomendada; si no, la principal), para copiar. */
+/**
+ * La cuenta del chofer para copiar. 11/12/2026: en cualquier moneda (se transfiere desde Vita en CLP y llega en la
+ * moneda de la cuenta); si tiene más de una, las otras quedan a un toque.
+ */
 function CuentaEnRenglon({ choferId, moneda }: { choferId: number; moneda: string }) {
   const q = useCuentasTransferencia(choferId);
-  const [copiado, setCopiado] = useState(false);
   if (q.isPending) return <span className="text-xs text-tinta-suave">…</span>;
   if (q.isError) return <span className="text-xs text-tinta-suave">—</span>;
-  const cuentas = q.data.filter((c) => c.moneda === moneda);
-  const c = cuentas.find((x) => x.recomendada) ?? cuentas.find((x) => x.principal) ?? cuentas[0];
-  if (!c) return <span className="text-xs text-alerta">Sin cuenta en {moneda} cargada</span>;
+  const c = cuentaDelSueldo(q.data, moneda);
+  if (!c) return <span className="text-xs text-alerta">Sin cuenta cargada</span>;
+  const otras = q.data.filter((x) => x !== c);
   return (
     <span className="block text-sm">
-      <span className="flex items-center gap-1 text-tinta">
+      <UnaCuenta c={c} moneda={moneda} />
+      {otras.length > 0 && (
+        <details className="mt-1 text-xs">
+          <summary className="cursor-pointer text-tinta-suave">Otras cuentas ({otras.length})</summary>
+          <span className="mt-1 block space-y-2">
+            {otras.map((o, i) => (
+              <UnaCuenta key={o.id ?? i} c={o} moneda={moneda} />
+            ))}
+          </span>
+        </details>
+      )}
+    </span>
+  );
+}
+
+function UnaCuenta({ c, moneda }: { c: CuentaTransferencia; moneda: string }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <span className="block">
+      <span className="flex flex-wrap items-center gap-1 text-tinta">
         <Landmark className="size-4 shrink-0" /> {c.banco}
         {c.tipoCuenta && ` · ${c.tipoCuenta}`} · <span className="font-mono">{c.numero}</span>
+        <span className="rounded bg-fondo px-1 text-xs text-tinta-suave">{c.moneda}</span>
       </span>
       <span className="block text-xs text-tinta-suave">
         {c.titular}
         {c.titularDocumento && ` · ${c.titularDocumento}`}
+        {c.moneda !== moneda && ` · llega en ${c.moneda}`}
       </span>
       <button
         type="button"
