@@ -68,6 +68,7 @@ export async function middleware(request: NextRequest) {
 }
 
 // Migración 238: sw.js (alertas del teléfono) y manifest.webmanifest (instalar) no pasan por la sesión
+// 11/12/2026: abrir.html (el logo animado al abrir la aplicación instalada) tampoco: tiene que salir al instante
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|sw.js|abrir.html|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
 };

@@ -1,7 +1,37 @@
 /* IronTrack · Migración 238: recibe las alertas del teléfono y abre la pantalla al tocarlas.
    Migración 306: cada una queda pendiente hasta que se abre y el ícono de la app muestra cuántas hay. */
-self.addEventListener('install', () => self.skipWaiting());
+/* 11/12/2026: la página de entrada (el logo animado) y su ícono quedan guardados en el teléfono para que aparezcan
+   al instante, sin esperar a la red. Se usa lo guardado y se renueva por detrás. Nada más pasa por acá. */
+const ENTRADA = 'irontrack-entrada-1';
+const DE_ENTRADA = ['/abrir.html', '/icono-192.png'];
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(
+    caches
+      .open(ENTRADA)
+      .then((c) => c.addAll(DE_ENTRADA))
+      .catch(() => undefined),
+  );
+});
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin || !DE_ENTRADA.includes(url.pathname)) return;
+  e.respondWith(
+    caches.open(ENTRADA).then((c) =>
+      c.match(url.pathname).then((guardado) => {
+        const deLaRed = fetch(e.request)
+          .then((r) => {
+            if (r.ok) c.put(url.pathname, r.clone());
+            return r;
+          })
+          .catch(() => guardado);
+        return guardado || deLaRed;
+      }),
+    ),
+  );
+});
 
 /** El número rojo del ícono (iPhone con la app instalada y Chrome/Edge de computadora; en Android lo pone el teléfono). */
 function ponerNumero(n) {

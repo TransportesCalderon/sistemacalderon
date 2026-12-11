@@ -6,7 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'IronTrack',
     short_name: 'IronTrack',
     description: 'IronTrack · Gestión de flotas',
-    start_url: '/hoy',
+    // 11/12/2026: abre por una página fija con el logo animado (aparece al instante) que pasa enseguida a /hoy
+    start_url: '/abrir.html',
     display: 'standalone',
     background_color: '#ffffff',
     theme_color: '#0f5fa8',
