@@ -14,6 +14,7 @@ import { cn } from '@/shared/lib/cn';
 import { formatearFechaHora } from '@/shared/lib/fechas';
 import { accionDe, agruparTareas, ETIQUETA_GRUPO_HOY, separarCierres, type Tarea } from '../hoy';
 import { useHoy } from '../use-hoy';
+import { ReintegrosEnHoy } from '@/modules/finanzas/components/reintegros';
 import { AvisoOperacionesIncompletas } from './aviso-operaciones-incompletas';
 
 // Sprint 4: las tarjetas se cargan solo para los roles que las ven (no suman peso a los demás)
@@ -56,6 +57,7 @@ export function HoyPantalla() {
       <div className="space-y-5">
         <NotificacionesSinRevisar />
         <Franja />
+        <ReintegrosEnHoy />
         <Tarjetas />
         <PendientesPantalla />
       </div>
@@ -73,6 +75,8 @@ export function HoyPantalla() {
       <NotificacionesSinRevisar />
       <AvisoOperacionesIncompletas />
       <Franja />
+      {/* Migración 468: pedir un reintegro de un gasto pagado de su bolsillo; Gerencia aprueba y transfiere */}
+      <ReintegrosEnHoy />
       <Tarjetas />
       {isPending ? (
         <Cargando texto="Buscando lo que te toca…" />

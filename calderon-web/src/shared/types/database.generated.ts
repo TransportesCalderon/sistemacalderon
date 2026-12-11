@@ -2097,6 +2097,12 @@ export type Database = {
       // Migración 452: combustible a descontar de una liquidación
       fn_combustible_de_liquidacion: { Args: { p_liq: number }; Returns: Json };
       fn_combustible_pasar: { Args: { p_cierre: number; p_sentido: string; p_motivo: string }; Returns: Json };
+      // Migración 468: reintegros de gastos pagados de su bolsillo
+      fn_reintegros: { Args: Record<string, never>; Returns: Json };
+      fn_pedir_reintegro: { Args: { p_datos: Json }; Returns: Json };
+      fn_resolver_reintegro: { Args: { p_id: number; p_aprobar: boolean; p_motivo: string | null }; Returns: Json };
+      fn_pagar_reintegro: { Args: { p_id: number; p_fecha: string; p_cuenta: number; p_monto_cuenta: number | null }; Returns: Json };
+      fn_anular_reintegro: { Args: { p_id: number; p_motivo: string }; Returns: Json };
       // Migración 467: traer a esta liquidación un tramo posterior al corte
       fn_tramos_para_traer: { Args: { p_liq: number }; Returns: Json };
       fn_traer_tramo: { Args: { p_liq: number; p_tramo: number; p_traer: boolean; p_motivo: string | null }; Returns: Json };
