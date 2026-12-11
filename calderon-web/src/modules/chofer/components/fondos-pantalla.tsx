@@ -38,6 +38,8 @@ import {
   useCuentaChofer,
   useMarcarClaseFondo,
   useCorregirMonedaFondo,
+  useDescuentosEntrega,
+  useMarcarDescuentoEntrega,
   usePeriodosFondo,
   usePeriodoDe,
   useFondos,
@@ -47,6 +49,7 @@ import {
   useRevisarGasto,
   useCambiarMonedaGasto,
 } from '../queries/hooks';
+import type { DescuentoEntrega } from '../domain/fondo-al-costo';
 import { abrirArchivo, borrarArchivo, subirArchivo } from './archivos';
 import { IntentosRepetidos, useIntentosRepetidos } from './intentos-repetidos';
 import { CuentaParaEntrega, CuentasChoferOficina } from './cuentas-chofer';
@@ -382,6 +385,8 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
   // entrega dice si es fondo de viaje o algo extraordinario del chofer
   const periodos = usePeriodosFondo(f.choferId);
   const marcar = useMarcarClaseFondo();
+  // Migración 464: cuánto se descuenta en la liquidación por cada entrega en otra moneda
+  const descuentos = useDescuentosEntrega(puedeEditar ? f.choferId : null);
   const ultimoCierre = cuenta.data?.ultimoCierre ?? f.ultimoCierre;
   const clases = useMemo(() => clasesDeEntregas(periodos.data?.periodos ?? []), [periodos.data]);
   // Sin la migración 446 se muestra todo, como antes
@@ -579,6 +584,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                       />
                     )}
                     {m.tipo === 'entrega' && puedeEditar && m.estado === 'registrado' && <CorregirMoneda m={m} />}
+                    {m.tipo === 'entrega' && puedeEditar && m.estado === 'registrado' && descuentos.data?.has(m.id) && <DescuentoEnLiquidacion m={m} d={descuentos.data.get(m.id)!} />}
                     {m.periodoCambio && (
                       <span className="block text-xs text-marca" title={m.periodoCambio.motivo ?? undefined}>
                         En {nombrePeriodo(m.periodo)} (era de {nombrePeriodo(m.periodoCambio.de)})
@@ -774,6 +780,79 @@ function CorregirMoneda({ m }: { m: Movimiento }) {
         >
           Corregir
         </button>
+        <button type="button" className={BOTON_SECUNDARIO} onClick={() => setAbierto(false)}>
+          Cancelar
+        </button>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Migración 464: cuántos CLP se le descuentan al chofer en la liquidación por una entrega en otra moneda.
+ * Lo normal es el valor que fija Gerencia; acá se le pone otro monto a esta entrega sola (el pasaporte), o se vuelve atrás.
+ */
+function DescuentoEnLiquidacion({ m, d }: { m: Movimiento; d: DescuentoEntrega }) {
+  const marcar = useMarcarDescuentoEntrega();
+  const envio = useEnvio();
+  const [abierto, setAbierto] = useState(false);
+  const [monto, setMonto] = useState('');
+  if (!abierto)
+    return (
+      <span className="block text-xs">
+        {d.marcada && (
+          <span className="mt-0.5 block text-tinta">
+            En la liquidación se descuentan <strong>{dinero(d.descuento ?? 0, d.monedaBase)}</strong>
+            {d.montoFijo === null && ' (lo que salió del banco)'}
+          </span>
+        )}
+        <button
+          type="button"
+          className="text-tinta-suave hover:underline"
+          onClick={() => {
+            setMonto(d.montoFijo === null ? '' : String(d.montoFijo));
+            setAbierto(true);
+          }}
+        >
+          {d.marcada ? 'Cambiar el monto' : 'Descontar otro monto en la liquidación'}
+        </button>
+      </span>
+    );
+  return (
+    <span className="mt-1 block space-y-2 rounded-lg border border-borde bg-fondo/40 p-2 text-xs">
+      <span className="block text-tinta">
+        Por estos {dinero(m.importe, m.moneda)}, con el valor de Gerencia se descuentan {d.gerencia === null ? '—' : dinero(d.gerencia, d.monedaBase)}. Escribí cuántos {d.monedaBase} se le
+        descuentan por esta entrega.
+      </span>
+      <input
+        aria-label={`Monto a descontar en ${d.monedaBase}`}
+        className="w-36"
+        inputMode="decimal"
+        data-miles
+        placeholder={d.monedaBase}
+        value={monto}
+        onChange={(e) => setMonto(e.target.value)}
+      />
+      <ErrorBase error={envio.error} />
+      <span className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={BOTON_PRIMARIO}
+          disabled={marcar.isPending}
+          onClick={() => void envio.enviar(marcar.mutateAsync({ movimientoId: m.id, marcar: true, monto }), () => setAbierto(false))}
+        >
+          Guardar
+        </button>
+        {d.marcada && (
+          <button
+            type="button"
+            className={BOTON_SECUNDARIO}
+            disabled={marcar.isPending}
+            onClick={() => void envio.enviar(marcar.mutateAsync({ movimientoId: m.id, marcar: false, monto: null }), () => setAbierto(false))}
+          >
+            Volver al valor de Gerencia
+          </button>
+        )}
         <button type="button" className={BOTON_SECUNDARIO} onClick={() => setAbierto(false)}>
           Cancelar
         </button>

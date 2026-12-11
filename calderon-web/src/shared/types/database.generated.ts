@@ -1980,6 +1980,9 @@ export type Database = {
         Args: { p_chofer: number; p_moneda: string; p_importe: number; p_fecha: string; p_detalle: string | null; p_cuenta: number | null; p_monto_cuenta: number | null };
         Returns: number;
       };
+      // Migración 464: cuánto se descuenta en la liquidación por una entrega en otra moneda
+      fn_fondo_al_costo_de: { Args: { p_chofer: number }; Returns: Json };
+      fn_fondo_marcar_al_costo: { Args: { p_movimiento: number; p_marcar: boolean; p_monto_fijo: number | null }; Returns: undefined };
       fn_fondo_corregir_moneda: { Args: { p_movimiento: number; p_moneda: string; p_importe: number; p_motivo: string }; Returns: Json };
       fn_gastos_por_revisar: { Args: Record<string, never>; Returns: Json };
       /** Migración 164 */

@@ -1,4 +1,5 @@
 import { parsearPeriodosFondo } from '../domain/fondo-periodos';
+import { parsearDescuentosEntrega } from '../domain/fondo-al-costo';
 import { RepoError, type Db } from '@/shared/repository/types';
 import {
   parsearCuenta,
@@ -150,6 +151,15 @@ export const choferRepository = (db: Db) => {
     },
     async marcarClaseFondo(movimientoId: number, clase: 'viaje' | 'extraordinario') {
       await leer(fin().rpc('fn_fondo_marcar_clase', { p_movimiento: movimientoId, p_clase: clase }));
+    },
+    /** Migración 464: cuánto se descuenta por cada entrega en otra moneda (null si la base todavía no tiene la función). */
+    async descuentosEntrega(choferId: number) {
+      const r = await fin().rpc('fn_fondo_al_costo_de', { p_chofer: choferId });
+      if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883')) return null;
+      return parsearDescuentosEntrega(await leer(Promise.resolve(r)));
+    },
+    async marcarDescuentoEntrega(movimientoId: number, marcar: boolean, monto: number | null) {
+      await leer(fin().rpc('fn_fondo_marcar_al_costo', { p_movimiento: movimientoId, p_marcar: marcar, p_monto_fijo: monto }));
     },
     // Migración 450
     async corregirMonedaFondo(movimientoId: number, moneda: string, importe: number, motivo: string) {

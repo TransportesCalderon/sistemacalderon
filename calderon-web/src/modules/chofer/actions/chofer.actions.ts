@@ -1,5 +1,6 @@
 'use server';
 
+import { descuentoEntregaSchema } from '../domain/fondo-al-costo';
 import { z } from 'zod';
 import { createAction } from '@/server/actions/create-action';
 import {
@@ -94,6 +95,13 @@ export const corregirMonedaFondo = createAction({
   permiso: 'rrhh.fondos:editar',
   schema: corregirMonedaFondoSchema,
   handler: (d, { db }) => choferRepository(db).corregirMonedaFondo(d.movimientoId, d.moneda, d.importe, d.motivo),
+  invalida: rutasFondos,
+});
+/** Migración 464: cuántos CLP se descuentan en la liquidación por una entrega en otra moneda (o volver al valor de Gerencia). */
+export const marcarDescuentoEntrega = createAction({
+  permiso: 'rrhh.fondos:editar',
+  schema: descuentoEntregaSchema,
+  handler: (d, { db }) => choferRepository(db).marcarDescuentoEntrega(d.movimientoId, d.marcar, d.marcar ? d.monto : null),
   invalida: rutasFondos,
 });
 /** Migración 446: marcar una entrega como fondo de viaje o extraordinaria (adelanto, visa, pasaporte). */
