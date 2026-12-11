@@ -1,0 +1,122 @@
+/* 10/12/2026 · Pantalla de carga: el escudo de IronTrack «emite señal» mientras abre la aplicación. Solo CSS. */
+.pantalla {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  background: var(--color-fondo, #ffffff);
+}
+
+.escudo {
+  position: relative;
+  width: min(42vw, 11rem);
+  aspect-ratio: 1;
+}
+
+.icono {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: respirar 2.4s ease-in-out infinite;
+}
+
+/* Ondas que salen del punto naranja del logo (arriba, al centro) */
+.onda {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 60%;
+  aspect-ratio: 1;
+  margin: -30% 0 0 -30%;
+  border: 0.22rem solid transparent;
+  border-top-color: #f07b08;
+  border-radius: 50%;
+  opacity: 0;
+  animation: senal 2.4s ease-out infinite;
+}
+.onda:nth-child(2) {
+  animation-delay: 0.6s;
+}
+.onda:nth-child(3) {
+  animation-delay: 1.2s;
+}
+
+.nombre {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-tinta, #1b2330);
+}
+.nombre span {
+  color: #f07b08;
+}
+
+.puntos {
+  display: flex;
+  gap: 0.4rem;
+}
+.puntos i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #f07b08;
+  animation: punto 1.2s ease-in-out infinite;
+}
+.puntos i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.puntos i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes respirar {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+@keyframes senal {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@keyframes punto {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-0.2rem);
+  }
+}
+
+/* Quien pide menos movimiento ve el logo quieto */
+@media (prefers-reduced-motion: reduce) {
+  .icono,
+  .onda,
+  .puntos i {
+    animation: none;
+  }
+  .onda {
+    display: none;
+  }
+}
