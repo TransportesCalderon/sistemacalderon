@@ -2097,6 +2097,9 @@ export type Database = {
       // Migración 452: combustible a descontar de una liquidación
       fn_combustible_de_liquidacion: { Args: { p_liq: number }; Returns: Json };
       fn_combustible_pasar: { Args: { p_cierre: number; p_sentido: string; p_motivo: string }; Returns: Json };
+      // Migración 467: traer a esta liquidación un tramo posterior al corte
+      fn_tramos_para_traer: { Args: { p_liq: number }; Returns: Json };
+      fn_traer_tramo: { Args: { p_liq: number; p_tramo: number; p_traer: boolean; p_motivo: string | null }; Returns: Json };
       // Migración 465: lo mismo para el exceso de ralentí
       fn_ralenti_de_liquidacion: { Args: { p_liq: number }; Returns: Json };
       fn_ralenti_pasar: { Args: { p_cierre: number; p_sentido: string; p_motivo: string }; Returns: Json };

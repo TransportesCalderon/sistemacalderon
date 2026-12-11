@@ -18,6 +18,7 @@ import {
   guardarValoresGerencia,
   pasarCombustible,
   pasarRalenti,
+  traerTramo,
   guardarLegal,
   anularLiquidacion,
   aprobarLiquidacion,
@@ -113,6 +114,10 @@ export const useGuardarValoresGerencia = () => useEscritura(guardarValoresGerenc
 export const useCombustibleDeLiquidacion = (liquidacionId: number | null) =>
   useQuery({ queryKey: [...CLAVE, 'combustible', liquidacionId], queryFn: () => repo().combustibleDeLiquidacion(liquidacionId!), enabled: !!liquidacionId, retry: false });
 export const usePasarCombustible = () => useEscritura(pasarCombustible);
+/** Migración 467 */
+export const useTramosParaTraer = (liquidacionId: number | null) =>
+  useQuery({ queryKey: [...CLAVE, 'para-traer', liquidacionId], queryFn: () => repo().tramosParaTraer(liquidacionId!), enabled: !!liquidacionId, retry: false });
+export const useTraerTramo = () => useEscritura(traerTramo);
 /** Migración 465 */
 export const useRalentiDeLiquidacion = (liquidacionId: number | null) =>
   useQuery({ queryKey: [...CLAVE, 'ralenti', liquidacionId], queryFn: () => repo().ralentiDeLiquidacion(liquidacionId!), enabled: !!liquidacionId, retry: false });

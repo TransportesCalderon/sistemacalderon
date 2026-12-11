@@ -15,6 +15,7 @@ import {
   indicadoresSchema,
   valoresGerenciaSchema,
   pasarCombustibleSchema,
+  traerTramoSchema,
   legalSchema,
   motivoSchema,
   pagarSchema,
@@ -128,6 +129,13 @@ export const pasarCombustible = createAction({
   permiso: 'liquidacion.liquidaciones:ver',
   schema: pasarCombustibleSchema,
   handler: (d, { db }) => liquidacionRepository(db).pasarCombustible(d.cierreId, d.sentido, d.motivo),
+  invalida: rutas,
+});
+// Migración 467: quién puede y si las liquidaciones siguen abiertas lo decide la base
+export const traerTramo = createAction({
+  permiso: 'liquidacion.liquidaciones:editar',
+  schema: traerTramoSchema,
+  handler: (d, { db }) => liquidacionRepository(db).traerTramo(d.liquidacionId, d.tramoId, d.traer, d.motivo),
   invalida: rutas,
 });
 // Migración 465: lo mismo para el exceso de ralentí

@@ -19,6 +19,7 @@ import { Campo } from '@/shared/ui/campo';
 import { ResumenPeriodo } from '@/modules/chofer/components/fondo-resumen-periodo';
 import { clp } from '../domain/legal.types';
 import { CombustibleDeLiquidacion, RalentiDeLiquidacion } from './combustible-de-liquidacion';
+import { TramosDelMesSiguiente } from './tramos-del-mes-siguiente';
 import {
   bonoTramosDesactualizado,
   etiquetaEstadoTramo,
@@ -309,6 +310,8 @@ function TramosDelPeriodo({ l }: { l: Liquidacion }) {
           </table>
         </div>
       )}
+      {/* Migración 467: traer a este mes un tramo que el chofer hizo después del corte */}
+      <TramosDelMesSiguiente liquidacionId={l.id} />
     </details>
   );
 }

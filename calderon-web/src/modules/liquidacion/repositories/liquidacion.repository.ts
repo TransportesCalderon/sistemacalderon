@@ -19,6 +19,7 @@ import type { NovedadChofer } from '../domain/novedades';
 import { parsearDatosLegales } from '../domain/legal.types';
 import { parsearValoresGerencia } from '../domain/valores-gerencia';
 import { parsearCombustibleDeLiquidacion } from '../domain/combustible-liquidacion';
+import { parsearTramosParaTraer } from '../domain/tramos-para-traer';
 
 /** La base todavía no tiene la función (o no con esos datos): se usa la forma anterior. */
 const FUNCION_INEXISTENTE = new Set(['PGRST202', '42883']);
@@ -127,6 +128,16 @@ export const liquidacionRepository = (db: Db) => {
     },
     async pasarCombustible(cierreId: number, sentido: 'siguiente' | 'anterior', motivo: string) {
       await leer(fin().rpc('fn_combustible_pasar', { p_cierre: cierreId, p_sentido: sentido, p_motivo: motivo }));
+    },
+    // Migración 467: tramos después del corte que se pueden traer a esta liquidación (null si la base todavía no la tiene)
+    async tramosParaTraer(liquidacionId: number) {
+      const r = await fin().rpc('fn_tramos_para_traer', { p_liq: liquidacionId });
+      if (r.error && FUNCION_INEXISTENTE.has(r.error.code)) return null;
+      if (r.error) throw new RepoError(r.error);
+      return parsearTramosParaTraer(r.data);
+    },
+    async traerTramo(liquidacionId: number, tramoId: number, traer: boolean, motivo: string) {
+      await leer(fin().rpc('fn_traer_tramo', { p_liq: liquidacionId, p_tramo: tramoId, p_traer: traer, p_motivo: motivo }));
     },
     // Migración 465: lo mismo para los cierres de ralentí
     async ralentiDeLiquidacion(liquidacionId: number) {
