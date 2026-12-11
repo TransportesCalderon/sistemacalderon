@@ -23,4 +23,12 @@ describe('combustible a descontar por viaje (migración 452)', () => {
   it('está en el paso 3 de la liquidación', () => {
     expect(readFileSync('src/modules/liquidacion/components/pasos-liquidacion.tsx', 'utf8')).toContain('<CombustibleDeLiquidacion liquidacionId={l.id} periodo={l.periodo} />');
   });
+  it('el exceso de ralentí también se pasa a otra liquidación (migración 465) y, si la base no contesta, se dice', () => {
+    expect(readFileSync('src/modules/liquidacion/components/pasos-liquidacion.tsx', 'utf8')).toContain('<RalentiDeLiquidacion liquidacionId={l.id} periodo={l.periodo} />');
+    const c = readFileSync('src/modules/liquidacion/components/combustible-de-liquidacion.tsx', 'utf8');
+    expect(c).toContain('useRalentiDeLiquidacion');
+    expect(c).toContain('no se pudo leer para pasarlo a otra liquidación');
+    const d = parsearCombustibleDeLiquidacion({ periodo: '2026-11-01', se_puede_cambiar: true, cierres: [{ id: 15, numero: 'CR-000015 (11/2026)', litros: 2.81, importe: 4303, periodo_original: '2026-11-01', pasado: false, motivo: null }] });
+    expect(d.cierres[0]).toMatchObject({ id: 15, litros: 2.81, importe: 4303, pasado: false });
+  });
 });

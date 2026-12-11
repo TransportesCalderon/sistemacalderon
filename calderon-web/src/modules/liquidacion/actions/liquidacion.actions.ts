@@ -130,6 +130,13 @@ export const pasarCombustible = createAction({
   handler: (d, { db }) => liquidacionRepository(db).pasarCombustible(d.cierreId, d.sentido, d.motivo),
   invalida: rutas,
 });
+// Migración 465: lo mismo para el exceso de ralentí
+export const pasarRalenti = createAction({
+  permiso: 'liquidacion.liquidaciones:ver',
+  schema: pasarCombustibleSchema,
+  handler: (d, { db }) => liquidacionRepository(db).pasarRalenti(d.cierreId, d.sentido, d.motivo),
+  invalida: rutas,
+});
 export const guardarFicha = createAction({
   permiso: 'liquidacion.reglas:editar',
   schema: fichaSchema,

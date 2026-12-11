@@ -128,6 +128,13 @@ export const liquidacionRepository = (db: Db) => {
     async pasarCombustible(cierreId: number, sentido: 'siguiente' | 'anterior', motivo: string) {
       await leer(fin().rpc('fn_combustible_pasar', { p_cierre: cierreId, p_sentido: sentido, p_motivo: motivo }));
     },
+    // Migración 465: lo mismo para los cierres de ralentí
+    async ralentiDeLiquidacion(liquidacionId: number) {
+      return parsearCombustibleDeLiquidacion(await leer(fin().rpc('fn_ralenti_de_liquidacion', { p_liq: liquidacionId })));
+    },
+    async pasarRalenti(cierreId: number, sentido: 'siguiente' | 'anterior', motivo: string) {
+      await leer(fin().rpc('fn_ralenti_pasar', { p_cierre: cierreId, p_sentido: sentido, p_motivo: motivo }));
+    },
     // Migración 449: precio del combustible a descontar y conversión de pesos argentinos (los fija Gerencia)
     async valoresGerencia(periodo: string) {
       return parsearValoresGerencia(await leer(fin().rpc('fn_valores_gerencia', { p_periodo: periodo })));
