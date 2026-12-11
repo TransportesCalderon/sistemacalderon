@@ -1,20 +1,23 @@
-/* 10/12/2026 · Pantalla de carga: el escudo de IronTrack «emite señal» mientras abre la aplicación. Solo CSS. */
+/* 10/12/2026 · Pantalla de carga: el escudo de IronTrack «emite señal» mientras abre la aplicación. Solo CSS.
+   11/12/2026 · Mismo fondo blanco, mismo tamaño y mismo lugar que el logo quieto que pone el teléfono al abrir la
+   aplicación instalada (eso lo dibuja Android, no se puede animar): así no hay salto, el mismo logo empieza a moverse.
+   Sin nombre ni puntos. La misma animación que public/abrir.html: si cambia una, cambiar la otra. */
 .pantalla {
   position: fixed;
   inset: 0;
   z-index: 50;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.25rem;
-  background: var(--color-fondo, #ffffff);
+  background: #ffffff;
 }
 
+/* El teléfono dibuja el escudo al 60 % del ancho y centrado en toda la pantalla (un poco más arriba que el centro de la página) */
 .escudo {
   position: relative;
-  width: min(42vw, 11rem);
+  width: min(60.5vw, 20rem);
   aspect-ratio: 1;
+  transform: translateY(-20px);
 }
 
 .icono {
@@ -34,45 +37,17 @@
   width: 60%;
   aspect-ratio: 1;
   margin: -30% 0 0 -30%;
-  border: 0.22rem solid transparent;
+  border: 0.3rem solid transparent;
   border-top-color: #f07b08;
   border-radius: 50%;
   opacity: 0;
-  animation: senal 2.4s ease-out infinite;
+  animation: senal 1.8s ease-out infinite;
 }
 .onda:nth-child(2) {
-  animation-delay: 0.6s;
+  animation-delay: 0.45s;
 }
 .onda:nth-child(3) {
-  animation-delay: 1.2s;
-}
-
-.nombre {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--color-tinta, #1b2330);
-}
-.nombre span {
-  color: #f07b08;
-}
-
-.puntos {
-  display: flex;
-  gap: 0.4rem;
-}
-.puntos i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: #f07b08;
-  animation: punto 1.2s ease-in-out infinite;
-}
-.puntos i:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.puntos i:nth-child(3) {
-  animation-delay: 0.4s;
+  animation-delay: 0.9s;
 }
 
 @keyframes respirar {
@@ -97,26 +72,19 @@
     opacity: 0;
   }
 }
-@keyframes punto {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-0.2rem);
-  }
-}
 
 /* Quien pide menos movimiento ve el logo quieto */
 @media (prefers-reduced-motion: reduce) {
   .icono,
-  .onda,
-  .puntos i {
+  .onda {
     animation: none;
   }
   .onda {
     display: none;
   }
+}
+
+/* El fondo acá es siempre blanco: en tema oscuro el logo no se aclara */
+:global(html.oscuro) .icono {
+  filter: none;
 }

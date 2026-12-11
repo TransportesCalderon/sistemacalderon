@@ -20,4 +20,16 @@ describe('pantalla de carga con el logo animado (10/12/2026)', () => {
     expect(css).toContain('prefers-reduced-motion: reduce');
     expect(readFileSync('src/shared/ui/pantalla-de-carga.tsx', 'utf8')).not.toContain("'use client'");
   });
+  it('sigue al logo quieto del teléfono: fondo blanco, mismo tamaño, sin nombre ni puntos, y espera al logo antes de pasar', () => {
+    const entrada = readFileSync('public/abrir.html', 'utf8');
+    const css = readFileSync('src/shared/ui/pantalla-de-carga.module.css', 'utf8');
+    for (const t of [entrada, css]) {
+      expect(t).toContain('background: #ffffff');
+      expect(t).toContain('width: min(60.5vw, 20rem)');
+      expect(t).not.toContain('.puntos');
+    }
+    expect(entrada).toContain('/icono-512.png');
+    expect(entrada).toContain('logo.decode()');
+    expect(readFileSync('public/sw.js', 'utf8')).toContain("'/icono-512.png'");
+  });
 });

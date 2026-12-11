@@ -6,29 +6,31 @@
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#0f5fa8" />
     <title>IronTrack</title>
+    <link rel="preload" as="image" href="/icono-512.png" />
     <!--
       11/12/2026 · Puerta de entrada de la aplicación instalada. Es una página fija (no pasa por el servidor ni por la
-      sesión) para que el logo animado aparezca al instante; enseguida pasa a /hoy y la animación sigue mientras carga.
+      sesión). Sigue al logo quieto que pone el teléfono al abrir: mismo fondo blanco, mismo tamaño y mismo lugar, así
+      el logo no salta y empieza a moverse. Espera a tener el logo dibujado y recién ahí pide /hoy.
       La misma animación que src/shared/ui/pantalla-de-carga.module.css: si cambia una, cambiar la otra.
     -->
     <style>
-      html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-      .pantalla {
+      html, body { margin: 0; height: 100%; background: #ffffff; }
+.pantalla {
   position: fixed;
   inset: 0;
   z-index: 50;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.25rem;
-  background: #f6f7f9;
+  background: #ffffff;
 }
 
+/* El teléfono dibuja el escudo al 60 % del ancho y centrado en toda la pantalla (un poco más arriba que el centro de la página) */
 .escudo {
   position: relative;
-  width: min(42vw, 11rem);
+  width: min(60.5vw, 20rem);
   aspect-ratio: 1;
+  transform: translateY(-20px);
 }
 
 .icono {
@@ -48,45 +50,17 @@
   width: 60%;
   aspect-ratio: 1;
   margin: -30% 0 0 -30%;
-  border: 0.22rem solid transparent;
+  border: 0.3rem solid transparent;
   border-top-color: #f07b08;
   border-radius: 50%;
   opacity: 0;
-  animation: senal 2.4s ease-out infinite;
+  animation: senal 1.8s ease-out infinite;
 }
 .onda:nth-child(2) {
-  animation-delay: 0.6s;
+  animation-delay: 0.45s;
 }
 .onda:nth-child(3) {
-  animation-delay: 1.2s;
-}
-
-.nombre {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #1b2330;
-}
-.nombre span {
-  color: #f07b08;
-}
-
-.puntos {
-  display: flex;
-  gap: 0.4rem;
-}
-.puntos i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: #f07b08;
-  animation: punto 1.2s ease-in-out infinite;
-}
-.puntos i:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.puntos i:nth-child(3) {
-  animation-delay: 0.4s;
+  animation-delay: 0.9s;
 }
 
 @keyframes respirar {
@@ -111,56 +85,45 @@
     opacity: 0;
   }
 }
-@keyframes punto {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-0.2rem);
-  }
-}
 
 /* Quien pide menos movimiento ve el logo quieto */
 @media (prefers-reduced-motion: reduce) {
   .icono,
-  .onda,
-  .puntos i {
+  .onda {
     animation: none;
   }
   .onda {
     display: none;
   }
 }
-      html.oscuro .pantalla { background: #0f141b; }
-      html.oscuro .nombre { color: #e4e8ee; }
-      html.oscuro .icono { filter: brightness(1.6); }
     </style>
-    <script>
-      try {
-        var t = localStorage.getItem('irontrack.tema');
-        if (t === 'oscuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.className = 'oscuro';
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div class="pantalla" role="status" aria-label="Abriendo IronTrack">
       <div class="escudo">
         <span class="onda"></span><span class="onda"></span><span class="onda"></span>
-        <img class="icono" src="/icono-192.png" alt="" width="192" height="192" />
+        <img class="icono" id="logo" src="/icono-512.png" alt="" width="512" height="512" />
       </div>
-      <p class="nombre">Iron<span>Track</span></p>
-      <div class="puntos"><i></i><i></i><i></i></div>
     </div>
     <script>
-      // Primero se dibuja el logo; después se pide la pantalla de inicio (la animación sigue mientras llega)
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          location.replace('/hoy');
-        });
-      });
+      // Primero se dibuja el logo (con tope de medio segundo); después se pide la pantalla de inicio y la animación sigue mientras llega
+      (function () {
+        var hecho = false;
+        function seguir() {
+          if (hecho) return;
+          hecho = true;
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              location.replace('/hoy');
+            });
+          });
+        }
+        var logo = document.getElementById('logo');
+        if (logo.decode) logo.decode().then(seguir, seguir);
+        else if (logo.complete) seguir();
+        else logo.onload = logo.onerror = seguir;
+        setTimeout(seguir, 500);
+      })();
       // Si se vuelve atrás hasta acá, no se queda en esta página
       addEventListener('pageshow', function (e) { if (e.persisted) location.replace('/hoy'); });
     </script>
