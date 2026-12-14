@@ -286,7 +286,12 @@ function FormPedir({ d, onListo }: { d: Reintegros; onListo: () => void }) {
           }}
         />
       </label>
-      <AvisoIA estado={lector.estado} />
+      {/* Si Iris no puede leer la foto, el reintegro se pide igual: se completa a mano */}
+      {lector.estado.fase === 'error' ? (
+        <p className="rounded-md bg-fondo px-3 py-2 text-sm text-tinta-suave">Iris no pudo leer el comprobante ({lector.estado.mensaje}). Completá los datos a mano: el reintegro se pide igual.</p>
+      ) : (
+        <AvisoIA estado={lector.estado} />
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo label="¿Qué tipo de gasto es?" error={campo('tipo')}>
           <select value={v.tipo} onChange={(e) => setV({ ...v, tipo: e.target.value })}>

@@ -74,6 +74,8 @@ export interface DatosBono {
   cesantia: number;
   impuesto: number;
   otrosDescuentos: number;
+  /** Migración 469: de los otros descuentos, los que dicen «fondo» en el bono */
+  fondoDescontado: number;
   liquido: number;
 }
 export interface CruceBonos {
@@ -134,6 +136,7 @@ export function parsearCruceBonos(raw: unknown): CruceBonos {
                 cesantia: Number(d.cesantia ?? 0),
                 impuesto: Number(d.impuesto ?? 0),
                 otrosDescuentos: Number(d.otros_descuentos ?? 0),
+                fondoDescontado: Number(d.fondo_descontado ?? 0),
                 liquido: Number(d.liquido),
               }
             : null,

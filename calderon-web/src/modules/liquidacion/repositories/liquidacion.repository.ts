@@ -245,6 +245,8 @@ export const liquidacionRepository = (db: Db) => {
             cesantia: b.cesantia,
             impuesto: b.impuesto,
             otros_descuentos: b.otrosDescuentos,
+            // Migración 469 (una base sin esa migración lo ignora)
+            fondo_descontado: b.fondoDescontado,
             liquido: b.liquido,
             aporte_empleador: b.aporteEmpleador,
             pdf_ruta: b.pdfRuta,

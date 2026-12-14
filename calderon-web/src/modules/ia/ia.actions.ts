@@ -18,8 +18,9 @@ export const leerTicketCombustible = createAction({
   handler: (d, { db }) => iaRepository(db).leer(d.tipo, d.base64, d.mediaType),
 });
 
+// 11/12/2026: también la oficina, al pedir un reintegro desde «Hoy» (migración 468). Los topes los controla la base.
 export const leerComprobanteGasto = createAction({
-  permiso: 'chofer.mis_gastos:editar',
+  permiso: ['chofer.mis_gastos:editar', 'inicio.hoy:ver'],
   schema: lectura('comprobante_gasto'),
   handler: (d, { db }) => iaRepository(db).leer(d.tipo, d.base64, d.mediaType),
 });
@@ -50,7 +51,7 @@ export const marcarLecturaCombustible = createAction({
   handler: (d, { db }) => iaRepository(db).marcarUsada(d.lecturaId, d.guardado),
 });
 export const marcarLecturaGasto = createAction({
-  permiso: 'chofer.mis_gastos:editar',
+  permiso: ['chofer.mis_gastos:editar', 'inicio.hoy:ver'],
   schema: usada,
   handler: (d, { db }) => iaRepository(db).marcarUsada(d.lecturaId, d.guardado),
 });

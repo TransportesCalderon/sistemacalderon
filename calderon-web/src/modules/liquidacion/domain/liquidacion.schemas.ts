@@ -129,6 +129,8 @@ export const bonoColaboradoresSchema = z.object({
   cesantia: pesosEnteros,
   impuesto: pesosEnteros,
   otrosDescuentos: pesosEnteros,
+  /** Migración 469: de los otros descuentos, cuánto es fondos por rendir (el bono ya lo descontó) */
+  fondoDescontado: pesosEnteros,
   liquido: pesosEnteros,
   aporteEmpleador: pesosEnteros,
   pdfRuta: z.string().max(300).nullable(),

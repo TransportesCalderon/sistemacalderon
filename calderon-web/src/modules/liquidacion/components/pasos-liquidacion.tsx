@@ -607,6 +607,8 @@ const CAMPOS_BONO = [
   ['cesantia', 'Seguro de cesantía'],
   ['impuesto', 'Impuesto único'],
   ['otrosDescuentos', 'Otros descuentos legales'],
+  // Migración 469: no suma otra vez; dice cuánto de lo anterior es el fondo, para no descontarlo de nuevo en el paso 3
+  ['fondoDescontado', 'de eso, fondos por rendir'],
   ['liquido', 'Líquido a pagar'],
   ['aporteEmpleador', 'Aportes de la empresa (opcional)'],
 ] as const;
@@ -675,6 +677,7 @@ function PasoBonoSueldo({ l }: { l: Liquidacion }) {
             <Fila t="Seguro de cesantía" v={clp(c.cesantia)} rojo />
             <Fila t="Impuesto único" v={clp(c.impuesto)} rojo />
             {c.otrosDescuentos > 0 && <Fila t="Otros descuentos legales" v={clp(c.otrosDescuentos)} rojo />}
+            {c.fondoDescontado > 0 && <Fila t="de eso, fondos por rendir" v={clp(c.fondoDescontado)} />}
             <Fila t="Líquido del bono" v={clp(c.liquido)} fuerte />
             {c.aporteEmpleador > 0 && <Fila t="Aportes de la empresa" v={clp(c.aporteEmpleador)} />}
           </div>
@@ -725,6 +728,7 @@ function FormBono({ l, onListo, onCancelar }: { l: Liquidacion; onListo: () => v
     cesantia: String(c?.cesantia ?? ''),
     impuesto: String(c?.impuesto ?? ''),
     otrosDescuentos: String(c?.otrosDescuentos ?? ''),
+    fondoDescontado: String(c?.fondoDescontado || ''),
     liquido: String(c?.liquido ?? ''),
     aporteEmpleador: String(c?.aporteEmpleador ?? ''),
   }));
@@ -819,6 +823,8 @@ function PasoTransferencia({ l }: { l: Liquidacion }) {
           {reintegros.map((r) => (
             <Fila key={r.id} t={`+ ${r.descripcion}`} v={clp(r.importe)} />
           ))}
+          {/* Migración 469: el bono ya traía descontado el fondo; se suma para no restarlo dos veces */}
+          {conBono && (g?.fondoYaDescontado ?? 0) > 0 && <Fila t="+ Fondos por rendir que ya descontó el bono" v={clp(g?.fondoYaDescontado)} />}
           <div className="mt-2 flex items-center justify-between rounded-lg bg-marca-suave px-4 py-3 text-base font-semibold text-marca">
             <span>{l.estado === 'pagada' ? 'Transferido' : 'A transferir'}</span>
             <span className="tabular-nums">{conBono ? clp(g?.aPagar) : 'falta el paso 2'}</span>

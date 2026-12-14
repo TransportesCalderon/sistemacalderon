@@ -250,6 +250,8 @@ export interface BonoColaboradores {
   cesantia: number;
   impuesto: number;
   otrosDescuentos: number;
+  /** Migración 469: de los otros descuentos, lo que es fondos por rendir (ya descontado en el líquido del bono) */
+  fondoDescontado: number;
   liquido: number;
   aporteEmpleador: number;
   pdfRuta: string | null;
@@ -267,6 +269,7 @@ export const parsearColaboradores = (v: unknown): BonoColaboradores | null => {
     cesantia: n(x.cesantia) ?? 0,
     impuesto: n(x.impuesto) ?? 0,
     otrosDescuentos: n(x.otros_descuentos) ?? 0,
+    fondoDescontado: n(x.fondo_descontado) ?? 0,
     liquido: n(x.liquido) ?? 0,
     aporteEmpleador: n(x.aporte_empleador) ?? 0,
     pdfRuta: s(x.pdf_ruta),

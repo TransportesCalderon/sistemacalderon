@@ -45,4 +45,8 @@ describe('reintegros de gastos (migración 468)', () => {
     expect(readFileSync('src/modules/hoy/components/hoy-pantalla.tsx', 'utf8')).toContain('<ReintegrosEnHoy />');
     expect(readFileSync('src/modules/finanzas/actions/reintegros.actions.ts', 'utf8')).not.toContain('z.object');
   });
+  it('Iris lee el comprobante también para la oficina y, si no puede, el pedido sigue a mano', () => {
+    expect(readFileSync('src/modules/ia/ia.actions.ts', 'utf8')).toContain("permiso: ['chofer.mis_gastos:editar', 'inicio.hoy:ver']");
+    expect(readFileSync('src/modules/finanzas/components/reintegros.tsx', 'utf8')).toContain('el reintegro se pide igual');
+  });
 });

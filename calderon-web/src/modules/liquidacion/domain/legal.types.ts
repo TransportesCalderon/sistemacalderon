@@ -96,6 +96,8 @@ export interface Legal {
   planillaBruto: number;
   diferencia: number;
   otrosDescuentos: number;
+  /** Migración 469: fondos por rendir que el bono ya descontó (se suman para no restarlos dos veces) */
+  fondoYaDescontado: number;
   aPagar: number;
   aPagarLetras: string;
   /** Liquidación en 3 pasos: «colaboradores» = manda el bono de sueldo cargado por RRHH */
@@ -148,6 +150,7 @@ export const parsearLegal = (v: unknown): Legal | null => {
     planillaBruto: n0(x.planilla_bruto),
     diferencia: n0(x.diferencia),
     otrosDescuentos: n0(x.otros_descuentos),
+    fondoYaDescontado: n0(x.fondo_ya_descontado),
     aPagar: n0(x.a_pagar),
     aPagarLetras: s(x.a_pagar_letras) ?? '',
     fuente: s(x.fuente) === 'colaboradores' ? 'colaboradores' : 'sistema',

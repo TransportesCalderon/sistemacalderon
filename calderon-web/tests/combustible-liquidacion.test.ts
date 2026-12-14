@@ -31,4 +31,11 @@ describe('combustible a descontar por viaje (migración 452)', () => {
     const d = parsearCombustibleDeLiquidacion({ periodo: '2026-11-01', se_puede_cambiar: true, cierres: [{ id: 15, numero: 'CR-000015 (11/2026)', litros: 2.81, importe: 4303, periodo_original: '2026-11-01', pasado: false, motivo: null }] });
     expect(d.cierres[0]).toMatchObject({ id: 15, litros: 2.81, importe: 4303, pasado: false });
   });
+  it('el bono dice cuánto de los otros descuentos es fondos por rendir, para no descontarlo dos veces (migración 469)', () => {
+    const p = readFileSync('src/modules/liquidacion/components/pasos-liquidacion.tsx', 'utf8');
+    expect(p).toContain("['fondoDescontado', 'de eso, fondos por rendir']");
+    expect(p).toContain('+ Fondos por rendir que ya descontó el bono');
+    expect(readFileSync('src/modules/liquidacion/repositories/liquidacion.repository.ts', 'utf8')).toContain('fondo_descontado: b.fondoDescontado');
+    expect(readFileSync('src/modules/liquidacion/domain/bonos-pdf.ts', 'utf8')).toContain('fondoDescontado: Number(d.fondo_descontado ?? 0)');
+  });
 });
