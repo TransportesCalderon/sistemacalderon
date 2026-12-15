@@ -38,7 +38,7 @@ export function BarraSuperior({ onAbrirMenu }: { onAbrirMenu: () => void }) {
       </button>
       {verHoy && <BotonHoy actual={pathname === '/hoy'} />}
       {verPizarra && (
-        <Link
+        <Link prefetch={false}
           href="/pizarra"
           aria-current={enPizarra ? 'page' : undefined}
           className={cn(
@@ -52,7 +52,7 @@ export function BarraSuperior({ onAbrirMenu }: { onAbrirMenu: () => void }) {
       )}
       {/* El mapa de flota, a mano igual que la Pizarra */}
       {verMapa && (
-        <Link
+        <Link prefetch={false}
           href="/pizarra/mapa"
           aria-current={enMapa ? 'page' : undefined}
           className={cn(
@@ -82,7 +82,7 @@ function BotonHoy({ actual }: { actual: boolean }) {
   const { data, activo } = useHoy();
   const n = activo ? contarPendientes(data ?? []) : 0;
   return (
-    <Link
+    <Link prefetch={false}
       href="/hoy"
       aria-current={actual ? 'page' : undefined}
       title={n > 0 ? `${n} cosa(s) esperan una acción tuya` : 'Lo que te toca hoy'}
@@ -188,7 +188,7 @@ function MenuUsuario() {
             {/* 01/12/2026: modo oscuro */}
             <SelectorTema />
           </div>
-          <Link
+          <Link prefetch={false}
             href="/perfil"
             role="menuitem"
             onClick={() => setAbierto(false)}

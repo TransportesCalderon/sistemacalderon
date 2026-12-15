@@ -2,6 +2,8 @@
 
 import { IconoIronTrack, NombreIronTrack } from '@/shared/ui/marca/marca';
 import Link from 'next/link';
+// 15/12/2026: los enlaces del menú no se precargan (prefetch={false}). Cada precarga era un pedido al servidor por cada
+// enlace a la vista, en cada pantalla y por cada usuario: gastaba procesamiento de Vercel sin que nadie tocara nada.
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
@@ -75,7 +77,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
         aria-label="Menú principal"
       >
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borde px-3">
-          <Link href="/" className={cn('flex items-center gap-2 font-semibold text-tinta', plegado && 'lg:hidden')}>
+          <Link prefetch={false} href="/" className={cn('flex items-center gap-2 font-semibold text-tinta', plegado && 'lg:hidden')}>
             <IconoIronTrack className="size-8" />
             <NombreIronTrack className="truncate text-lg" />
           </Link>
@@ -104,7 +106,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
                 const destino = grupo.entradas[0];
                 return (
                   <li key={grupo.id} className="hidden lg:block">
-                    <Link
+                    <Link prefetch={false}
                       href={destino?.href ?? '/'}
                       title={grupo.etiqueta}
                       className={cn(
@@ -121,7 +123,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
               if (unico) {
                 return (
                   <li key={grupo.id}>
-                    <Link
+                    <Link prefetch={false}
                       href={unico.href}
                       className={cn(
                         'flex h-9 items-center gap-3 rounded-md px-2 text-sm font-medium text-tinta hover:bg-hover',
@@ -156,7 +158,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
                         const actual = entrada.href === actualHref;
                         return (
                           <li key={entrada.href}>
-                            <Link
+                            <Link prefetch={false}
                               href={entrada.href}
                               aria-current={actual ? 'page' : undefined}
                               className={cn(
