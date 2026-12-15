@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     <main className="grid min-h-dvh bg-fondo lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="sobre-marino hidden flex-col justify-between bg-[#0b1f3a] p-12 text-white lg:flex">
         <div className="w-56">
-          <LogoIronTrack />
+          <LogoIronTrack tono="oscuro" />
         </div>
         <div>
           <p className="max-w-md text-4xl leading-tight font-bold tracking-tight [font-family:var(--font-titulo)]">
