@@ -2,12 +2,12 @@
 
 /* Tokens de diseño del ERP. Colores por rol, no por tono: se cambian aquí y se propagan. */
 @theme {
-  --color-fondo: #f6f7f9;
+  --color-fondo: #f4f7fb;
   --color-panel: #ffffff;
-  --color-borde: #e3e6eb;
-  --color-hover: #f0f2f5;
-  --color-tinta: #1b2330;
-  --color-tinta-suave: #5d6878;
+  --color-borde: #dde4ee;
+  --color-hover: #edf2f8;
+  --color-tinta: #0b1f3a;
+  --color-tinta-suave: #56657a;
   --color-marca: #0f5fa8;
   --color-marca-suave: #e7f0fa;
   --color-alerta: #9a5b00;
@@ -16,7 +16,14 @@
   --color-error-suave: #fdecea;
   --color-exito: #1e7a45;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* 15/12/2026 · Diseño: letra Inter (archivo propio, src/app/fuentes); si no carga, la del equipo */
+  --font-sans: var(--fuente-texto), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-titulo: var(--fuente-titulo), var(--fuente-texto), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Esquinas un poco más redondas en todo el sistema (botones, campos, tarjetas) */
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
 }
 
 html {
@@ -28,6 +35,79 @@ body {
   color: var(--color-tinta);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Los números ocupan todos el mismo ancho: las columnas de importes y litros quedan alineadas */
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 15/12/2026 · Diseño, base común. Van en la capa «base»: cualquier clase puesta en la pantalla les gana.
+ * Sin :has, color-mix ni animaciones de movimiento (el Chrome viejo de las radios no los entiende).
+ */
+@layer base {
+  h1 {
+    font-family: var(--font-titulo);
+    letter-spacing: -0.015em;
+  }
+  @media screen {
+    /* Encabezados de las tablas: todos iguales, chicos y en gris */
+    main thead th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--color-tinta-suave);
+    }
+    /* Los papeles (recibos, actas, facturas) conservan su propia letra */
+    main .papel thead th {
+      font-size: inherit;
+      font-weight: bold;
+      letter-spacing: inherit;
+      color: inherit;
+    }
+    /* Tarjetas: una sombra muy suave las despega del fondo */
+    main .rounded-xl.border.bg-panel {
+      box-shadow:
+        0 1px 2px rgba(11, 31, 58, 0.06),
+        0 1px 3px rgba(11, 31, 58, 0.04);
+    }
+  }
+}
+
+/*
+ * Menú lateral azul marino (el de la página pública), en claro y en oscuro. Adentro del menú los colores
+ * de siempre valen otra cosa: por eso sus clases no cambian. No se imprime.
+ */
+.menu-lateral,
+html.oscuro .menu-lateral {
+  --color-panel: #0b1f3a;
+  --color-borde: #1c3559;
+  --color-hover: #14305a;
+  --color-tinta: #e6edf7;
+  --color-tinta-suave: #a9bad0;
+  --color-marca: #ffffff;
+  --color-marca-suave: #17406f;
+}
+html.oscuro .menu-lateral {
+  --color-panel: #0a111b;
+  --color-borde: #1a2432;
+  --color-hover: #15253d;
+  --color-marca-suave: #17406f;
+}
+.menu-lateral :focus-visible {
+  outline-color: #7db6ee;
+}
+/* La entrada en la que estás: barra naranja a la izquierda */
+.menu-lateral .menu-actual {
+  box-shadow: inset 3px 0 0 #f07c1b;
+}
+/* Sobre azul oscuro (menú e ingreso), el escudo se aclara igual que en modo oscuro */
+.menu-lateral .marca-irontrack,
+.sobre-marino .marca-irontrack {
+  filter: brightness(1.7) saturate(1.1);
+}
+@media print {
+  .menu-lateral {
+    display: none;
+  }
 }
 
 :focus-visible {
@@ -51,12 +131,12 @@ main li[data-ficha-abierta] {
  */
 html.oscuro {
   color-scheme: dark;
-  --color-fondo: #0f141b;
-  --color-panel: #171d26;
-  --color-borde: #2b3441;
-  --color-hover: #202833;
-  --color-tinta: #e4e8ee;
-  --color-tinta-suave: #9aa6b5;
+  --color-fondo: #0d131b;
+  --color-panel: #151c26;
+  --color-borde: #263140;
+  --color-hover: #1d2633;
+  --color-tinta: #e6ebf2;
+  --color-tinta-suave: #98a6b8;
   --color-marca: #2f7fd0;
   --color-marca-suave: #17304c;
   --color-alerta: #f0a94a;
@@ -72,12 +152,12 @@ html.oscuro .bg-white,
 html.oscuro [class*='bg-white/'],
 html.oscuro .leaflet-container {
   color-scheme: light;
-  --color-fondo: #f6f7f9;
+  --color-fondo: #f4f7fb;
   --color-panel: #ffffff;
-  --color-borde: #e3e6eb;
-  --color-hover: #f0f2f5;
-  --color-tinta: #1b2330;
-  --color-tinta-suave: #5d6878;
+  --color-borde: #dde4ee;
+  --color-hover: #edf2f8;
+  --color-tinta: #0b1f3a;
+  --color-tinta-suave: #56657a;
   --color-marca: #0f5fa8;
   --color-marca-suave: #e7f0fa;
   --color-alerta: #9a5b00;
@@ -88,11 +168,11 @@ html.oscuro .leaflet-container {
 }
 html.oscuro .papel {
   background: #ffffff;
-  color: #1b2330;
+  color: #0b1f3a;
 }
 /* 01/12/2026 · Los mapas son claros: las etiquetas de camiones y celulares, los globos y las fichas van con letra oscura */
 html.oscuro .leaflet-container {
-  color: #1b2330;
+  color: #0b1f3a;
 }
 
 /* Colores fijos de algunas pantallas (filas abiertas, resaltados, avisos) */
@@ -150,12 +230,12 @@ html.oscuro .marca-irontrack.opacity-\[0\.08\] {
 @media print {
   html.oscuro {
     color-scheme: light;
-    --color-fondo: #f6f7f9;
+    --color-fondo: #f4f7fb;
     --color-panel: #ffffff;
-    --color-borde: #e3e6eb;
-    --color-hover: #f0f2f5;
-    --color-tinta: #1b2330;
-    --color-tinta-suave: #5d6878;
+    --color-borde: #dde4ee;
+    --color-hover: #edf2f8;
+    --color-tinta: #0b1f3a;
+    --color-tinta-suave: #56657a;
     --color-marca: #0f5fa8;
     --color-marca-suave: #e7f0fa;
     --color-alerta: #9a5b00;

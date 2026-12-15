@@ -32,7 +32,7 @@ export function BarraSuperior({ onAbrirMenu }: { onAbrirMenu: () => void }) {
   const enMapa = pathname === '/pizarra/mapa';
   const enPizarra = pathname.startsWith('/pizarra') && !enMapa;
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-borde bg-panel/95 px-4 backdrop-blur sm:gap-3">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-borde bg-panel px-4 sm:gap-3">
       <button type="button" onClick={onAbrirMenu} className="rounded-md p-1.5 text-tinta-suave hover:bg-hover lg:hidden" aria-label="Abrir menú">
         <Menu className="size-5" />
       </button>

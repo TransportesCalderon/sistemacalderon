@@ -93,7 +93,7 @@ export function Buscador() {
 
   return (
     <div ref={caja} className="relative w-full max-w-xl">
-      <div className="flex items-center gap-2 rounded-lg border border-borde bg-fondo px-3 focus-within:border-marca focus-within:bg-panel">
+      <div className="flex items-center gap-2 rounded-full border border-borde bg-fondo px-3.5 focus-within:border-marca focus-within:bg-panel">
         <Search className="size-4 shrink-0 text-tinta-suave" aria-hidden />
         <input
           ref={input}

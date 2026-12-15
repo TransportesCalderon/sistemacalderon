@@ -66,7 +66,8 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-borde bg-panel transition-[width,transform] duration-200',
+          // 15/12/2026 · Diseño: «menu-lateral» lo pinta azul marino (globals.css)
+          'menu-lateral fixed inset-y-0 left-0 z-40 flex flex-col border-r border-borde bg-panel transition-[width,transform] duration-200',
           plegado ? 'lg:w-16' : 'lg:w-64',
           'w-72',
           // 23/11/2026: con «transform» y no con las clases translate-x (usan la propiedad «translate»). El Chrome viejo
@@ -111,7 +112,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
                       title={grupo.etiqueta}
                       className={cn(
                         'flex h-10 items-center justify-center rounded-md text-tinta-suave hover:bg-hover',
-                        activo && 'bg-marca-suave text-marca',
+                        activo && 'menu-actual bg-marca-suave text-marca',
                       )}
                     >
                       <Icono className="size-5" />
@@ -127,7 +128,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
                       href={unico.href}
                       className={cn(
                         'flex h-9 items-center gap-3 rounded-md px-2 text-sm font-medium text-tinta hover:bg-hover',
-                        activo && 'bg-marca-suave text-marca',
+                        activo && 'menu-actual bg-marca-suave text-marca',
                       )}
                     >
                       <Icono className="size-5 shrink-0" />
@@ -145,7 +146,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
                     aria-expanded={abierto}
                     className={cn(
                       'flex h-9 w-full items-center gap-3 rounded-md px-2 text-sm font-medium text-tinta hover:bg-hover',
-                      activo && 'text-marca',
+                      activo && 'font-semibold text-marca',
                     )}
                   >
                     <Icono className="size-5 shrink-0" />
@@ -163,7 +164,7 @@ export function Sidebar({ menu, plegado, onAlternarPlegado, abiertoMovil, onCerr
                               aria-current={actual ? 'page' : undefined}
                               className={cn(
                                 'block rounded-md px-2 py-1.5 text-sm text-tinta-suave hover:bg-hover hover:text-tinta',
-                                actual && 'bg-marca-suave font-medium text-marca hover:text-marca',
+                                actual && 'menu-actual bg-marca-suave font-medium text-marca hover:text-marca',
                               )}
                             >
                               {entrada.etiqueta}
