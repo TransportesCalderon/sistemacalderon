@@ -24,6 +24,9 @@ import {
 } from '../../actions/rutas.actions';
 import { esLinkCorto, esLinkDeMaps, leerLinkMaps, linkCompleto, MAX_PUNTOS, type PuntoRuta } from '../../domain/rutas';
 import { useRutasTramo } from '../../queries/hooks';
+import { guardarRutaGuardada } from '../../actions/rutas-guardadas.actions';
+import { mismosPuntos, nombreSugerido, type RutaGuardada } from '../../domain/rutas-guardadas';
+import { ElegirRutaGuardada, useRutasGuardadas } from './rutas-guardadas';
 import type { RutaOperacion as Ruta, RutaTramo } from '../../repositories/rutas.repository';
 
 const MapaRuta = dynamic(() => import('./mapa-ruta').then((m) => m.MapaRuta), {
@@ -215,6 +218,26 @@ export function EditorRuta({
   const [ocupado, setOcupado] = useState<'importar' | 'guardar' | 'quitar' | null>(null);
   const [confirmarQuitar, setConfirmarQuitar] = useState(false);
   const sinUbicar = puntos.filter((p) => p.lat === null).length;
+  // Migración 473 (prueba piloto): rutas guardadas. Elegir una completa el formulario; tildar «Guardarla» la suma a la lista.
+  const { data: guardadas } = useRutasGuardadas();
+  const [elegida, setElegida] = useState<RutaGuardada | null>(null);
+  const [guardarla, setGuardarla] = useState(false);
+  const [nombreGuardada, setNombreGuardada] = useState('');
+  const [yaGuardada, setYaGuardada] = useState(false);
+  /** La ruta guardada que tiene estos mismos puntos (si hay): no se ofrece guardarla otra vez. */
+  const igualA = (guardadas ?? []).find((g) => mismosPuntos(g.puntos, puntos)) ?? null;
+  const ofrecerGuardarla = guardadas !== null && guardadas !== undefined && puntos.length >= 2 && sinUbicar === 0 && !igualA && !yaGuardada;
+
+  const usarGuardada = (g: RutaGuardada) => {
+    setElegida(g);
+    setPuntos(g.puntos.map((p) => ({ ...p })));
+    setLinkOriginal(g.linkOriginal);
+    if (g.notas && !notas.trim()) setNotas(g.notas);
+    setSel(null);
+    setAviso(null);
+    setError(null);
+    setGuardarla(false);
+  };
 
   const importar = async () => {
     setAviso(null);
@@ -287,6 +310,15 @@ export function EditorRuta({
   const guardar = async (otra = false) => {
     setError(null);
     setOcupado('guardar');
+    // Primero la lista de rutas guardadas: si el nombre o el recorrido ya están, se avisa antes de cargarle nada al chofer
+    if (guardarla && ofrecerGuardarla) {
+      const g = await guardarRutaGuardada({ id: null, nombre: nombreGuardada.trim() || nombreSugerido(puntos), notas, puntos, linkOriginal });
+      if (!g.ok) {
+        setOcupado(null);
+        return setError(g.error);
+      }
+      setYaGuardada(true);
+    }
     const r = onGuardar
       ? await onGuardar({ notas, puntos, linkOriginal })
       : multiple
@@ -322,8 +354,9 @@ export function EditorRuta({
           <X className="size-4" />
         </button>
       </div>
+      <ElegirRutaGuardada elegidaId={elegida && igualA?.id === elegida.id ? elegida.id : null} onElegir={usarGuardada} />
       <div className="space-y-1">
-        <span className="text-sm font-medium text-tinta">Pegar el link de Google Maps</span>
+        <span className="text-sm font-medium text-tinta">{guardadas && guardadas.length > 0 ? 'O pegar el link de Google Maps' : 'Pegar el link de Google Maps'}</span>
         <div className="flex gap-2">
           <input className={INPUT} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://maps.app.goo.gl/…" />
           <button type="button" className={BOTON_SECUNDARIO} onClick={() => void importar()} disabled={!link.trim() || ocupado !== null}>
@@ -391,6 +424,27 @@ export function EditorRuta({
           placeholder="Ej.: con cal no tomar la Ruta 5; puente bajo en…"
         />
       </label>
+
+      {ofrecerGuardarla && (
+        <div className="space-y-2 rounded-md bg-fondo p-2.5 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={guardarla}
+              onChange={(e) => {
+                setGuardarla(e.target.checked);
+                if (e.target.checked && !nombreGuardada.trim()) setNombreGuardada(nombreSugerido(puntos));
+              }}
+            />
+            <span className="font-medium text-tinta">Guardarla para volver a usarla</span>
+            <span className="text-xs text-tinta-suave">(queda en «Rutas guardadas»)</span>
+          </label>
+          {guardarla && (
+            <input className={INPUT} value={nombreGuardada} maxLength={80} onChange={(e) => setNombreGuardada(e.target.value)} placeholder="Nombre: por ejemplo «Mendoza → Golden Fruit»" />
+          )}
+        </div>
+      )}
+      {igualA && !elegida && <p className="text-xs text-tinta-suave">Este recorrido ya está en las rutas guardadas como «{igualA.nombre}».</p>}
 
       <ErrorBase error={error} />
       <div className="flex flex-wrap items-center gap-2">

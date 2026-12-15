@@ -1387,6 +1387,10 @@ export type Database = {
       fn_llegue_destino: { Args: { p_servicio: number }; Returns: Json };
       /** Migración 161 */
       fn_rutas_choferes: { Args: Record<string, never>; Returns: Json };
+      // Migración 473 (prueba piloto): rutas guardadas para transporte pesado
+      fn_rutas_guardadas: { Args: Record<string, never>; Returns: Json };
+      fn_guardar_ruta_guardada: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
+      fn_baja_ruta_guardada: { Args: { p_id: number }; Returns: undefined };
       fn_rutas_de_chofer: { Args: { p_chofer: number }; Returns: Json };
       fn_guardar_ruta_chofer: { Args: { p_chofer: number; p_id: number | null; p_version: number | null; p_servicio: number | null; p_datos: Json }; Returns: number };
       fn_quitar_ruta_chofer: { Args: { p_chofer: number; p_id: number; p_version: number }; Returns: undefined };
