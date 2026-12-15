@@ -13,7 +13,6 @@ import {
   marcarClaseFondo,
   corregirMonedaFondo,
   marcarDescuentoEntrega,
-  enviarPosicion,
   quitarDocumentoChofer,
   quitarDocumentoOficina,
   reabrirFondo,
@@ -25,6 +24,7 @@ import {
   subirDocumentoOficina,
   subirGasto, apelarGasto } from '../actions/chofer.actions';
 import { choferRepository } from '../repositories/chofer.repository';
+import type { PosicionEntrada } from '../domain/chofer.schemas';
 import { invalidar } from '@/shared/query/invalidar';
 
 const CLAVE = ['chofer'] as const;
@@ -94,5 +94,16 @@ export const useCorregirMonedaFondo = () => useEscritura(corregirMonedaFondo);
 export const useMarcarDescuentoEntrega = () => useEscritura(marcarDescuentoEntrega);
 export const useReabrirFondo = () => useEscritura(reabrirFondo);
 export const useCambiarPeriodoFondo = () => useEscritura(cambiarPeriodoFondo);
-/** La posición no invalida nada (se manda cada minuto). */
-export const useEnviarPosicion = () => useMutation({ mutationFn: enviarPosicion });
+/**
+ * La posición no invalida nada (se manda cada minuto).
+ * 15/12/2026: va directo a la base desde el teléfono, sin pasar por el servidor de la web: era la ruta que más
+ * procesamiento de Vercel gastaba. La base decide igual que antes si la guarda (tel.fn_registrar_posicion_celular).
+ */
+const mandarPosicion = async (p: PosicionEntrada): Promise<ActionResult<{ guardada: boolean; motivo: string | null }>> => {
+  try {
+    return { ok: true, data: await repo().registrarPosicion(p) };
+  } catch (e) {
+    return { ok: false, error: { codigo: 'desconocido', mensaje: e instanceof Error && e.message ? e.message : 'No se pudo enviar la ubicación.' } };
+  }
+};
+export const useEnviarPosicion = () => useMutation({ mutationFn: mandarPosicion });
