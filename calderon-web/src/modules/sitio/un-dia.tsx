@@ -60,7 +60,7 @@ const IMAGENES: readonly (() => ReactNode)[] = [
           </span>
           <span>7:35</span>
         </div>
-        1 viaje con 175 L de diferencia · 1 pedido de dinero pasado del tope
+        2 cierres fuera de tolerancia · 1 pedido de dinero pasado del tope
       </div>
     </div>
   ),
@@ -95,7 +95,7 @@ const IMAGENES: readonly (() => ReactNode)[] = [
           <Receipt className="size-6 text-slate-400" aria-hidden />
         </div>
         <div className="min-w-0">
-          <p className="text-xs text-slate-500">Gasto de Martín · por revisar</p>
+          <p className="text-xs text-slate-500">Gasto de Martín · por aprobar</p>
           <p className="text-[15px] font-bold leading-snug">Trámite aduana · ARS 48.000 · con comprobante</p>
         </div>
       </div>
@@ -133,10 +133,10 @@ const IMAGENES: readonly (() => ReactNode)[] = [
       </div>
       <div className="flex justify-between text-[11px] text-slate-500">
         <span>Mendoza</span>
-        <span>Cristo Redentor</span>
+        <span>Frontera</span>
         <span>San Antonio</span>
       </div>
-      <p className="mt-4 text-[15px] font-bold">Cruzó Cristo Redentor · llega 16:00</p>
+      <p className="mt-4 text-[15px] font-bold">Cruzó la frontera · llega 16:00</p>
     </div>
   ),
   // 16:10 · entregada y por facturar
@@ -146,7 +146,7 @@ const IMAGENES: readonly (() => ReactNode)[] = [
         <p className="text-xs text-slate-500">Operación · Andina Frutas</p>
         <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">Entregada</span>
       </div>
-      <p className="mt-3 text-xl font-extrabold">Por facturar USD 3.150</p>
+      <p className="mt-3 text-xl font-extrabold">Por facturar 3.150 USD</p>
       <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">Cobro esperado: semana del 14</p>
     </div>
   ),
@@ -165,7 +165,7 @@ const IMAGENES: readonly (() => ReactNode)[] = [
         <div className="space-y-3 p-4 text-sm leading-snug">
           <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-[#DCEBFA] px-3 py-2.5">¿Me conviene un flete a Asunción a 2.800 dólares?</p>
           <p className="max-w-[85%] rounded-2xl rounded-bl-md border border-slate-200 bg-white px-3 py-2.5">
-            <strong className="text-[#C2570C]">Pedí 3.400 USD</strong>; a 2.800 ganás 11 %
+            <strong className="text-[#C2570C]">Cotizá 3.400 USD</strong>; a 2.800 ganás 15 %
           </p>
         </div>
       </div>
@@ -323,7 +323,7 @@ export function UnDia({ whatsapp }: { whatsapp: string }) {
             className={`${d.brillo} mt-8 inline-flex h-[52px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#F07C1B] px-4 text-base font-bold text-white shadow-[0_12px_28px_-10px_rgba(240,124,27,0.75)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] sm:h-14 sm:w-auto sm:px-7 sm:text-lg`}
           >
             <MessageCircle className="size-5" aria-hidden />
-            Quiero saber dónde pierdo plata
+            Quiero ver cuánto me queda
           </a>
         </div>
       </div>

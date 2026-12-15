@@ -32,7 +32,7 @@ import s from './sitio.module.css';
 export const metadata: Metadata = {
   title: { absolute: 'IronTrack · Tu transporte factura. La pregunta es cuánto te queda.' },
   description:
-    'Combustible que se paga y no llega al motor, fletes por debajo del costo, plata de choferes que no se rinde. IronTrack te lo pone en números, viaje por viaje.',
+    'Combustible que se paga y no llega al motor, fletes por debajo del costo, anticipos de viaje que quedan sin rendir. IronTrack te lo pone en números, viaje por viaje.',
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Tu transporte factura. La pregunta es cuánto te queda.',
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 
 const fuente = localFont({ src: './plus-jakarta-sans.woff2', display: 'swap', weight: '200 800' });
 
-const CTA = 'Quiero saber dónde pierdo plata';
+const CTA = 'Quiero ver cuánto me queda';
 const BOTON =
   `${d.brillo} ` +
   'inline-flex items-center justify-center gap-2.5 rounded-full bg-[#F07C1B] font-bold text-white shadow-[0_12px_28px_-10px_rgba(240,124,27,0.75)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F5FA8]';
@@ -62,9 +62,9 @@ const MENU = [
 ] as const;
 /** Las tres fugas del párrafo de combustible, una por tarjeta (las mismas palabras, sin párrafo). */
 const FUGAS = [
-  { Icono: ClipboardX, texto: 'Una carga mal anotada' },
-  { Icono: MoonStar, texto: 'Un tanque que baja de noche con el camión parado' },
-  { Icono: ReceiptText, texto: 'Un ticket que nadie cruza con el motor' },
+  { Icono: ClipboardX, texto: 'Una carga anotada de apuro' },
+  { Icono: MoonStar, texto: 'Un ralentí largo que no se midió' },
+  { Icono: ReceiptText, texto: 'Un ticket que no se cruza con el motor' },
 ] as const;
 
 function Telefono() {
@@ -157,8 +157,8 @@ export default function SitioPage() {
                 Tu transporte factura. La pregunta es <span className="text-[#F07C1B]">cuánto te queda.</span>
               </h1>
               <p className="mt-5 max-w-xl text-[17px] leading-relaxed sm:text-lg">
-                Combustible que se paga y no llega al motor. Fletes aceptados por debajo del costo. Plata entregada a choferes que nunca se
-                rinde. Ninguna de esas pérdidas aparece en la factura: IronTrack te las pone en números, viaje por viaje, antes de que cierre
+                Combustible que se paga y no llega al motor. Fletes que no llegan a cubrir el costo. Anticipos de viaje que quedan sin
+                rendir. Ninguna de esas pérdidas aparece en la factura: IronTrack te las pone en números, viaje por viaje, antes de que cierre
                 el mes.
               </p>
               <a href={whatsapp} data-cta="portada" className={`${BOTON} mt-8 h-14 w-full whitespace-nowrap px-5 text-base sm:w-auto sm:px-8 sm:text-lg`}>
@@ -203,12 +203,7 @@ export default function SitioPage() {
               })}
             </ul>
             <p className="mt-6 flex items-center justify-center gap-2.5 text-center text-[13px] text-slate-500 sm:text-sm">
-              <span aria-hidden className="flex shrink-0 gap-1">
-                <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#74ACDF_33%,#fff_33%_66%,#74ACDF_66%)] ring-1 ring-slate-200" />
-                <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#fff_50%,#D52B1E_50%)] ring-1 ring-slate-200" />
-                <span className="h-3 w-[18px] rounded-[2px] bg-[linear-gradient(#D52B1E_33%,#fff_33%_66%,#0038A8_66%)] ring-1 ring-slate-200" />
-              </span>
-              Hecho por quienes conocen de tecnología y transporte
+              Hecho por quienes conocen de tecnología y transporte · Argentina, Chile y Paraguay
             </p>
           </div>
         </section>
@@ -243,7 +238,7 @@ export default function SitioPage() {
         <section id="combustible" className="scroll-mt-16 py-16 sm:py-24">
           <div className={CONTENEDOR}>
             <p className={ETIQUETA}>Combustible</p>
-            <h2 className={`${TITULO} mt-3 max-w-3xl`}>Estás pagando combustible que nadie usó.</h2>
+            <h2 className={`${TITULO} mt-3 max-w-3xl`}>¿Todo el combustible que pagás llega al motor?</h2>
             <p className="mt-4 max-w-2xl text-[17px] leading-relaxed sm:text-lg">No hace falta que nadie robe para perder plata. Alcanza con:</p>
             <ul className={`${d.aparecer} mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4`}>
               {FUGAS.map(({ Icono, texto }) => (
@@ -255,7 +250,7 @@ export default function SitioPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-6 text-[17px] font-bold text-[#0B1F3A] sm:text-xl">Cada uno es poco. Todos juntos, cada mes, son un camión entero.</p>
+            <p className="mt-6 text-[17px] font-bold text-[#0B1F3A] sm:text-xl">Cada uno es poco. Todos juntos, cada mes, son el consumo de un camión.</p>
           </div>
 
           {/* La cuenta: bloque azul noche */}
@@ -265,10 +260,10 @@ export default function SitioPage() {
               <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
                 <div className="text-center lg:text-left">
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F6B27A]">Hacé la cuenta con tu flota</p>
-                  <Contador hasta={40000} className="mt-3 text-[4rem] font-extrabold leading-none tracking-tighter text-[#F07C1B] sm:text-[6.5rem]" />
+                  <Contador hasta={42000} className="mt-3 text-[4rem] font-extrabold leading-none tracking-tighter text-[#F07C1B] sm:text-[6.5rem]" />
                   <p className="mt-1 text-xl font-bold sm:text-2xl">litros por año</p>
                   <p className="mx-auto mt-4 max-w-sm text-[15px] leading-relaxed text-slate-300 lg:mx-0">
-                    Plata que hoy figura como «gasto de combustible» y que nadie puede explicar.
+                    Plata que hoy figura como «gasto de combustible» y que no hay cómo medir.
                   </p>
                 </div>
                 <div className="overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/10">
@@ -310,14 +305,15 @@ export default function SitioPage() {
               </h3>
               <p className="mt-4 text-[17px] leading-relaxed sm:text-lg">Lo que se cargó contra lo que consumió el motor. Si falta, sabés:</p>
               <ul className="mt-4 flex flex-wrap gap-2">
-                {['cuánto', 'en qué viaje', 'a cargo de quién'].map((t) => (
+                {['cuánto', 'en qué viaje', 'en qué camión'].map((t) => (
                   <li key={t} className="flex items-center gap-2 rounded-full bg-[#EEF5FC] px-4 py-2 text-[15px] font-bold text-[#0B1F3A]">
                     <Check className="size-4 text-[#0F5FA8]" aria-hidden />
                     {t}
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-[17px] leading-relaxed sm:text-lg">La semana en que pasó y no a fin de mes. Y lo recuperás.</p>
+              <p className="mt-4 text-[17px] leading-relaxed sm:text-lg">Te enterás esa misma semana, no a fin de mes, y podés corregirlo.</p>
+              <p className="mt-3 text-[17px] leading-relaxed sm:text-lg">Y al chofer que trabaja bien, el cierre lo respalda.</p>
               <blockquote className="mt-6 border-l-4 border-[#F07C1B] pl-4 text-[17px] font-bold text-[#0B1F3A] sm:text-lg">
                 Cuánto perdés vos no lo sabemos. Te lo mostramos en la demo.
               </blockquote>
@@ -378,7 +374,7 @@ export default function SitioPage() {
           <div className={CONTENEDOR}>
             <p className="mt-6 text-base sm:mt-10 sm:text-center sm:text-lg">
               <a href={whatsapp} className="inline-flex items-center gap-2 font-bold text-[#0F5FA8] underline-offset-4 hover:underline">
-                ¿Tenés otra pregunta? Hacésela a Iris en la demo
+                ¿Tenés otra pregunta? Iris te la contesta en la demo
                 <ArrowRight className="size-4" aria-hidden />
               </a>
             </p>
@@ -424,7 +420,7 @@ export default function SitioPage() {
                   <details className="group p-5 sm:p-6">
                     <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                       <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">
-                        En vez de {f.enVezDe.charAt(0).toLowerCase() + f.enVezDe.slice(1)}
+                        Si hoy usás {f.enVezDe.charAt(0).toLowerCase() + f.enVezDe.slice(1)}
                       </span>
                       <span className="mt-3 flex gap-2.5 text-[16px] font-bold leading-snug text-[#0B1F3A] sm:text-[17px]">
                         <Check className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden />
@@ -444,7 +440,7 @@ export default function SitioPage() {
             </ul>
 
             <p className="mt-10 text-xl font-extrabold leading-snug text-[#0B1F3A] sm:text-center sm:text-2xl">
-              Lo que ya tenés te dice qué pasó. IronTrack te dice qué hacer.
+              Lo que ya tenés te dice qué pasó. IronTrack te muestra qué hacer.
             </p>
           </div>
         </section>
@@ -474,7 +470,7 @@ export default function SitioPage() {
             <Cordillera className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full" />
             <div className="relative">
               <p className="text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:mx-auto sm:max-w-3xl sm:text-5xl">
-                Cada mes sin medirlo es un mes que ya pagaste.
+                Cada mes medido es un mes que manejás vos.
               </p>
               <a href={whatsapp} data-cta="cierre" className={`${BOTON} mt-8 h-[60px] w-full whitespace-nowrap px-4 text-[17px] sm:h-16 sm:w-auto sm:px-10 sm:text-xl`}>
                 <MessageCircle className="size-5" aria-hidden />

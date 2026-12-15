@@ -1,6 +1,8 @@
 /**
  * Página pública de IronTrack (irontrack.com.ar): textos aprobados y datos de contacto.
  * El copy está congelado (documento «IronTrack · Página de ventas (diseño definitivo)»): no cambiarlo sin aprobación.
+ * 15/12/2026 · Revisión de tono aprobada («que venda, pero que no ofenda»): se habla del problema y no de las personas
+ * (camiones y rendiciones, no choferes), los botones van en positivo y los ejemplos de margen cierran con el 30 % sobre el precio.
  * Las respuestas de Iris y la tarjeta del cierre de viaje son de ejemplo, con datos inventados.
  */
 
@@ -8,7 +10,7 @@
 export const NUMERO_WHATSAPP = '5492615519683';
 
 /** Mensaje que abre WhatsApp en todos los botones. */
-export const MENSAJE_WHATSAPP = 'Hola, tengo __ camiones y quiero saber dónde estoy perdiendo plata.';
+export const MENSAJE_WHATSAPP = 'Hola, tengo __ camiones y quiero ver cuánto me deja cada viaje.';
 
 /** Dirección del sistema (sitio privado). */
 export const URL_SISTEMA = 'https://app.irontrack.com.ar';
@@ -40,31 +42,31 @@ export const CONVERSACIONES: readonly Conversacion[] = [
   {
     pregunta: '¿Qué pago primero esta semana?',
     antes: 'Primero sueldos del viernes (',
-    clave: '$ 18 M',
+    clave: '$ 18 millones',
     despues:
-      '), después la cuota del leasing del 12. La deuda con la estación puede esperar a la cobranza del lunes. Con eso te quedan $ 6 M de colchón.',
+      '), después la cuota del leasing del 12. La estación vence el martes: se paga con la cobranza del lunes. Con eso te quedan $ 6 millones de colchón.',
   },
   {
     pregunta: '¿Cuánto combustible perdimos este mes?',
     antes: '',
     clave: '1.240 L',
-    despues: ' sin explicar en 9 viajes. 3 choferes concentran el 70 %. Hay 4 cierres esperando tu decisión.',
+    despues: ' sin explicar en 9 viajes. 3 camiones concentran el 70 %. Hay 4 cierres esperando tu decisión.',
   },
 ];
 
-export const FRANJA = ['Sabé si ganás plata', 'Decidí qué pagar primero', 'Encontrá el combustible que se pierde'] as const;
+export const FRANJA = ['Saber si ganás plata', 'Decidir qué pagar primero', 'Encontrar el combustible que se pierde'] as const;
 
 export const HOY_CON_IRIS: readonly { hoy: string; conIris: string }[] = [
   {
-    hoy: 'Llamás al administrativo, al encargado de combustible y al contador para saber cómo viene el mes',
+    hoy: 'Llamás a administración, a combustible y al contador para saber cómo viene el mes',
     conIris: 'Le preguntás a Iris y te contesta en segundos',
   },
-  { hoy: 'Te enterás del faltante de combustible cuando ya pasó un mes', conIris: 'Cada viaje se cierra litro por litro y te avisa' },
+  { hoy: 'Te enterás de la diferencia de combustible cuando ya pasó un mes', conIris: 'Cada viaje se cierra litro por litro y te avisa' },
   {
-    hoy: 'Los choferes piden plata por WhatsApp y nadie sabe cuánto deben rendir',
+    hoy: 'Los pedidos de plata llegan por WhatsApp, sin el saldo a la vista',
     conIris: 'Cada pedido llega con lo que generó y lo que rindió',
   },
-  { hoy: 'El lunes no sabés qué pagar primero', conIris: 'Iris te dice el orden y por qué' },
+  { hoy: 'El lunes, ordenar los pagos te lleva media mañana', conIris: 'Iris te propone el orden y por qué' },
 ];
 
 export const CUENTA_COMBUSTIBLE: readonly { concepto: string; porCamion: string; flota: string; perdida?: boolean }[] = [
@@ -75,20 +77,20 @@ export const CUENTA_COMBUSTIBLE: readonly { concepto: string; porCamion: string;
 
 export const PREGUNTAS_IRIS: readonly { pregunta: string; respuesta: string }[] = [
   {
-    pregunta: '¿Qué choferes me deben rendiciones?',
-    respuesta: '5 choferes tienen plata de hace más de 7 días sin rendir: $ 2,3 M en total. Dos están en rojo.',
+    pregunta: '¿Qué rendiciones están pendientes?',
+    respuesta: 'Hay 5 rendiciones abiertas de más de 7 días: $ 2,3 millones en total. Dos pasaron el plazo.',
   },
   {
     pregunta: '¿Cuántos viajes necesito para cubrir los costos?',
-    respuesta: 'Con fletes de 3.000 USD a Mar del Plata, 56 viajes al mes con 19 camiones: 3 por camión.',
+    respuesta: 'Con fletes de 3.000 USD a Santiago, 56 viajes al mes con 19 camiones: 3 por camión.',
   },
   {
     pregunta: '¿Me conviene este flete a 2.530 USD?',
-    respuesta: 'Te deja 9 % de margen; tu objetivo es 30 %. Para llegar pedí 3.150 y no bajes de 2.900.',
+    respuesta: 'Te deja 13 % de margen; tu objetivo es 30 %. Para llegar, cotizá 3.150 USD; tu piso es 2.900.',
   },
   {
     pregunta: '¿Qué cliente me deja más y cuál me debe?',
-    respuesta: 'Andina Frutas te deja 24 % y paga a 30 días. Cuyo Bebidas te debe 4,8 M vencidos hace 7 días.',
+    respuesta: 'Andina Frutas te deja 24 % y paga a 30 días. Cuyo Bebidas te debe $ 4,8 millones vencidos hace 7 días.',
   },
   {
     pregunta: '¿Mejoramos el consumo?',
@@ -96,12 +98,12 @@ export const PREGUNTAS_IRIS: readonly { pregunta: string; respuesta: string }[] 
   },
   {
     pregunta: '¿Qué tengo que decidir hoy?',
-    respuesta: 'Tres cosas: 2 cierres de viaje fuera de tolerancia, 1 pedido de dinero pasado del tope y 6 alertas sin responsable.',
+    respuesta: 'Tres cosas: 2 cierres de viaje fuera de tolerancia, 1 pedido de dinero pasado del tope y 6 alertas por resolver.',
   },
 ];
 
 export const AVISO_MANANA =
-  'Tres cosas: 2 cierres de viaje fuera de tolerancia, 1 pedido de dinero pasado del tope y 6 alertas sin responsable.';
+  'Tres cosas: 2 cierres de viaje fuera de tolerancia, 1 pedido de dinero pasado del tope y 6 alertas por resolver.';
 
 export const CONTRA_GPS: readonly { enVezDe: string; haceBien: string; noHace: string; teQueda: string }[] = [
   {
@@ -109,12 +111,12 @@ export const CONTRA_GPS: readonly { enVezDe: string; haceBien: string; noHace: s
     haceBien: 'Te muestra dónde está el camión',
     noHace: 'No sabe si el viaje dejó plata, ni cuánto se cargó, ni quién lo paga',
     teQueda:
-      'Tu GPS sigue andando (hoy se conectan Renault y Trackerway; otras marcas, a confirmar en la demo). Ahora cada viaje tiene su resultado y su combustible cerrado',
+      'Tu GPS sigue funcionando (hoy se conectan Renault y Trackerway; otras marcas, a confirmar en la demo). Ahora cada viaje tiene su resultado y su combustible cerrado',
   },
   {
     enVezDe: 'Una planilla de Excel',
     haceBien: 'Es flexible y gratis',
-    noHace: 'Depende de una persona, llega tarde y nadie la cruza con el GPS ni con el banco',
+    noHace: 'Se arma a mano y no se cruza sola con el GPS ni con el banco',
     teQueda: 'Los números se arman solos con lo que ya pasa: cargas, viajes, cobros, pagos',
   },
   {
@@ -126,7 +128,7 @@ export const CONTRA_GPS: readonly { enVezDe: string; haceBien: string; noHace: s
   {
     enVezDe: 'Un sistema de telemetría',
     haceBien: 'Mide consumo, velocidad y conducción',
-    noHace: 'Te deja mil alertas que nadie resuelve y no las conecta con la plata',
+    noHace: 'Mide muy bien; falta conectar cada alerta con un responsable y con la plata',
     teQueda: 'Cada alerta tiene un responsable, termina en un cierre de viaje y llega al resultado del mes',
   },
 ];
@@ -145,7 +147,7 @@ export interface MomentoDia {
 }
 
 export const DIA_TITULO = 'Un día en una transportista usando IronTrack';
-export const DIA_BAJADA = 'Un viaje de Mendoza a San Antonio. Del chofer a Gerencia, en un solo día.';
+export const DIA_BAJADA = 'Un viaje de Mendoza a San Antonio, Chile. Del chofer a Gerencia, en un solo día.';
 export const DIA_CIERRE = 'Un día. Ninguna planilla. Ninguna llamada para preguntar.';
 
 export const DIA: readonly MomentoDia[] = [
@@ -159,12 +161,12 @@ export const DIA: readonly MomentoDia[] = [
     hora: '7:35',
     quien: 'Gerencia',
     texto:
-      'Antes del primer mate, Iris le manda lo que tiene que decidir hoy: un viaje cerrado con 175 litros de diferencia y un pedido de dinero pasado del tope.',
+      'Antes del primer café, Iris le manda lo que tiene que decidir hoy: dos cierres fuera de tolerancia y un pedido de dinero pasado del tope.',
   },
   {
     hora: '8:10',
     quien: 'Martín, en la estación',
-    texto: 'Carga 480 litros en Uspallata y le saca una foto al ticket. Cuando llega el remito de la estación, se cruza solo con esa carga.',
+    texto: 'Carga 480 litros en Uspallata y le saca una foto al ticket. Cuando llega el comprobante de la estación, se cruza solo con esa carga.',
   },
   {
     hora: '9:30',
@@ -175,7 +177,7 @@ export const DIA: readonly MomentoDia[] = [
   {
     hora: '11:00',
     quien: 'La oficina',
-    texto: 'Martín pide plata para el regreso. El pedido llega con lo que ya generó y lo que rindió: se aprueba en un toque.',
+    texto: 'Martín pide plata para el regreso. El pedido llega con lo que ya generó y lo que rindió: se aprueba en el momento.',
   },
   {
     hora: '13:20',
@@ -191,7 +193,7 @@ export const DIA: readonly MomentoDia[] = [
     hora: '18:00',
     quien: 'El cierre',
     texto:
-      'Otro camión vuelve a la base y su viaje se cierra litro por litro: lo cargado contra lo que consumió el motor. Si falta, queda a cargo de quien corresponde, con acta.',
+      'Otro camión vuelve a la base y su viaje se cierra litro por litro: lo cargado contra lo que consumió el motor. Si hay diferencia, queda con responsable y acta, y decide Gerencia.',
   },
   {
     hora: '19:30',
