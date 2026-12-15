@@ -33,14 +33,14 @@ export function BarraWhatsapp({ href, texto }: { href: string; texto: string }) 
   return (
     <div
       aria-hidden={!ver}
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0B1628]/95 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-300 md:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-10px_30px_-18px_rgba(11,31,58,0.35)] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-300 md:hidden ${
         ver ? 'translate-y-0' : 'pointer-events-none translate-y-full'
       }`}
     >
       <a
         href={href}
         tabIndex={ver ? 0 : -1}
-        className="flex h-[52px] items-center justify-center rounded-xl bg-[#F07C1B] text-base font-bold text-white active:bg-[#D96B10]"
+        className="flex h-[52px] items-center justify-center rounded-full bg-[#F07C1B] text-base font-bold text-white active:bg-[#D96B10]"
       >
         {texto}
       </a>

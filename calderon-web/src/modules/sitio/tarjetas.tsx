@@ -3,12 +3,12 @@
 /** Resultado de un cierre de viaje: el mismo en las dos secciones, para que el lector lo reconozca. */
 export function CierreViaje() {
   return (
-    <figure className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-white text-slate-900 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.7)]">
+    <figure className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_22px_48px_-26px_rgba(11,31,58,0.4)]">
       <div className="flex justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 text-[13px] text-slate-500 sm:px-5">
         <span className="font-bold text-[#0B1F3A]">Cierre CV-000123 · AF137LM</span>
         <span className="hidden sm:inline">Mendoza → San Antonio</span>
       </div>
-      <div className="grid grid-cols-3 gap-3 px-4 py-5 sm:px-5">
+      <div className="grid grid-cols-3 items-end gap-3 px-4 py-5 sm:px-5">
         <div>
           <p className="text-[11px] text-slate-500 sm:text-xs">Cargado</p>
           <p className="text-lg font-extrabold sm:text-[22px]">3.480 L</p>

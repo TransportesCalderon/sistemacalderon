@@ -10,18 +10,18 @@ import d from './detalles.module.css';
  * Sección «Un día en una transportista usando IronTrack».
  * Un momento a la vez (15/12/2026: antes eran nueve pantallas de scroll). Se elige la hora, o se avanza con las flechas;
  * mientras nadie toca, avanza solo. Compu: reloj y horas a la izquierda. Teléfono: horas en una fila que se desliza.
- * Todas las imágenes son HTML con datos inventados.
+ * Todas las imágenes son HTML con datos inventados. 15/12/2026: pasó a fondo claro con el rediseño de la página.
  */
 
-const TARJETA = 'w-full max-w-sm rounded-2xl bg-white text-slate-900 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)]';
+const TARJETA = 'w-full max-w-sm rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_22px_48px_-26px_rgba(11,31,58,0.4)]';
 
 function Ejemplo() {
-  return <p className="mt-2 text-center text-[11px] text-slate-300">Ejemplo con datos inventados</p>;
+  return <p className="mt-2 text-center text-[11px] text-slate-400">Ejemplo con datos inventados</p>;
 }
 
 function MiniTelefono({ children }: { children: ReactNode }) {
   return (
-    <div className="w-[230px] rounded-[34px] bg-[#020711] p-2 ring-1 ring-white/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)]">
+    <div className="w-[230px] rounded-[34px] bg-[#0B1F3A] p-2 shadow-[0_26px_50px_-26px_rgba(11,31,58,0.6)]">
       <div className="overflow-hidden rounded-[27px] bg-[#F5F7FA] text-slate-900">{children}</div>
     </div>
   );
@@ -50,8 +50,8 @@ const IMAGENES: readonly (() => ReactNode)[] = [
   ),
   // 7:35 · aviso de Iris
   () => (
-    <div className="w-full max-w-sm rounded-[28px] bg-[linear-gradient(160deg,#1B3A63,#0B1F3A)] px-4 pb-10 pt-8 ring-1 ring-white/10">
-      <p className="text-center text-5xl font-light tracking-tight">7:35</p>
+    <div className="w-full max-w-sm rounded-[28px] bg-[linear-gradient(160deg,#1B3A63,#0B1F3A)] px-4 pb-10 pt-8">
+      <p className="text-center text-5xl font-light tracking-tight text-white">7:35</p>
       <div className="mt-6 rounded-2xl bg-white/95 px-4 py-3 text-sm leading-snug text-slate-800 shadow-xl">
         <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
           <span className="flex items-center gap-1.5 font-bold text-[#0B1F3A]">
@@ -155,7 +155,7 @@ const IMAGENES: readonly (() => ReactNode)[] = [
   // 19:30 · Iris en la compu
   () => (
     <div className="w-full max-w-md">
-      <div className="overflow-hidden rounded-xl bg-[#F5F7FA] text-slate-900 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
+      <div className="overflow-hidden rounded-2xl bg-[#F4F7FB] text-slate-900 shadow-[0_22px_48px_-26px_rgba(11,31,58,0.4)] ring-1 ring-slate-200">
         <div className="flex items-center gap-1.5 border-b border-slate-200 bg-white px-3 py-2">
           <span className="size-2.5 rounded-full bg-slate-300" />
           <span className="size-2.5 rounded-full bg-slate-300" />
@@ -184,10 +184,10 @@ function Texto({ i, grande = false }: { i: number; grande?: boolean }) {
   if (!m) return null;
   return (
     <div>
-      <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-slate-300">
-        <span className="text-[#F39A3D]">{m.hora}</span> · {m.quien}
+      <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-slate-500">
+        <span className="text-[#C2570C]">{m.hora}</span> · {m.quien}
       </p>
-      <p className={`mt-3 leading-snug ${grande ? 'text-[18px] sm:text-[22px]' : 'text-[17px]'}`}>{m.texto}</p>
+      <p className={`mt-3 font-semibold leading-snug text-[#0B1F3A] ${grande ? 'text-[18px] sm:text-[22px]' : 'text-[17px]'}`}>{m.texto}</p>
     </div>
   );
 }
@@ -233,25 +233,26 @@ export function UnDia({ whatsapp }: { whatsapp: string }) {
   };
   const actual = DIA[activo] ?? DIA[0];
   const FLECHA =
-    'flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-slate-100 transition hover:border-white/30 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F39A3D]';
+    'flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B1F3A] transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5FA8]';
 
   return (
-    <section id="un-dia" className="scroll-mt-16 border-t border-white/[0.10] bg-[#102038] py-16 sm:py-24">
+    <section id="un-dia" className="scroll-mt-16 bg-[#F4F7FB] py-16 sm:py-24">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-center sm:text-4xl">{DIA_TITULO}</h2>
-        <p className="mt-4 text-[17px] text-slate-200 sm:text-center sm:text-xl">{DIA_BAJADA}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0F5FA8] sm:text-center">Un día</p>
+        <h2 className="mt-3 text-[1.7rem] font-extrabold leading-[1.12] tracking-tight text-[#0B1F3A] sm:text-center sm:text-4xl lg:text-[2.75rem]">{DIA_TITULO}</h2>
+        <p className="mt-4 text-[17px] sm:text-center sm:text-lg">{DIA_BAJADA}</p>
 
         <div ref={caja} className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[220px_1fr] lg:gap-10">
           {/* Reloj y horas */}
           <div className="min-w-0">
             <div className="hidden lg:block">
-              <p className="text-[76px] font-extrabold leading-none tracking-tighter tabular-nums">{actual?.hora}</p>
-              <p className="mt-2 min-h-[28px] text-lg text-slate-200">{actual?.quien}</p>
+              <p className="text-[76px] font-extrabold leading-none tracking-tighter tabular-nums text-[#0B1F3A]">{actual?.hora}</p>
+              <p className="mt-2 min-h-[28px] text-lg font-semibold text-slate-500">{actual?.quien}</p>
             </div>
             <ol
               ref={horas}
               aria-label="Momentos del día"
-              className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-8 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-l lg:border-white/15 lg:px-0 lg:pb-0"
+              className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-8 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-l lg:border-slate-300 lg:px-0 lg:pb-0"
             >
               {DIA.map((m, i) => {
                 const es = i === activo;
@@ -260,21 +261,21 @@ export function UnDia({ whatsapp }: { whatsapp: string }) {
                     <span
                       aria-hidden
                       className={`absolute -left-[5px] top-1/2 hidden size-2.5 -translate-y-1/2 rounded-full transition-colors lg:block ${
-                        es ? 'bg-[#F07C1B] ring-4 ring-[#F07C1B]/25' : i < activo ? 'bg-slate-300' : 'bg-white/25'
+                        es ? 'bg-[#F07C1B] ring-4 ring-[#F07C1B]/25' : i < activo ? 'bg-[#0B1F3A]' : 'bg-slate-300'
                       }`}
                     />
                     <button
                       type="button"
                       onClick={() => ir(i)}
                       aria-current={es ? 'step' : undefined}
-                      className={`h-11 rounded-full px-4 text-[15px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F39A3D] lg:flex lg:h-10 lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:pl-5 lg:pr-3 lg:text-left lg:text-sm ${
+                      className={`h-11 rounded-full px-4 text-[15px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5FA8] lg:flex lg:h-10 lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:pl-5 lg:pr-3 lg:text-left lg:text-sm ${
                         es
-                          ? 'bg-[#F07C1B] font-bold text-white lg:bg-white/[0.07]'
-                          : 'border border-white/15 text-slate-200 hover:border-white/30 hover:text-white lg:border-0 lg:hover:bg-white/[0.04]'
+                          ? 'bg-[#0B1F3A] font-bold text-white lg:bg-white lg:text-[#0B1F3A] lg:shadow-sm lg:ring-1 lg:ring-slate-200'
+                          : 'border border-slate-200 bg-white font-semibold text-slate-600 hover:border-slate-300 hover:text-[#0B1F3A] lg:border-0 lg:bg-transparent lg:hover:bg-white/70'
                       }`}
                     >
                       {m.hora}
-                      <span className={`hidden truncate lg:inline ${es ? 'font-normal text-slate-200' : 'text-slate-400'}`}>{m.quien}</span>
+                      <span className={`hidden truncate font-normal lg:inline ${es ? 'text-slate-600' : 'text-slate-400'}`}>{m.quien}</span>
                     </button>
                   </li>
                 );
@@ -283,8 +284,8 @@ export function UnDia({ whatsapp }: { whatsapp: string }) {
           </div>
 
           {/* El momento elegido */}
-          <div className="relative min-w-0 overflow-hidden rounded-3xl border border-white/[0.12] bg-white/[0.03]">
-            <div className="h-0.5 bg-white/[0.06]" aria-hidden>
+          <div className="relative min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_18px_44px_-26px_rgba(11,31,58,0.28)]">
+            <div className="h-1 bg-slate-100" aria-hidden>
               {avanza && <div key={activo} className={`${d.avance} h-full bg-[#F07C1B]`} />}
             </div>
             <div
@@ -297,8 +298,8 @@ export function UnDia({ whatsapp }: { whatsapp: string }) {
                 <Imagen i={activo} />
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-white/[0.10] px-5 py-3 sm:px-8">
-              <p className="text-sm tabular-nums text-slate-300">
+            <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 sm:px-8">
+              <p className="text-sm font-semibold tabular-nums text-slate-500">
                 {activo + 1} de {total}
               </p>
               <div className="flex gap-2">
@@ -315,11 +316,11 @@ export function UnDia({ whatsapp }: { whatsapp: string }) {
 
         {/* Cierre y botón */}
         <div className={`${d.aparecer} mt-16 sm:mt-20 sm:text-center`}>
-          <p className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:mx-auto sm:max-w-2xl sm:text-4xl">{DIA_CIERRE}</p>
+          <p className="text-[1.7rem] font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:mx-auto sm:max-w-2xl sm:text-4xl">{DIA_CIERRE}</p>
           <a
             href={whatsapp}
             data-cta="dia"
-            className={`${d.brillo} mt-8 inline-flex h-[52px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[#F07C1B] px-4 text-base font-bold text-white shadow-[0_10px_30px_-8px_rgba(240,124,27,0.6)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] sm:h-14 sm:w-auto sm:px-7 sm:text-lg`}
+            className={`${d.brillo} mt-8 inline-flex h-[52px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#F07C1B] px-4 text-base font-bold text-white shadow-[0_12px_28px_-10px_rgba(240,124,27,0.75)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] sm:h-14 sm:w-auto sm:px-7 sm:text-lg`}
           >
             <MessageCircle className="size-5" aria-hidden />
             Quiero saber dónde pierdo plata
