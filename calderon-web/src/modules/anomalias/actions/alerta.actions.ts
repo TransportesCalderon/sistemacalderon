@@ -6,6 +6,7 @@ import {
   cambiarResponsableSchema,
   cambiarUmbralesSchema,
   comentarAlertaSchema,
+  deshacerAprendidaSchema,
   escalamientoVistoSchema,
   pedirProrrogaSchema,
   reabrirAlertaSchema,
@@ -106,5 +107,13 @@ export const cambiarResponsableAlerta = createAction({
   permiso: ['anomalias.reglas:editar', 'inicio.dashboard:ver'],
   schema: cambiarResponsableSchema,
   handler: (d, { db }) => alertaRepository(db).cambiarResponsable(d.codigo, d.rol, d.usuarioId),
+  invalida: rutas,
+});
+
+/** Migración 474 · Iris 28: volver a avisar lo que Iris dejó de avisar (la base exige quien revisa alertas). */
+export const deshacerAprendida = createAction({
+  permiso: 'anomalias.alertas:transicionar',
+  schema: deshacerAprendidaSchema,
+  handler: (d, { db }) => alertaRepository(db).deshacerAprendida(d.id, d.motivo),
   invalida: rutas,
 });

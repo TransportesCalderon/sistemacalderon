@@ -34,3 +34,6 @@ export const pedirProrrogaSchema = z.object({ alertaId: id(), horas: z.number().
 export const resolverProrrogaSchema = z.object({ prorrogaId: id(), aprobar: z.boolean(), motivo: z.string().max(1000).nullable() });
 export const escalamientoVistoSchema = z.object({ alertaId: id() });
 export const cambiarResponsableSchema = z.object({ codigo: z.string().min(1), rol: z.string().min(1), usuarioId: idOpcional() });
+
+// Migración 474 · Iris 28: deshacer lo que Iris aprendió (la base decide quién puede)
+export const deshacerAprendidaSchema = z.object({ id: id(), motivo: textoObligatorio(500, 'Contá por qué se deshace.') });

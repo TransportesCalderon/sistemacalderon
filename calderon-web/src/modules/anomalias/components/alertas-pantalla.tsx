@@ -30,6 +30,7 @@ import { useBandejaAlertas, useComentarAlerta, useDetalleAlerta, useGestionAlert
 import { type GestionAlerta } from '../domain/gestion.types';
 import { ChipsGestion, GestionAlertaPanel } from './gestion-alerta';
 import { ResponsablesAlertas, ResumenCargaImposible } from './responsables-alertas';
+import { AprendidasAlertas } from './aprendidas-alertas';
 import { FichaCumplimiento } from './ficha-cumplimiento';
 import { NombreEnlazado } from '@/shared/ui/nombre-enlazado';
 import dynamic from 'next/dynamic';
@@ -158,6 +159,7 @@ export function AlertasPantalla() {
           ))}
         </ul>
       )}
+      <AprendidasAlertas />
       <ResponsablesAlertas />
       <ResumenCargaImposible />
       {veFicha && <FichaCumplimiento />}

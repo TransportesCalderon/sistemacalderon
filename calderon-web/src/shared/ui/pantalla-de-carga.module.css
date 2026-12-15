@@ -10,12 +10,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: #0b1f3a;
 }
 
 /* El teléfono dibuja el escudo al 60 % del ancho y centrado en toda la pantalla (un poco más arriba que el centro de la página) */
 .escudo {
-  width: min(60.5vw, 20rem);
+  width: min(47.2vw, 15.6rem);   /* 15/12/2026: el escudo ocupa el 78 % del ícono (60,5 % × 0,78) */
   transform: translateY(-20px);
 }
 

@@ -1,6 +1,7 @@
 import { RepoError, type Db } from '@/shared/repository/types';
 import type { FechaISO } from '@/shared/types/dominio';
 import { num } from '@/modules/combustible/domain/comun';
+import { parsearAprendidas, type AlertasAprendidas } from '../domain/aprendidas';
 import { parsearDetalle, type Alerta, type DetalleAlerta, type Decision, type FiltrosAlertas, type Regla, type Vista } from '../domain/alerta.types';
 import {
   parsearAvisosEscalamiento,
@@ -140,6 +141,21 @@ export const alertaRepository = (db: Db) => {
       const { data, error } = await ana().rpc('fn_responsables_alerta');
       if (error) throw new RepoError(error);
       return parsearResponsables(data);
+    },
+
+    /** Migración 474 · Iris 28. null si la base todavía no la tiene. */
+    async aprendidas(): Promise<AlertasAprendidas | null> {
+      const { data, error } = await ana().rpc('fn_alertas_aprendidas');
+      if (error) {
+        if (error.code === 'PGRST202' || error.code === '42883') return null;
+        throw new RepoError(error);
+      }
+      return parsearAprendidas(data);
+    },
+
+    async deshacerAprendida(id: number, motivo: string): Promise<void> {
+      const { error } = await ana().rpc('fn_deshacer_aprendida', { p_id: id, p_motivo: motivo });
+      if (error) throw new RepoError(error);
     },
 
     async cambiarResponsable(codigo: string, rol: string, usuarioId: number | null): Promise<void> {

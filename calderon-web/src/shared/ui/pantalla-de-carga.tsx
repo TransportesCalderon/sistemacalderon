@@ -6,6 +6,7 @@ import estilos from './pantalla-de-carga.module.css';
  * 11/12/2026 · Mismo fondo, tamaño y lugar que el logo quieto que pone el teléfono al abrir: el logo no salta, empieza a moverse.
  * 15/12/2026 · El escudo está dibujado acá (SVG): la imagen de 128 px se veía borrosa al agrandarla. El mismo dibujo
  * está en public/abrir.html: si cambia uno, cambiar el otro.
+ * 15/12/2026 · Fondo azul marino y escudo plateado, como los íconos de la aplicación.
  */
 export function PantallaDeCarga() {
   return (
@@ -14,16 +15,16 @@ export function PantallaDeCarga() {
         <svg className={estilos.logo} viewBox="0 0 200 200" aria-hidden>
           <defs>
             <linearGradient id="cg-aro" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#2f3237" />
-              <stop offset="1" stopColor="#7d8187" />
+              <stop offset="0" stopColor="#e6e9ee" />
+              <stop offset="1" stopColor="#9aa1ab" />
             </linearGradient>
             <linearGradient id="cg-izq" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#9a9da2" />
-              <stop offset="1" stopColor="#5b5e63" />
+              <stop offset="0" stopColor="#f1f3f6" />
+              <stop offset="1" stopColor="#aab0b8" />
             </linearGradient>
             <linearGradient id="cg-der" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#34373c" />
-              <stop offset="1" stopColor="#5a5d62" />
+              <stop offset="0" stopColor="#c3c8cf" />
+              <stop offset="1" stopColor="#8e949d" />
             </linearGradient>
           </defs>
           <path d="M54 27 L18 42 C19 100 44 146 100 181 C156 146 181 100 182 42 L146 27" fill="none" stroke="url(#cg-aro)" strokeWidth="10" strokeMiterlimit="8" />

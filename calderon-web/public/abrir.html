@@ -13,7 +13,7 @@
       La misma animación que src/shared/ui/pantalla-de-carga.module.css: si cambia una, cambiar la otra.
     -->
     <style>
-      html, body { margin: 0; height: 100%; background: #ffffff; }
+      html, body { margin: 0; height: 100%; background: #0b1f3a; }
 .pantalla {
   position: fixed;
   inset: 0;
@@ -21,12 +21,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: #0b1f3a;
 }
 
 /* El teléfono dibuja el escudo al 60 % del ancho y centrado en toda la pantalla (un poco más arriba que el centro de la página) */
 .escudo {
-  width: min(60.5vw, 20rem);
+  width: min(47.2vw, 15.6rem);   /* 15/12/2026: el escudo ocupa el 78 % del ícono (60,5 % × 0,78) */
   transform: translateY(-20px);
 }
 
@@ -86,16 +86,16 @@
         <svg class="logo" viewBox="0 0 200 200" aria-hidden="true">
           <defs>
             <linearGradient id="cg-aro" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#2f3237" />
-              <stop offset="1" stop-color="#7d8187" />
+              <stop offset="0" stop-color="#e6e9ee" />
+              <stop offset="1" stop-color="#9aa1ab" />
             </linearGradient>
             <linearGradient id="cg-izq" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#9a9da2" />
-              <stop offset="1" stop-color="#5b5e63" />
+              <stop offset="0" stop-color="#f1f3f6" />
+              <stop offset="1" stop-color="#aab0b8" />
             </linearGradient>
             <linearGradient id="cg-der" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#34373c" />
-              <stop offset="1" stop-color="#5a5d62" />
+              <stop offset="0" stop-color="#c3c8cf" />
+              <stop offset="1" stop-color="#8e949d" />
             </linearGradient>
           </defs>
           <path d="M54 27 L18 42 C19 100 44 146 100 181 C156 146 181 100 182 42 L146 27" fill="none" stroke="url(#cg-aro)" stroke-width="10" stroke-miterlimit="8" />

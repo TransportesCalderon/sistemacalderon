@@ -8,6 +8,7 @@ import {
   cambiarResponsableAlerta,
   cambiarUmbrales,
   comentarAlerta,
+  deshacerAprendida,
   marcarEscalamientoVisto,
   pedirProrrogaAlerta,
   reabrirAlerta,
@@ -93,3 +94,8 @@ export const usePedirProrrogaAlerta = () => useEscritura(pedirProrrogaAlerta);
 export const useResolverProrrogaAlerta = () => useEscritura(resolverProrrogaAlerta);
 export const useEscalamientoVisto = () => useEscritura(marcarEscalamientoVisto);
 export const useCambiarResponsableAlerta = () => useEscritura(cambiarResponsableAlerta);
+
+/** Migración 474 · Iris 28: lo que Iris aprendió de las alertas cerradas (null si la base no lo tiene). */
+export const useAlertasAprendidas = () =>
+  useQuery({ queryKey: ['anomalias', 'aprendidas'] as const, queryFn: () => alertaRepository(browserDb()).aprendidas(), staleTime: 60_000 });
+export const useDeshacerAprendida = () => useEscritura(deshacerAprendida);

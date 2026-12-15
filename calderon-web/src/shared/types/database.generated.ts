@@ -2400,6 +2400,9 @@ export type Database = {
       fn_escalamiento_visto: { Args: { p_alerta: number }; Returns: undefined };
       fn_responsables_alerta: { Args: Record<string, never>; Returns: Json };
       fn_cambiar_responsable_alerta: { Args: { p_codigo: string; p_rol: string; p_usuario: number | null }; Returns: undefined };
+      // Migración 474 · Iris 28: lo que Iris aprendió de las alertas cerradas
+      fn_alertas_aprendidas: { Args: Record<string, never>; Returns: Json };
+      fn_deshacer_aprendida: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

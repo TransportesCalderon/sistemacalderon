@@ -223,13 +223,19 @@ html.oscuro .marca-irontrack {
   filter: brightness(1.7) saturate(1.1);
 }
 /* 15/12/2026 · El logo dibujado (SVG) de la pantalla de ingreso: en oscuro, el escudo plateado claro (sin filtro) */
-html.oscuro .logo-irontrack[data-tono='claro'] .it-aro {
+html.oscuro .logo-irontrack[data-tono='claro'] .it-aro,
+.menu-lateral .logo-irontrack[data-tono='claro'] .it-aro,
+.sobre-marino .logo-irontrack[data-tono='claro'] .it-aro {
   stroke: url(#it-o-aro);
 }
-html.oscuro .logo-irontrack[data-tono='claro'] .it-izq {
+html.oscuro .logo-irontrack[data-tono='claro'] .it-izq,
+.menu-lateral .logo-irontrack[data-tono='claro'] .it-izq,
+.sobre-marino .logo-irontrack[data-tono='claro'] .it-izq {
   fill: url(#it-o-izq);
 }
-html.oscuro .logo-irontrack[data-tono='claro'] .it-der {
+html.oscuro .logo-irontrack[data-tono='claro'] .it-der,
+.menu-lateral .logo-irontrack[data-tono='claro'] .it-der,
+.sobre-marino .logo-irontrack[data-tono='claro'] .it-der {
   fill: url(#it-o-der);
 }
 html.oscuro .marca-irontrack.opacity-\[0\.08\] {

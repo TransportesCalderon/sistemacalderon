@@ -3,7 +3,7 @@
 /* 11/12/2026: la página de entrada (el logo animado) y su ícono quedan guardados en el teléfono para que aparezcan
    al instante, sin esperar a la red. Se usa lo guardado y se renueva por detrás. Nada más pasa por acá. */
 // 15/12/2026: entrada-3, para que el teléfono tire los íconos viejos (borrosos) y guarde los nuevos
-const ENTRADA = 'irontrack-entrada-3';
+const ENTRADA = 'irontrack-entrada-4';
 const DE_ENTRADA = ['/abrir.html', '/icono-192.png', '/icono-512.png'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
