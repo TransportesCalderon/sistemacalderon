@@ -1,0 +1,94 @@
+/* Página pública · detalles de movimiento (15/12/2026). Todo es opcional: sin soporte o con «reducir movimiento»
+   el contenido se ve igual, quieto. Nada queda escondido esperando a JavaScript. */
+
+/* Aparición al llegar con el scroll (solo navegadores que lo soportan; el resto lo ve fijo) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .aparecer {
+      animation: aparecer linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    .crecer {
+      transform-origin: left center;
+      animation: crecer linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 35%;
+    }
+  }
+}
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes crecer {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+/* Cambio de momento en «Un día» */
+.cambio {
+  animation: cambio 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes cambio {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Barra que muestra cuánto falta para el momento siguiente */
+.avance {
+  transform-origin: left center;
+  animation: avance 6s linear both;
+}
+@keyframes avance {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* El teléfono de la portada flota apenas */
+.flotar {
+  animation: flotar 7s ease-in-out infinite;
+}
+@keyframes flotar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Brillo que cruza el botón principal al pasar el mouse */
+.brillo {
+  position: relative;
+  overflow: hidden;
+}
+.brillo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.brillo:hover::after {
+  transform: translateX(120%);
+}
+
+/* Cuadrícula tenue detrás de la portada */
+.cuadricula {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 30%, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 30%, #000 20%, transparent 75%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cambio,
+  .avance,
+  .flotar {
+    animation: none;
+  }
+  .brillo::after {
+    display: none;
+  }
+}

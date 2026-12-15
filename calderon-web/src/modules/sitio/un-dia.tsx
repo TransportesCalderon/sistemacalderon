@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, Camera, CheckCircle2, MessageCircle, Receipt, Truck } from 'lucide-react';
+import { Bell, Camera, CheckCircle2, ChevronLeft, ChevronRight, MessageCircle, Receipt, Truck } from 'lucide-react';
 import { DIA, DIA_BAJADA, DIA_CIERRE, DIA_TITULO } from './contenido';
 import { CierreViaje } from './tarjetas';
+import d from './detalles.module.css';
 
 /**
  * Sección «Un día en una transportista usando IronTrack».
- * Compu: reloj fijo a la izquierda que sigue al momento en pantalla. Teléfono y tablet: línea de tiempo vertical,
- * con los momentos del medio en un carrusel. Todas las imágenes son HTML con datos inventados.
+ * Un momento a la vez (15/12/2026: antes eran nueve pantallas de scroll). Se elige la hora, o se avanza con las flechas;
+ * mientras nadie toca, avanza solo. Compu: reloj y horas a la izquierda. Teléfono: horas en una fila que se desliza.
+ * Todas las imágenes son HTML con datos inventados.
  */
 
 const TARJETA = 'w-full max-w-sm rounded-2xl bg-white text-slate-900 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)]';
@@ -185,114 +187,139 @@ function Texto({ i, grande = false }: { i: number; grande?: boolean }) {
       <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-slate-300">
         <span className="text-[#F39A3D]">{m.hora}</span> · {m.quien}
       </p>
-      <p className={`mt-3 leading-snug ${grande ? 'text-[22px]' : 'text-[17px]'}`}>{m.texto}</p>
+      <p className={`mt-3 leading-snug ${grande ? 'text-[18px] sm:text-[22px]' : 'text-[17px]'}`}>{m.texto}</p>
     </div>
   );
 }
 
-/** Teléfono y tablet: un momento con su línea de tiempo a la izquierda. */
-function MomentoMovil({ i }: { i: number }) {
-  return (
-    <li className="relative pl-7">
-      <span className="absolute left-0 top-1.5 size-3 rounded-full bg-[#F07C1B] ring-4 ring-[#102038]" aria-hidden />
-      <div className="grid items-center gap-6 md:grid-cols-2">
-        <Texto i={i} />
-        <div className="flex justify-center">
-          <Imagen i={i} />
-        </div>
-      </div>
-    </li>
-  );
-}
+const SEGUNDOS = 6000;
 
 export function UnDia({ whatsapp }: { whatsapp: string }) {
+  const total = DIA.length;
   const [activo, setActivo] = useState(0);
-  const lista = useRef<HTMLDivElement>(null);
+  /** Avanza solo hasta que alguien elige un momento. */
+  const [solo, setSolo] = useState(true);
+  const [aLaVista, setALaVista] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  const horas = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
-    const raiz = lista.current;
-    if (!raiz || !('IntersectionObserver' in window)) return;
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        for (const e of entradas) if (e.isIntersecting) setActivo(Number((e.target as HTMLElement).dataset.momento ?? 0));
-      },
-      { rootMargin: '-45% 0px -45% 0px' },
-    );
-    raiz.querySelectorAll('[data-momento]').forEach((el) => observador.observe(el));
+    const el = caja.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const observador = new IntersectionObserver((entradas) => setALaVista(entradas.some((e) => e.isIntersecting)), { threshold: 0.35 });
+    observador.observe(el);
     return () => observador.disconnect();
   }, []);
 
+  const avanza = solo && aLaVista;
+  useEffect(() => {
+    if (!avanza || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = window.setTimeout(() => setActivo((a) => (a + 1) % total), SEGUNDOS);
+    return () => window.clearTimeout(t);
+  }, [avanza, activo, total]);
+
+  // Teléfono: la hora elegida queda a la vista en la fila (sin mover la página)
+  useEffect(() => {
+    const fila = horas.current;
+    const el = fila?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!fila || !el || fila.scrollWidth <= fila.clientWidth) return;
+    const donde = fila.scrollLeft + el.getBoundingClientRect().left - fila.getBoundingClientRect().left;
+    fila.scrollTo({ left: donde - (fila.clientWidth - el.clientWidth) / 2, behavior: 'smooth' });
+  }, [activo]);
+
+  const ir = (i: number) => {
+    setSolo(false);
+    setActivo(((i % total) + total) % total);
+  };
   const actual = DIA[activo] ?? DIA[0];
-  const medio = [2, 3, 4, 5, 6, 7];
+  const FLECHA =
+    'flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-slate-100 transition hover:border-white/30 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F39A3D]';
 
   return (
-    <section className="border-t border-white/[0.10] bg-[#102038] py-16 sm:py-24">
+    <section id="un-dia" className="scroll-mt-16 border-t border-white/[0.10] bg-[#102038] py-16 sm:py-24">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-center sm:text-4xl">{DIA_TITULO}</h2>
         <p className="mt-4 text-[17px] text-slate-200 sm:text-center sm:text-xl">{DIA_BAJADA}</p>
 
-        {/* Compu: reloj fijo + momentos */}
-        <div className="mt-16 hidden grid-cols-[2fr_3fr] gap-16 lg:grid">
-          <div className="sticky top-28 h-fit">
-            <p className="text-[96px] font-extrabold leading-none tracking-tighter tabular-nums" aria-live="polite">
-              {actual?.hora}
-            </p>
-            <p className="mt-3 text-lg text-slate-200">{actual?.quien}</p>
-            <ol className="mt-10 space-y-3 border-l border-white/15 pl-5">
-              {DIA.map((m, i) => (
-                <li key={m.hora} className="relative flex items-center gap-3 text-sm">
-                  <span
-                    className={`absolute -left-[26px] size-2.5 rounded-full transition-colors ${i === activo ? 'bg-[#F07C1B] ring-4 ring-[#F07C1B]/25' : i < activo ? 'bg-slate-300' : 'bg-white/20'}`}
-                    aria-hidden
-                  />
-                  <span className={`tabular-nums transition-colors ${i === activo ? 'font-bold text-white' : 'text-slate-300'}`}>{m.hora}</span>
-                </li>
-              ))}
+        <div ref={caja} className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[220px_1fr] lg:gap-10">
+          {/* Reloj y horas */}
+          <div className="min-w-0">
+            <div className="hidden lg:block">
+              <p className="text-[76px] font-extrabold leading-none tracking-tighter tabular-nums">{actual?.hora}</p>
+              <p className="mt-2 min-h-[28px] text-lg text-slate-200">{actual?.quien}</p>
+            </div>
+            <ol
+              ref={horas}
+              aria-label="Momentos del día"
+              className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-8 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-l lg:border-white/15 lg:px-0 lg:pb-0"
+            >
+              {DIA.map((m, i) => {
+                const es = i === activo;
+                return (
+                  <li key={m.hora} className="relative shrink-0">
+                    <span
+                      aria-hidden
+                      className={`absolute -left-[5px] top-1/2 hidden size-2.5 -translate-y-1/2 rounded-full transition-colors lg:block ${
+                        es ? 'bg-[#F07C1B] ring-4 ring-[#F07C1B]/25' : i < activo ? 'bg-slate-300' : 'bg-white/25'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => ir(i)}
+                      aria-current={es ? 'step' : undefined}
+                      className={`h-11 rounded-full px-4 text-[15px] tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F39A3D] lg:flex lg:h-10 lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:pl-5 lg:pr-3 lg:text-left lg:text-sm ${
+                        es
+                          ? 'bg-[#F07C1B] font-bold text-white lg:bg-white/[0.07]'
+                          : 'border border-white/15 text-slate-200 hover:border-white/30 hover:text-white lg:border-0 lg:hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      {m.hora}
+                      <span className={`hidden truncate lg:inline ${es ? 'font-normal text-slate-200' : 'text-slate-400'}`}>{m.quien}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ol>
           </div>
-          <div ref={lista}>
-            {DIA.map((m, i) => (
-              <div key={m.hora} data-momento={i} className="flex min-h-[70vh] flex-col justify-center gap-8">
-                <Texto i={i} grande />
-                <Imagen i={i} />
-              </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Teléfono y tablet: línea de tiempo */}
-        <div className="mt-12 lg:hidden">
-          <ol className="relative space-y-12 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-white/15">
-            <MomentoMovil i={0} />
-            <MomentoMovil i={1} />
-            <li className="relative pl-7">
-              <span className="absolute left-0 top-1.5 size-3 rounded-full bg-[#F07C1B] ring-4 ring-[#102038]" aria-hidden />
-              <p className="text-sm font-semibold text-slate-200">Deslizá para seguir el día →</p>
-              <ul className="-mr-5 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pr-5 [scrollbar-width:none] sm:-mr-8 sm:pr-8">
-                {medio.map((i) => (
-                  <li
-                    key={i}
-                    className="flex w-[82%] shrink-0 snap-start flex-col gap-5 rounded-2xl border border-white/[0.12] bg-white/[0.03] p-4 md:w-[60%]"
-                  >
-                    <Texto i={i} />
-                    <div className="flex justify-center">
-                      <Imagen i={i} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </li>
-            <MomentoMovil i={8} />
-          </ol>
+          {/* El momento elegido */}
+          <div className="relative min-w-0 overflow-hidden rounded-3xl border border-white/[0.12] bg-white/[0.03]">
+            <div className="h-0.5 bg-white/[0.06]" aria-hidden>
+              {avanza && <div key={activo} className={`${d.avance} h-full bg-[#F07C1B]`} />}
+            </div>
+            <div
+              key={activo}
+              aria-live={solo ? 'off' : 'polite'}
+              className={`${d.cambio} grid min-h-[470px] items-center gap-7 p-5 sm:p-8 md:grid-cols-[0.8fr_1.2fr] lg:min-h-[440px] lg:gap-8`}
+            >
+              <Texto i={activo} grande />
+              <div className="flex justify-center">
+                <Imagen i={activo} />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-white/[0.10] px-5 py-3 sm:px-8">
+              <p className="text-sm tabular-nums text-slate-300">
+                {activo + 1} de {total}
+              </p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => ir(activo - 1)} className={FLECHA} aria-label="Momento anterior">
+                  <ChevronLeft className="size-5" aria-hidden />
+                </button>
+                <button type="button" onClick={() => ir(activo + 1)} className={FLECHA} aria-label="Momento siguiente">
+                  <ChevronRight className="size-5" aria-hidden />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Cierre y botón */}
-        <div className="mt-20 sm:text-center">
+        <div className={`${d.aparecer} mt-16 sm:mt-20 sm:text-center`}>
           <p className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:mx-auto sm:max-w-2xl sm:text-4xl">{DIA_CIERRE}</p>
           <a
             href={whatsapp}
             data-cta="dia"
-            className="mt-8 inline-flex h-[52px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[#F07C1B] px-4 text-base font-bold text-white shadow-[0_10px_30px_-8px_rgba(240,124,27,0.6)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] sm:h-14 sm:w-auto sm:px-7 sm:text-lg"
+            className={`${d.brillo} mt-8 inline-flex h-[52px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[#F07C1B] px-4 text-base font-bold text-white shadow-[0_10px_30px_-8px_rgba(240,124,27,0.6)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] sm:h-14 sm:w-auto sm:px-7 sm:text-lg`}
           >
             <MessageCircle className="size-5" aria-hidden />
             Quiero saber dónde pierdo plata

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { CalendarDays, Fuel, MessageCircle, Mic, TrendingUp } from 'lucide-react';
+import { CalendarDays, Check, Fuel, MessageCircle, Mic, TrendingUp, X } from 'lucide-react';
 import { BarraWhatsapp } from '@/modules/sitio/barra-whatsapp';
+import { Contador } from '@/modules/sitio/contador';
+import d from '@/modules/sitio/detalles.module.css';
 import { CierreViaje } from '@/modules/sitio/tarjetas';
 import { UnDia } from '@/modules/sitio/un-dia';
 import {
@@ -22,6 +24,8 @@ import s from './sitio.module.css';
  * Página pública de IronTrack (irontrack.com.ar · el middleware la muestra en «/»).
  * Diseño y copy: documento «IronTrack · Página de ventas (diseño definitivo)». Todo el copy vive en contenido.ts.
  * Sin imágenes pesadas: el teléfono, la notificación y el cierre de viaje son HTML; la animación es solo CSS.
+ * 15/12/2026: menú en el encabezado, apariciones al llegar con el scroll, «Un día» de a un momento y detalles de movimiento
+ * (modules/sitio/detalles.module.css). El copy no cambió.
  */
 export const metadata: Metadata = {
   title: { absolute: 'IronTrack · Tu transporte factura. La pregunta es cuánto te queda.' },
@@ -39,13 +43,21 @@ export const metadata: Metadata = {
 
 const CTA = 'Quiero saber dónde pierdo plata';
 const BOTON =
+  `${d.brillo} ` +
   'inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#F07C1B] font-bold text-white shadow-[0_10px_30px_-8px_rgba(240,124,27,0.6)] transition hover:-translate-y-0.5 hover:bg-[#D96B10] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F39A3D]';
 const CONTENEDOR = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
 const ICONOS_FRANJA = [TrendingUp, CalendarDays, Fuel];
+const MENU = [
+  { a: '#combustible', texto: 'Combustible' },
+  { a: '#un-dia', texto: 'Un día' },
+  { a: '#iris', texto: 'Iris' },
+  { a: '#como-empezamos', texto: 'Cómo empezamos' },
+] as const;
+const TARJETA_SUAVE = 'rounded-2xl border border-white/[0.12] bg-white/[0.03] transition duration-300 hover:-translate-y-1 hover:border-white/25 hover:bg-white/[0.05]';
 
 function Telefono() {
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className={`${d.flotar} flex flex-col items-center gap-3`}>
       <div className="h-[460px] w-[280px] overflow-hidden rounded-t-[42px] bg-[#020711] p-[10px] pb-0 shadow-[-24px_40px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/10 sm:h-[600px] sm:w-[300px] sm:rounded-[44px] sm:pb-[10px]">
         <div className="flex h-full flex-col overflow-hidden rounded-t-[32px] bg-[#F5F7FA] sm:rounded-[34px]">
           <div className="flex items-center gap-2.5 border-b border-slate-200 bg-white px-4 pb-3 pt-5">
@@ -101,9 +113,25 @@ export default function SitioPage() {
               Iron<span className="text-[#F07C1B]">Track</span>
             </span>
           </a>
-          <a href={`${URL_SISTEMA}/login`} className="rounded-lg px-2 py-3 text-sm text-slate-200 hover:text-white">
-            Ingresar
-          </a>
+          <nav aria-label="Secciones" className="hidden items-center gap-1 md:flex">
+            {MENU.map((m) => (
+              <a key={m.a} href={m.a} className="rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-white/[0.06] hover:text-white">
+                {m.texto}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-1 sm:gap-3">
+            <a href={`${URL_SISTEMA}/login`} className="rounded-lg px-2 py-3 text-sm text-slate-200 hover:text-white">
+              Ingresar
+            </a>
+            <a
+              href={whatsapp}
+              className="hidden h-10 items-center gap-2 rounded-lg bg-[#F07C1B] px-4 text-sm font-bold text-white transition hover:bg-[#D96B10] md:inline-flex"
+            >
+              <MessageCircle className="size-4" aria-hidden />
+              Pedir demo
+            </a>
+          </div>
         </div>
       </header>
 
@@ -114,13 +142,18 @@ export default function SitioPage() {
             aria-hidden
             className="pointer-events-none absolute -right-40 -top-40 size-[640px] rounded-full bg-[radial-gradient(closest-side,rgba(240,124,27,0.16),transparent)]"
           />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-60 top-40 size-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(76,155,232,0.12),transparent)]"
+          />
+          <div aria-hidden className={`${d.cuadricula} pointer-events-none absolute inset-0`} />
           <div className={`${CONTENEDOR} relative grid items-center gap-12 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24`}>
             <div className={s.entrar}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-200 sm:text-xs">
                 Para dueños y gerentes de empresas de transporte
               </p>
               <h1 className="mt-4 text-[2.35rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]">
-                Tu transporte factura. La pregunta es cuánto te queda.
+                Tu transporte factura. La pregunta es <span className="bg-[linear-gradient(100deg,#F39A3D,#F07C1B)] bg-clip-text text-transparent">cuánto te queda.</span>
               </h1>
               <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-100 sm:text-lg">
                 Combustible que se paga y no llega al motor. Fletes aceptados por debajo del costo. Plata entregada a choferes que nunca se
@@ -144,12 +177,12 @@ export default function SitioPage() {
           {/* Franja y prueba de origen */}
           <div className={`${CONTENEDOR} relative pb-12 pt-8 sm:pb-16`}>
             <div className="border-t border-white/[0.12] pt-8">
-              <ul className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
+              <ul className="grid gap-3 sm:grid-cols-3">
                 {FRANJA.map((t, i) => {
                   const Icono = ICONOS_FRANJA[i] ?? TrendingUp;
                   return (
-                    <li key={t} className="flex items-center gap-3 text-[15px] font-semibold sm:text-base">
-                      <span className="flex size-9 items-center justify-center rounded-full bg-[#F07C1B]/15">
+                    <li key={t} className={`${TARJETA_SUAVE} flex items-center gap-3 px-4 py-3.5 text-[15px] font-semibold sm:text-base`}>
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#F07C1B]/15">
                         <Icono className="size-[18px] text-[#F39A3D]" aria-hidden />
                       </span>
                       {t}
@@ -175,13 +208,19 @@ export default function SitioPage() {
             <h2 className="text-center text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">
               Tu día hoy contra tu día con Iris
             </h2>
-            <div className="mt-10 hidden grid-cols-2 gap-x-12 md:grid">
-              <p className="pb-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Hoy</p>
-              <p className="pb-4 text-xs font-bold uppercase tracking-[0.12em] text-[#6FB1F2]">Con Iris</p>
+            <div className={`${d.aparecer} mt-10 hidden grid-cols-2 overflow-hidden rounded-3xl border border-white/[0.12] md:grid`}>
+              <p className="px-7 pb-3 pt-6 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Hoy</p>
+              <p className="bg-[#0F5FA8]/[0.16] px-7 pb-3 pt-6 text-xs font-bold uppercase tracking-[0.12em] text-[#6FB1F2]">Con Iris</p>
               {HOY_CON_IRIS.map((f) => (
                 <div key={f.hoy} className="contents">
-                  <p className="border-t border-white/[0.12] py-6 text-lg leading-snug text-slate-400">{f.hoy}</p>
-                  <p className="border-t border-white/[0.12] py-6 text-lg font-semibold leading-snug">{f.conIris}</p>
+                  <p className="flex gap-3 border-t border-white/[0.10] px-7 py-5 text-lg leading-snug text-slate-400">
+                    <X className="mt-1 size-5 shrink-0 text-slate-500" aria-hidden />
+                    {f.hoy}
+                  </p>
+                  <p className="flex gap-3 border-t border-white/[0.10] bg-[#0F5FA8]/[0.16] px-7 py-5 text-lg font-semibold leading-snug">
+                    <Check className="mt-1 size-5 shrink-0 text-[#6FB1F2]" aria-hidden />
+                    {f.conIris}
+                  </p>
                 </div>
               ))}
             </div>
@@ -202,7 +241,7 @@ export default function SitioPage() {
         </section>
 
         {/* 3 · Combustible */}
-        <section className="border-t border-white/[0.10] pt-16 sm:pt-28">
+        <section id="combustible" className="scroll-mt-16 border-t border-white/[0.10] pt-16 sm:pt-28">
           <div className={CONTENEDOR}>
             <h2 className="max-w-3xl text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">Estás pagando combustible que nadie usó.</h2>
             <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-slate-100 sm:text-xl">
@@ -210,7 +249,7 @@ export default function SitioPage() {
               o un ticket que nadie cruza con el motor. Cada uno es poco. Todos juntos, cada mes, son un camión entero.
             </p>
 
-            <div className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+            <div className={`${d.aparecer} mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14`}>
               <div>
                 <p className="mb-4 text-lg font-bold sm:text-xl">Hacé la cuenta con tu flota:</p>
                 <div className="overflow-hidden rounded-2xl border border-white/10">
@@ -247,7 +286,7 @@ export default function SitioPage() {
                 <div>
                   <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-300">Hoy</p>
                   <div className="flex h-9 overflow-hidden rounded-lg bg-white/10 sm:h-10">
-                    <div className="flex-[95]" />
+                    <div className={`${d.crecer} flex-[95] bg-white/[0.07]`} />
                     <div className="min-w-6 flex-[5] bg-[repeating-linear-gradient(135deg,#F07C1B_0_6px,#C2570C_6px_12px)]" />
                   </div>
                   <p className="mt-2.5 text-right text-sm font-semibold text-[#FFC48F] sm:text-[15px]">175 L · a fin de mes</p>
@@ -255,7 +294,7 @@ export default function SitioPage() {
                 <div>
                   <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-slate-300">Con IronTrack</p>
                   <div className="flex h-9 overflow-hidden rounded-lg bg-white/10 sm:h-10">
-                    <div className="flex-[95]" />
+                    <div className={`${d.crecer} flex-[95] bg-white/[0.07]`} />
                     <div className="flex min-w-6 flex-[5] gap-0.5">
                       <span className="flex-1 bg-[#4C9BE8]" />
                       <span className="flex-1 bg-[#4C9BE8]" />
@@ -272,7 +311,7 @@ export default function SitioPage() {
 
             {/* Cifra */}
             <div className="flex min-h-[70vh] flex-col items-center justify-center py-20 text-center sm:min-h-0 sm:py-32">
-              <p className="text-[3.75rem] font-extrabold leading-none tracking-tighter text-[#F07C1B] sm:text-8xl">40.000</p>
+              <Contador hasta={40000} className="text-[3.75rem] font-extrabold leading-none tracking-tighter text-[#F07C1B] sm:text-8xl" />
               <p className="mt-2 text-xl font-semibold sm:text-2xl">litros por año</p>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
                 3.500 litros por mes son más de 40.000 por año. Plata que hoy figura como «gasto de combustible» y que nadie puede explicar.
@@ -282,7 +321,7 @@ export default function SitioPage() {
 
           {/* La salida */}
           <div className="border-t border-white/[0.10] bg-[#13253F] py-16 sm:py-24">
-            <div className={`${CONTENEDOR} grid items-center gap-12 lg:grid-cols-2 lg:gap-16`}>
+            <div className={`${d.aparecer} ${CONTENEDOR} grid items-center gap-12 lg:grid-cols-2 lg:gap-16`}>
               <div>
                 <p className="text-lg leading-relaxed text-slate-100 sm:text-xl">
                   <strong className="text-white">Con IronTrack, cada viaje se cierra litro por litro.</strong> Lo que se cargó contra lo que
@@ -306,7 +345,7 @@ export default function SitioPage() {
         <UnDia whatsapp={whatsapp} />
 
         {/* 4 · Preguntas de Iris */}
-        <section className="border-t border-white/[0.10] py-16 sm:py-24">
+        <section id="iris" className="scroll-mt-16 border-t border-white/[0.10] py-16 sm:py-24">
           <div className={CONTENEDOR}>
             <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-center sm:text-4xl">
               Las preguntas que te hacés todas las semanas
@@ -316,7 +355,7 @@ export default function SitioPage() {
             {PREGUNTAS_IRIS.map((p) => (
               <li
                 key={p.pregunta}
-                className="flex w-[78%] shrink-0 snap-start flex-col gap-4 rounded-2xl border border-white/[0.12] bg-white/[0.03] p-5 sm:w-auto sm:p-6"
+                className={`${TARJETA_SUAVE} ${d.aparecer} flex w-[78%] shrink-0 snap-start flex-col gap-4 p-5 sm:w-auto sm:p-6`}
               >
                 <p className="text-lg font-bold leading-snug sm:text-xl">{p.pregunta}</p>
                 <p className="rounded-2xl rounded-tl-md bg-[#0F5FA8]/20 px-4 py-3 text-[14.5px] leading-relaxed text-slate-200">
@@ -337,7 +376,7 @@ export default function SitioPage() {
 
         {/* 5 · Iris te avisa */}
         <section className="border-t border-white/[0.10] bg-[#102038] py-16 sm:py-24">
-          <div className={`${CONTENEDOR} grid max-w-5xl items-center gap-10 md:grid-cols-2 md:gap-16`}>
+          <div className={`${d.aparecer} ${CONTENEDOR} grid max-w-5xl items-center gap-10 md:grid-cols-2 md:gap-16`}>
             <div className="md:order-2">
               <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">Iris te avisa antes de que preguntes</h2>
               <p className="mt-4 text-[17px] leading-relaxed text-slate-200 sm:text-xl">Cada mañana, lo que tenés que decidir hoy. Si no hay nada, no molesta.</p>
@@ -376,7 +415,7 @@ export default function SitioPage() {
             </div>
 
             {/* Compu: tabla */}
-            <div className="mt-14 hidden overflow-hidden rounded-2xl border border-white/10 text-[15px] leading-snug lg:grid lg:grid-cols-[0.8fr_1fr_1.2fr_1.4fr]">
+            <div className={`${d.aparecer} mt-14 hidden overflow-hidden rounded-2xl border border-white/10 text-[15px] leading-snug lg:grid lg:grid-cols-[0.8fr_1fr_1.2fr_1.4fr]`}>
               {['En vez de', 'Lo que hace bien', 'Lo que no hace'].map((t) => (
                 <span key={t} className="bg-white/[0.04] px-5 py-3.5 text-xs font-bold text-slate-200">
                   {t}
@@ -419,12 +458,12 @@ export default function SitioPage() {
         </section>
 
         {/* 7 · Cómo empezamos */}
-        <section className="border-t border-white/[0.10] bg-[#102038] pb-28 pt-16 sm:pb-24 sm:pt-24">
+        <section id="como-empezamos" className="scroll-mt-16 border-t border-white/[0.10] bg-[#102038] pb-28 pt-16 sm:pb-24 sm:pt-24">
           <div className={`${CONTENEDOR} max-w-5xl`}>
             <h2 className="text-[1.75rem] font-extrabold tracking-tight sm:text-center sm:text-4xl">Cómo empezamos</h2>
-            <ol className="mt-10 grid gap-8 sm:mt-14 md:grid-cols-3">
+            <ol className="mt-10 grid gap-4 sm:mt-14 md:grid-cols-3 md:gap-5">
               {PASOS.map((p, i) => (
-                <li key={p.titulo} className="flex gap-4 md:flex-col md:gap-3">
+                <li key={p.titulo} className={`${TARJETA_SUAVE} ${d.aparecer} flex gap-4 p-5 md:flex-col md:gap-3 md:p-6`}>
                   <span className="text-4xl font-extrabold leading-none text-[#F07C1B] md:text-5xl">{i + 1}</span>
                   <div>
                     <p className="text-lg font-bold sm:text-xl">{p.titulo}</p>
