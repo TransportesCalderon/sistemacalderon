@@ -171,7 +171,7 @@ function FotosTickets({ tk }: { tk: Tickets }) {
     <>
       <label className={`${BOTON_SECUNDARIO} w-full cursor-pointer justify-center`}>
         <Receipt className="size-4" /> Agregar foto de ticket
-        <input type="file" accept="image/*" capture="environment" multiple className="sr-only" onChange={(e) => tk.agregar(e.target.files)} disabled={tk.tickets.length >= 5} />
+        <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => tk.agregar(e.target.files)} disabled={tk.tickets.length >= 5} />
       </label>
       {tk.tickets.length > 0 && (
         <ul className="grid grid-cols-3 gap-2">

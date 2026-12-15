@@ -260,7 +260,6 @@ function NuevoGasto({ fondo, onListo, onCancelar }: { fondo: MiFondo; onListo: (
         <input
           type="file"
           accept="image/*,application/pdf"
-          capture="environment"
           className="sr-only"
           disabled={lector.estado.fase === 'leyendo'}
           onChange={(e) => {

@@ -139,7 +139,6 @@ export function SubirDocumento({ servicioId, modo, onListo }: { servicioId: numb
         <input
           type="file"
           accept="image/*,application/pdf"
-          capture={modo === 'chofer' ? 'environment' : undefined}
           className="sr-only"
           onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
         />
