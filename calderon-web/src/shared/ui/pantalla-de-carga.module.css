@@ -1,7 +1,8 @@
 /* 10/12/2026 · Pantalla de carga: el escudo de IronTrack «emite señal» mientras abre la aplicación. Solo CSS.
    11/12/2026 · Mismo fondo blanco, mismo tamaño y mismo lugar que el logo quieto que pone el teléfono al abrir la
    aplicación instalada (eso lo dibuja Android, no se puede animar): así no hay salto, el mismo logo empieza a moverse.
-   Sin nombre ni puntos. La misma animación que public/abrir.html: si cambia una, cambiar la otra. */
+   15/12/2026 · El escudo va dibujado (SVG) y no como imagen: se ve nítido en cualquier tamaño de pantalla.
+   La misma animación que public/abrir.html: si cambia una, cambiar la otra. */
 .pantalla {
   position: fixed;
   inset: 0;
@@ -14,77 +15,55 @@
 
 /* El teléfono dibuja el escudo al 60 % del ancho y centrado en toda la pantalla (un poco más arriba que el centro de la página) */
 .escudo {
-  position: relative;
   width: min(60.5vw, 20rem);
-  aspect-ratio: 1;
   transform: translateY(-20px);
 }
 
-.icono {
-  position: relative;
-  z-index: 1;
+.logo {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
-  animation: respirar 2.4s ease-in-out infinite;
+  height: auto;
 }
 
-/* Ondas que salen del punto naranja del logo (arriba, al centro) */
-.onda {
-  position: absolute;
-  left: 50%;
-  top: 30%;
-  width: 60%;
-  aspect-ratio: 1;
-  margin: -30% 0 0 -30%;
-  border: 0.3rem solid transparent;
-  border-top-color: #f07b08;
-  border-radius: 50%;
+/* La señal: los arcos naranjas se encienden de adentro hacia afuera, uno detrás del otro. Solo cambia la opacidad. */
+.arco1,
+.arco2,
+.arco3 {
+  animation: senal 1.5s ease-in-out infinite;
+}
+.arco2 {
+  animation-delay: 0.2s;
+}
+.arco3 {
   opacity: 0;
-  animation: senal 1.8s ease-out infinite;
-}
-.onda:nth-child(2) {
-  animation-delay: 0.45s;
-}
-.onda:nth-child(3) {
-  animation-delay: 0.9s;
+  animation-name: senal-afuera;
+  animation-delay: 0.4s;
 }
 
-@keyframes respirar {
+@keyframes senal {
   0%,
   100% {
-    transform: scale(1);
+    opacity: 0.3;
   }
-  50% {
-    transform: scale(1.04);
+  35% {
+    opacity: 1;
   }
 }
-@keyframes senal {
-  0% {
-    transform: scale(0.35);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.9;
-  }
+@keyframes senal-afuera {
+  0%,
   100% {
-    transform: scale(2.1);
     opacity: 0;
+  }
+  35% {
+    opacity: 0.55;
   }
 }
 
 /* Quien pide menos movimiento ve el logo quieto */
 @media (prefers-reduced-motion: reduce) {
-  .icono,
-  .onda {
+  .arco1,
+  .arco2,
+  .arco3 {
     animation: none;
   }
-  .onda {
-    display: none;
-  }
-}
-
-/* El fondo acá es siempre blanco: en tema oscuro el logo no se aclara */
-:global(html.oscuro) .icono {
-  filter: none;
 }

@@ -6,11 +6,10 @@
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#0f5fa8" />
     <title>IronTrack</title>
-    <link rel="preload" as="image" href="/icono-512.png" />
     <!--
       11/12/2026 · Puerta de entrada de la aplicación instalada. Es una página fija (no pasa por el servidor ni por la
       sesión). Sigue al logo quieto que pone el teléfono al abrir: mismo fondo blanco, mismo tamaño y mismo lugar, así
-      el logo no salta y empieza a moverse. Espera a tener el logo dibujado y recién ahí pide /hoy.
+      el logo no salta y empieza a moverse. 15/12/2026: el escudo va dibujado acá mismo (SVG, nítido), sin esperar ninguna imagen.
       La misma animación que src/shared/ui/pantalla-de-carga.module.css: si cambia una, cambiar la otra.
     -->
     <style>
@@ -27,73 +26,56 @@
 
 /* El teléfono dibuja el escudo al 60 % del ancho y centrado en toda la pantalla (un poco más arriba que el centro de la página) */
 .escudo {
-  position: relative;
   width: min(60.5vw, 20rem);
-  aspect-ratio: 1;
   transform: translateY(-20px);
 }
 
-.icono {
-  position: relative;
-  z-index: 1;
+.logo {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
-  animation: respirar 2.4s ease-in-out infinite;
+  height: auto;
 }
 
-/* Ondas que salen del punto naranja del logo (arriba, al centro) */
-.onda {
-  position: absolute;
-  left: 50%;
-  top: 30%;
-  width: 60%;
-  aspect-ratio: 1;
-  margin: -30% 0 0 -30%;
-  border: 0.3rem solid transparent;
-  border-top-color: #f07b08;
-  border-radius: 50%;
+/* La señal: los arcos naranjas se encienden de adentro hacia afuera, uno detrás del otro. Solo cambia la opacidad. */
+.arco1,
+.arco2,
+.arco3 {
+  animation: senal 1.5s ease-in-out infinite;
+}
+.arco2 {
+  animation-delay: 0.2s;
+}
+.arco3 {
   opacity: 0;
-  animation: senal 1.8s ease-out infinite;
-}
-.onda:nth-child(2) {
-  animation-delay: 0.45s;
-}
-.onda:nth-child(3) {
-  animation-delay: 0.9s;
+  animation-name: senal-afuera;
+  animation-delay: 0.4s;
 }
 
-@keyframes respirar {
+@keyframes senal {
   0%,
   100% {
-    transform: scale(1);
+    opacity: 0.3;
   }
-  50% {
-    transform: scale(1.04);
+  35% {
+    opacity: 1;
   }
 }
-@keyframes senal {
-  0% {
-    transform: scale(0.35);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.9;
-  }
+@keyframes senal-afuera {
+  0%,
   100% {
-    transform: scale(2.1);
     opacity: 0;
+  }
+  35% {
+    opacity: 0.55;
   }
 }
 
 /* Quien pide menos movimiento ve el logo quieto */
 @media (prefers-reduced-motion: reduce) {
-  .icono,
-  .onda {
+  .arco1,
+  .arco2,
+  .arco3 {
     animation: none;
-  }
-  .onda {
-    display: none;
   }
 }
     </style>
@@ -101,12 +83,34 @@
   <body>
     <div class="pantalla" role="status" aria-label="Abriendo IronTrack">
       <div class="escudo">
-        <span class="onda"></span><span class="onda"></span><span class="onda"></span>
-        <img class="icono" id="logo" src="/icono-512.png" alt="" width="512" height="512" />
+        <svg class="logo" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="cg-aro" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2f3237" />
+              <stop offset="1" stop-color="#7d8187" />
+            </linearGradient>
+            <linearGradient id="cg-izq" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#9a9da2" />
+              <stop offset="1" stop-color="#5b5e63" />
+            </linearGradient>
+            <linearGradient id="cg-der" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#34373c" />
+              <stop offset="1" stop-color="#5a5d62" />
+            </linearGradient>
+          </defs>
+          <path d="M54 27 L18 42 C19 100 44 146 100 181 C156 146 181 100 182 42 L146 27" fill="none" stroke="url(#cg-aro)" stroke-width="10" stroke-miterlimit="8" />
+          <path d="M39 61 L90 86 L90 154 C64 134 46 104 39 61 Z" fill="url(#cg-izq)" />
+          <path d="M104 91 L163 62 C162 73 160 83 157 92 L104 118 Z" fill="url(#cg-der)" />
+          <path d="M104 131 L152 107 C141 128 125 144 104 154 Z" fill="url(#cg-der)" />
+          <circle cx="100" cy="64" r="12.5" fill="#f07c1b" />
+          <path class="arco1" d="M82.3 49.2 A23 23 0 0 1 117.7 49.2" fill="none" stroke="#f07c1b" stroke-width="8" />
+          <path class="arco2" d="M70.1 38.9 A39 39 0 0 1 129.9 38.9" fill="none" stroke="#f07c1b" stroke-width="8" />
+          <path class="arco3" d="M58.6 28.1 A55 55 0 0 1 141.4 28.1" fill="none" stroke="#f07c1b" stroke-width="5" />
+        </svg>
       </div>
     </div>
     <script>
-      // Primero se dibuja el logo (con tope de medio segundo); después se pide la pantalla de inicio y la animación sigue mientras llega
+      // Primero se dibuja el logo; después se pide la pantalla de inicio y la animación sigue mientras llega
       (function () {
         var hecho = false;
         function seguir() {
@@ -118,10 +122,7 @@
             });
           });
         }
-        var logo = document.getElementById('logo');
-        if (logo.decode) logo.decode().then(seguir, seguir);
-        else if (logo.complete) seguir();
-        else logo.onload = logo.onerror = seguir;
+        seguir();
         setTimeout(seguir, 500);
       })();
       // Si se vuelve atrás hasta acá, no se queda en esta página
