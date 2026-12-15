@@ -2,7 +2,8 @@
    Migración 306: cada una queda pendiente hasta que se abre y el ícono de la app muestra cuántas hay. */
 /* 11/12/2026: la página de entrada (el logo animado) y su ícono quedan guardados en el teléfono para que aparezcan
    al instante, sin esperar a la red. Se usa lo guardado y se renueva por detrás. Nada más pasa por acá. */
-const ENTRADA = 'irontrack-entrada-2';
+// 15/12/2026: entrada-3, para que el teléfono tire los íconos viejos (borrosos) y guarde los nuevos
+const ENTRADA = 'irontrack-entrada-3';
 const DE_ENTRADA = ['/abrir.html', '/icono-192.png', '/icono-512.png'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -13,7 +14,16 @@ self.addEventListener('install', (e) => {
       .catch(() => undefined),
   );
 });
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+// 15/12/2026: al activarse borra las entradas guardadas viejas (con los íconos anteriores)
+self.addEventListener('activate', (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('irontrack-entrada-') && k !== ENTRADA).map((k) => caches.delete(k))))
+      .catch(() => undefined)
+      .then(() => self.clients.claim()),
+  ),
+);
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
