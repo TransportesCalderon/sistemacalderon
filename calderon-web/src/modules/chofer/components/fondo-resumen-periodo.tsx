@@ -18,6 +18,7 @@ export function ResumenPeriodo({ p }: { p: PeriodoFondo }) {
   const viaje = p.entregas.filter((e) => e.clase === 'viaje');
   const extra = p.entregas.filter((e) => e.clase === 'extraordinario');
   const hayExtra = p.monedas.some((m) => m.extraordinario !== 0);
+  const hayCambio = p.monedas.some((m) => m.cambio !== 0);
   const celda = (v: number | null, moneda: string, clase?: string) => (
     <td className={cn(TD, 'text-right tabular-nums', clase)}>{v === null || v === 0 ? '—' : dinero(v, moneda)}</td>
   );
@@ -89,6 +90,7 @@ export function ResumenPeriodo({ p }: { p: PeriodoFondo }) {
               {total('Total extraordinarios', (m) => m.extraordinario, true)}
             </>
           )}
+          {hayCambio && total('Una moneda cubrió a la otra', (m) => m.cambio, false, 'Al cerrar, lo que sobraba de una moneda cubrió lo que faltaba de la otra, al tipo de cambio contable de la fecha de corte.')}
           {p.cerrado && total('Pasó a la liquidación al cerrar', (m) => m.cierre, true, 'Diferencia del fondo de viaje más los extraordinarios (y lo que hubiera quedado de antes).')}
         </tbody>
       </table>

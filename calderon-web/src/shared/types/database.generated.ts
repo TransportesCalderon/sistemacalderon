@@ -2055,6 +2055,9 @@ export type Database = {
       fn_cambiar_moneda_gasto: { Args: { p_gasto: number; p_moneda: string }; Returns: Json };
       fn_anular_movimiento_fondo: { Args: { p_movimiento: number; p_motivo: string }; Returns: undefined };
       fn_cerrar_fondo: { Args: { p_chofer: number; p_periodo: string }; Returns: Json };
+      /** Migración 470 */
+      fn_cerrar_fondo_cubriendo: { Args: { p_chofer: number; p_periodo: string }; Returns: Json };
+      fn_fondo_cubrir_previa: { Args: { p_chofer: number; p_periodo: string }; Returns: Json };
       fn_reabrir_fondo: { Args: { p_chofer: number; p_periodo: string; p_motivo: string }; Returns: undefined };
       fn_cambiar_periodo_fondo: { Args: { p_movimientos: number[]; p_periodo: string; p_motivo: string }; Returns: Json };
       fn_resumen_liquidacion: { Args: { p_periodo: string | null }; Returns: Json };

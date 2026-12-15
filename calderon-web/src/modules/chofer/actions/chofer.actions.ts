@@ -138,7 +138,7 @@ export const anularMovimientoFondo = createAction({
 export const cerrarFondo = createAction({
   permiso: 'rrhh.fondos:transicionar',
   schema: cerrarFondoSchema,
-  handler: (d, { db }) => choferRepository(db).cerrarFondo(d.choferId, d.periodo),
+  handler: (d, { db }) => choferRepository(db).cerrarFondo(d.choferId, d.periodo, d.cubrir === true),
   invalida: rutasFondos,
 });
 export const cambiarPeriodoFondo = createAction({

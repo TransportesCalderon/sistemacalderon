@@ -186,7 +186,9 @@ export const enlaceMapa = (lat: number, lon: number) => `https://www.google.com/
 /* ----------------------------------------------------------------------------
  * Fondo fijo y gastos (migración 61)
  * ------------------------------------------------------------------------- */
-export type TipoMovimiento = 'entrega' | 'devolucion' | 'gasto' | 'cierre';
+export type TipoMovimiento = 'entrega' | 'devolucion' | 'gasto' | 'cierre' | 'cambio_entra' | 'cambio_sale';
+/** Migración 470: lo pone el cierre cuando una moneda cubre a la otra; se saca reabriendo el período. */
+export const esCambioDeMoneda = (tipo: string) => tipo === 'cambio_entra' || tipo === 'cambio_sale';
 export type EstadoMovimiento = 'registrado' | 'por_revisar' | 'aprobado' | 'rechazado' | 'anulado' | 'apelado';
 
 export const ETIQUETA_MOVIMIENTO: Record<TipoMovimiento, string> = {
@@ -194,6 +196,8 @@ export const ETIQUETA_MOVIMIENTO: Record<TipoMovimiento, string> = {
   devolucion: 'Devolución de vuelto',
   gasto: 'Gasto',
   cierre: 'Cierre del período',
+  cambio_entra: 'Cubierto con la otra moneda',
+  cambio_sale: 'Usado para cubrir la otra moneda',
 };
 export const ETIQUETA_ESTADO: Record<EstadoMovimiento, string> = {
   registrado: 'Registrado',

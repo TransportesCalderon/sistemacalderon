@@ -24,6 +24,8 @@ export interface MonedaPeriodo {
   subtotal: number;
   /** Fondo de viaje: entregado − gastos presentados − devuelto. Positivo = le quedó plata al chofer. */
   diferencia: number;
+  /** Migración 470: lo que el cierre cubrió con la otra moneda (positivo: entró; negativo: se usó para cubrir). */
+  cambio: number;
   /** Lo que el cierre pasó a la liquidación (null si el período sigue abierto). */
   cierre: number | null;
 }
@@ -66,6 +68,7 @@ export function parsearPeriodosFondo(raw: unknown): PeriodosFondo {
         devuelto: num(m.devuelto),
         subtotal: num(m.subtotal),
         diferencia: num(m.diferencia),
+        cambio: num(m.cambio),
         cierre: m.cierre === null || m.cierre === undefined ? null : num(m.cierre),
       })),
       entregas: arr(p.entregas).map((e) => ({

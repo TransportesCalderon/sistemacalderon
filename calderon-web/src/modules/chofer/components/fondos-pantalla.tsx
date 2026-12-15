@@ -17,6 +17,7 @@ import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import {
   dinero,
+  esCambioDeMoneda,
   ETIQUETA_ESTADO,
   ETIQUETA_MOVIMIENTO,
   nombrePeriodo,
@@ -35,6 +36,7 @@ import {
   useCategoriasGasto,
   useCambiarPeriodoFondo,
   useCerrarFondo,
+  useCubrirFondoPrevia,
   useCuentaChofer,
   useMarcarClaseFondo,
   useCorregirMonedaFondo,
@@ -58,6 +60,7 @@ import { TONO_ESTADO } from './mis-gastos';
 import { FilaDesplegable } from '@/shared/ui/fila-desplegable';
 import { clasesDeEntregas, esDePeriodoAbierto, ETIQUETA_CLASE, type ClaseEntrega } from '../domain/fondo-periodos';
 import { ResumenPeriodo } from './fondo-resumen-periodo';
+import { hayMonedasCruzadas, type CubrirFondo } from '../domain/fondo-cubrir';
 
 const Saldos = ({ saldos }: { saldos: Saldo[] }) =>
   saldos.filter((s) => s.saldo !== 0).length === 0 ? (
@@ -381,6 +384,10 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
   const cambiarPeriodo = useCambiarPeriodoFondo();
   const envio = useEnvio();
   const abierto = !!periodo && !(f.ultimoCierre && f.ultimoCierre >= periodo);
+  // Migración 470: si una moneda sobra y la otra falta, quien cierra decide si una cubre a la otra
+  const [cubrir, setCubrir] = useState(false);
+  const previa = useCubrirFondoPrevia(f.choferId, periodo, puedeCerrar && abierto);
+  const seCubre = cubrir && (previa.data?.cambios.length ?? 0) > 0;
   // Migración 446: la lista corta en lo cerrado (los períodos cerrados quedan abajo, cada uno con su resumen) y cada
   // entrega dice si es fondo de viaje o algo extraordinario del chofer
   const periodos = usePeriodosFondo(f.choferId);
@@ -480,7 +487,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
               type="button"
               className={BOTON_SECUNDARIO}
               disabled={cerrar.isPending}
-              onClick={() => void envio.enviar(cerrar.mutateAsync({ choferId: f.choferId, periodo }), () => undefined)}
+              onClick={() => void envio.enviar(cerrar.mutateAsync({ choferId: f.choferId, periodo, cubrir: seCubre }), () => setCubrir(false))}
             >
               <Lock className="size-4" /> Cerrar el período
             </button>
@@ -506,6 +513,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
             Al cerrar, el saldo queda para la liquidación (lo que sobra se descuenta y lo que falta se reintegra) y la cuenta vuelve a 0. No se puede con
             gastos por revisar.
           </span>
+          {abierto && previa.data && hayMonedasCruzadas(previa.data) && <CubrirAlCerrar c={previa.data} marcado={cubrir} onCambiar={setCubrir} />}
           {abierto && <TraerDelSiguiente periodo={periodo} movimientos={cuenta.data?.movimientos ?? []} />}
           <div className="w-full">
             <ErrorBase error={envio.error} />
@@ -607,7 +615,7 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                     <Chip tono={TONO_ESTADO[m.estado]}>{ETIQUETA_ESTADO[m.estado]}</Chip>
                   </td>
                   <td className={TD}>
-                    {puedeCerrar && m.tipo !== 'cierre' && ['registrado', 'aprobado'].includes(m.estado) && (
+                    {puedeCerrar && m.tipo !== 'cierre' && !esCambioDeMoneda(m.tipo) && ['registrado', 'aprobado'].includes(m.estado) && (
                       <AccionConMotivo
                         etiqueta="Anular"
                         titulo="Anular el movimiento"
@@ -1100,6 +1108,38 @@ function FormGastoOficina({ choferId, onListo }: { choferId: number; onListo: ()
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Migración 470: al chofer le sobra una moneda y le falta la otra (recibió CLP y gastó en ARS, por ejemplo). Quien cierra
+ * el período decide si una cubre a la otra; la cuenta la hace la base, con el tipo de cambio contable de la fecha de corte.
+ */
+function CubrirAlCerrar({ c, marcado, onCambiar }: { c: CubrirFondo; marcado: boolean; onCambiar: (v: boolean) => void }) {
+  const lista = (x: CubrirFondo['saldos']) => (x.length === 0 ? 'nada: la cuenta queda en 0' : x.map((y) => dinero(y.saldo, y.moneda)).join(' y '));
+  return (
+    <div className="w-full rounded-md bg-fondo p-3">
+      <p className="font-semibold text-tinta">Una moneda sobra y la otra falta</p>
+      {c.traba ? (
+        <p className="mt-1 text-xs text-tinta-suave">{c.traba}</p>
+      ) : (
+        <>
+          <label className="mt-1 flex items-start gap-2 text-tinta">
+            <input type="checkbox" className="mt-1" checked={marcado} onChange={(e) => onCambiar(e.target.checked)} />
+            <span>Cubrir lo que falta de una moneda con lo que sobra de la otra</span>
+          </label>
+          <ul className="mt-1 space-y-0.5 text-xs text-tinta-suave">
+            {c.cambios.map((t) => (
+              <li key={`${t.falta}-${t.sobra}`}>{t.texto}</li>
+            ))}
+            <li>
+              A la liquidación pasa: <span className="font-semibold text-tinta">{lista(marcado ? c.quedan : c.saldos)}</span>
+              {!marcado && ' (cada moneda por separado; los pesos argentinos, al valor que fija Gerencia)'}
+            </li>
+          </ul>
+        </>
+      )}
     </div>
   );
 }

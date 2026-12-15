@@ -104,7 +104,8 @@ export const revisarGastoSchema = z.object({ gastoId: id, aprobar: z.boolean(), 
 /** Migración 296: cambiar la moneda de un gasto sin revisar. */
 export const cambiarMonedaGastoSchema = z.object({ gastoId: id, moneda: z.string().trim().toUpperCase().length(3) });
 export const anularMovimientoSchema = z.object({ movimientoId: id, motivo: z.string().trim().min(1, 'Escribí el motivo.').max(500) });
-export const cerrarFondoSchema = z.object({ choferId: id, periodo: fecha });
+/** `cubrir` (migración 470): lo que sobra de una moneda cubre lo que falta de la otra. */
+export const cerrarFondoSchema = z.object({ choferId: id, periodo: fecha, cubrir: z.boolean().optional() });
 /** Migración 396: pasar gastos y vueltos al período anterior o al siguiente. */
 export const cambiarPeriodoFondoSchema = z.object({
   movimientos: z.array(id).min(1, 'Elegí los gastos.').max(200),

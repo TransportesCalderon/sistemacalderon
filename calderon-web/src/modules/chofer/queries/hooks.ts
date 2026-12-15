@@ -57,6 +57,9 @@ export const usePeriodosFondo = (choferId: number | null) =>
 /** Migración 464: cuánto se descuenta en la liquidación por cada entrega en otra moneda. */
 export const useDescuentosEntrega = (choferId: number | null) =>
   useQuery({ queryKey: [...CLAVE, 'cuenta', choferId, 'descuentos'], queryFn: () => repo().descuentosEntrega(choferId!), enabled: !!choferId, retry: false });
+/** Migración 470: lo que se cubriría al cerrar ese período (solo para quien puede cerrar). */
+export const useCubrirFondoPrevia = (choferId: number | null, periodo: string | null, activo: boolean) =>
+  useQuery({ queryKey: [...CLAVE, 'cuenta', choferId, 'cubrir', periodo], queryFn: () => repo().cubrirFondoPrevia(choferId!, periodo!), enabled: activo && !!choferId && !!periodo, retry: false });
 export const useGastosPorRevisar = () => useQuery({ queryKey: [...CLAVE, 'por-revisar'], queryFn: () => repo().gastosPorRevisar() });
 export const useResumenLiquidacion = (periodo: string | null) =>
   useQuery({ queryKey: [...CLAVE, 'resumen', periodo], queryFn: () => repo().resumen(periodo), placeholderData: keepPreviousData });

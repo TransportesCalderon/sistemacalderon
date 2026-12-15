@@ -1,5 +1,6 @@
 import { parsearPeriodosFondo } from '../domain/fondo-periodos';
 import { parsearDescuentosEntrega } from '../domain/fondo-al-costo';
+import { parsearCubrirFondo } from '../domain/fondo-cubrir';
 import { RepoError, type Db } from '@/shared/repository/types';
 import {
   parsearCuenta,
@@ -206,8 +207,14 @@ export const choferRepository = (db: Db) => {
     async anularMovimiento(movimientoId: number, motivo: string) {
       await leer(fin().rpc('fn_anular_movimiento_fondo', { p_movimiento: movimientoId, p_motivo: motivo }));
     },
-    async cerrarFondo(choferId: number, periodo: string) {
-      await leer(fin().rpc('fn_cerrar_fondo', { p_chofer: choferId, p_periodo: periodo }));
+    async cerrarFondo(choferId: number, periodo: string, cubrir = false) {
+      await leer(fin().rpc(cubrir ? 'fn_cerrar_fondo_cubriendo' : 'fn_cerrar_fondo', { p_chofer: choferId, p_periodo: periodo }));
+    },
+    /** Migración 470: qué pasaría si lo que sobra de una moneda cubre lo que falta de la otra. Null si la base no la tiene. */
+    async cubrirFondoPrevia(choferId: number, periodo: string) {
+      const r = await fin().rpc('fn_fondo_cubrir_previa', { p_chofer: choferId, p_periodo: periodo });
+      if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883')) return null;
+      return parsearCubrirFondo(await leer(Promise.resolve(r)));
     },
     /** Migración 396: gastos y vueltos al período anterior o al siguiente (los dos abiertos). */
     async cambiarPeriodo(movimientos: number[], periodo: string, motivo: string) {
