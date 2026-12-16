@@ -1,7 +1,23 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import localFont from 'next/font/local';
-import { ArrowRight, Bell, CalendarDays, Check, ClipboardX, Fuel, MessageCircle, Mic, MoonStar, ReceiptText, TrendingUp, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  Check,
+  ClipboardX,
+  Fuel,
+  MessageCircle,
+  Mic,
+  MoonStar,
+  Plug,
+  Radio,
+  ReceiptText,
+  Satellite,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import { BarraWhatsapp } from '@/modules/sitio/barra-whatsapp';
 import { Contador } from '@/modules/sitio/contador';
 import d from '@/modules/sitio/detalles.module.css';
@@ -17,6 +33,9 @@ import {
   HOY_CON_IRIS,
   PASOS,
   PREGUNTAS_IRIS,
+  TELEMATICA_BAJADA,
+  TELEMATICA_OPCIONES,
+  TELEMATICA_TITULO,
   URL_SISTEMA,
   linkWhatsapp,
 } from '@/modules/sitio/contenido';
@@ -59,6 +78,7 @@ const MENU = [
   { a: '#combustible', texto: 'Combustible' },
   { a: '#un-dia', texto: 'Un día' },
   { a: '#iris', texto: 'Iris' },
+  { a: '#gps', texto: 'GPS y telemática' },
   { a: '#como-empezamos', texto: 'Cómo empezamos' },
 ] as const;
 /** Las tres fugas del párrafo de combustible, una por tarjeta (las mismas palabras, sin párrafo). */
@@ -123,9 +143,9 @@ export default function SitioPage() {
               Iron<span className="text-[#F07C1B]">Track</span>
             </span>
           </a>
-          <nav aria-label="Secciones" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Secciones" className="hidden items-center gap-0.5 lg:flex">
             {MENU.map((m) => (
-              <a key={m.a} href={m.a} className="rounded-full px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#0B1F3A]">
+              <a key={m.a} href={m.a} className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#0B1F3A]">
                 {m.texto}
               </a>
             ))}
@@ -152,7 +172,7 @@ export default function SitioPage() {
             <div className={s.entrar}>
               <p className={`${ETIQUETA} inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[11px] shadow-sm ring-1 ring-slate-200 sm:text-xs`}>
                 <span className="size-1.5 rounded-full bg-[#F07C1B]" aria-hidden />
-                Para dueños y gerentes de empresas de transporte
+                Para empresas de transporte
               </p>
               <h1 className="mt-5 text-[2.3rem] font-extrabold leading-[1.04] tracking-tight text-[#0B1F3A] sm:text-5xl lg:text-[3.7rem]">
                 Tu transporte factura. La pregunta es <span className="text-[#F07C1B]">cuánto te queda.</span>
@@ -426,16 +446,49 @@ export default function SitioPage() {
           </div>
         </section>
 
-        {/* 6 · Contra el GPS */}
-        <section className="bg-[#F4F7FB] py-16 sm:py-24">
+        {/* 6 · GPS y telemática. 16/12/2026: IronTrack se conecta con todo tipo de plataformas; IronTrack Telematics
+            (equipos de GPS y telemática) es el complemento para quien no tiene equipos o quiere uno solo para todo. */}
+        <section id="gps" className="scroll-mt-16 bg-[#F4F7FB] py-16 sm:py-24">
           <div className={CONTENEDOR}>
             <h2 className={`${TITULO} mx-auto max-w-4xl sm:text-center`}>
               Tu GPS te dice dónde está el camión. <span className="text-[#C2570C]">No te dice cuánto te costó que esté ahí.</span>
             </h2>
             <p className="mx-auto mt-5 max-w-2xl text-[17px] leading-relaxed sm:text-center sm:text-lg">
-              No tenés que cambiar el GPS. IronTrack usa lo que ya mide y le agrega lo que falta: cuánto ganaste en cada viaje y dónde se fue la
-              diferencia.
+              IronTrack le agrega lo que falta: cuánto ganaste en cada viaje y dónde se fue la diferencia.
             </p>
+
+            {/* Las dos formas de empezar: con el GPS de hoy o con equipos de IronTrack Telematics */}
+            <div className={`${d.aparecer} mt-10 rounded-[32px] bg-white p-5 shadow-[0_18px_44px_-26px_rgba(11,31,58,0.28)] ring-1 ring-slate-200/80 sm:mt-14 sm:p-10`}>
+              <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10">
+                <div className="max-w-2xl">
+                  <p className={`${ETIQUETA} inline-flex items-center gap-2`}>
+                    <Satellite className="size-4" aria-hidden />
+                    GPS y telemática
+                  </p>
+                  <h3 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:text-[2rem]">{TELEMATICA_TITULO}</h3>
+                  <p className="mt-3 text-[17px] leading-relaxed sm:text-lg">{TELEMATICA_BAJADA}</p>
+                </div>
+              </div>
+              <ul className="mt-7 grid gap-3 sm:gap-4 md:grid-cols-2">
+                {TELEMATICA_OPCIONES.map((o, i) => (
+                  <li
+                    key={o.titulo}
+                    className={`flex gap-4 rounded-3xl p-5 sm:p-6 ${i === 0 ? 'bg-[#EEF5FC]' : 'bg-[#0B1F3A] text-slate-200'}`}
+                  >
+                    <span
+                      className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${i === 0 ? 'bg-white' : 'bg-white/10'}`}
+                    >
+                      {i === 0 ? <Plug className="size-6 text-[#0F5FA8]" aria-hidden /> : <Radio className="size-6 text-[#F39A3D]" aria-hidden />}
+                    </span>
+                    <div>
+                      <p className={`text-xs font-bold uppercase tracking-[0.12em] ${i === 0 ? 'text-[#0F5FA8]' : 'text-[#F6B27A]'}`}>{o.etiqueta}</p>
+                      <p className={`mt-1 text-xl font-extrabold ${i === 0 ? 'text-[#0B1F3A]' : 'text-white'}`}>{o.titulo}</p>
+                      <p className="mt-1.5 text-[15px] leading-relaxed sm:text-base">{o.texto}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             <ul className="mt-9 grid gap-3 sm:mt-12 sm:gap-4 md:grid-cols-2">
               {CONTRA_GPS.map((f) => (
@@ -508,7 +561,7 @@ export default function SitioPage() {
       <footer className="pb-24 md:pb-0">
         <div className={`${CONTENEDOR} flex flex-col gap-3 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between`}>
           <span className="font-bold text-[#0B1F3A]">
-            Iron<span className="text-[#F07C1B]">Track</span> · Gestión de flotas
+            Iron<span className="text-[#F07C1B]">Track</span> · Gestión de flotas · IronTrack Telematics
           </span>
           <a href={`${URL_SISTEMA}/login`} className="font-semibold text-[#0F5FA8] hover:underline">
             Ingresar al sistema

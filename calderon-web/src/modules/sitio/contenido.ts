@@ -110,8 +110,7 @@ export const CONTRA_GPS: readonly { enVezDe: string; haceBien: string; noHace: s
     enVezDe: 'Un GPS',
     haceBien: 'Te muestra dónde está el camión',
     noHace: 'No sabe si el viaje dejó plata, ni cuánto se cargó, ni quién lo paga',
-    teQueda:
-      'Tu GPS sigue funcionando (hoy se conectan Renault y Trackerway; otras marcas, a confirmar en la demo). Ahora cada viaje tiene su resultado y su combustible cerrado',
+    teQueda: 'Tu GPS sigue funcionando y se conecta a IronTrack, sea cual sea la plataforma. Ahora cada viaje tiene su resultado y su combustible cerrado',
   },
   {
     enVezDe: 'Una planilla de Excel',
@@ -129,14 +128,38 @@ export const CONTRA_GPS: readonly { enVezDe: string; haceBien: string; noHace: s
     enVezDe: 'Un sistema de telemetría',
     haceBien: 'Mide consumo, velocidad y conducción',
     noHace: 'Mide muy bien; falta conectar cada alerta con un responsable y con la plata',
-    teQueda: 'Cada alerta tiene un responsable, termina en un cierre de viaje y llega al resultado del mes',
+    teQueda: 'Tu telemetría se conecta a IronTrack: cada alerta tiene un responsable, termina en un cierre de viaje y llega al resultado del mes',
+  },
+];
+
+/**
+ * 16/12/2026 · IronTrack Telematics (venta de GPS y equipos de telemática), presentado como complemento del sistema.
+ * Regla: IronTrack se conecta con todo tipo de plataformas; los equipos propios son una opción, nunca una condición.
+ */
+export const TELEMATICA_TITULO = 'Con el GPS que ya tenés, o con el nuestro';
+export const TELEMATICA_BAJADA =
+  'IronTrack se conecta con todo tipo de plataformas de GPS y telemetría. Y si necesitás equipos, IronTrack Telematics te los provee, listos para trabajar con el sistema.';
+
+export const TELEMATICA_OPCIONES: readonly { etiqueta: string; titulo: string; texto: string }[] = [
+  {
+    etiqueta: 'Si ya tenés GPS o telemetría',
+    titulo: 'Lo conectamos',
+    texto: 'Seguís con tu proveedor y tus equipos. IronTrack toma lo que ya miden y lo cruza con viajes, cargas y plata.',
+  },
+  {
+    etiqueta: 'Si necesitás equipos',
+    titulo: 'IronTrack Telematics',
+    texto: 'GPS y equipos de telemática para tu flota, conectados con el sistema desde el primer día. Un solo proveedor para los equipos y para la gestión.',
   },
 ];
 
 export const PASOS: readonly { titulo: string; texto: string }[] = [
   { titulo: 'Nos escribís', texto: 'Contanos cuántos camiones tenés y cómo trabajás hoy.' },
   { titulo: 'Te mostramos el sistema', texto: 'Una demo con tus rutas y tu forma de operar.' },
-  { titulo: 'Cargamos tu flota', texto: 'Camiones, choferes, clientes y saldos iniciales: arrancás con todo listo.' },
+  {
+    titulo: 'Conectamos tu flota',
+    texto: 'Conectamos tu GPS o sumamos equipos de IronTrack Telematics, y cargamos camiones, choferes, clientes y saldos: arrancás con todo listo.',
+  },
 ];
 
 /** Sección «Un día en una transportista usando IronTrack» (aprobada). Las imágenes de cada momento están en un-dia.tsx. */
