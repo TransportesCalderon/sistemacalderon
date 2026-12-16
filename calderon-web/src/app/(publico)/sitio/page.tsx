@@ -24,6 +24,7 @@ import d from '@/modules/sitio/detalles.module.css';
 import { Cordillera, Escena } from '@/modules/sitio/escena';
 import { CierreViaje } from '@/modules/sitio/tarjetas';
 import { UnDia } from '@/modules/sitio/un-dia';
+import { VideoPorDentro } from '@/modules/sitio/video-por-dentro';
 import {
   AVISO_MANANA,
   CONTRA_GPS,
@@ -235,17 +236,7 @@ export default function SitioPage() {
             <p className={`${ETIQUETA} sm:text-center`}>En poco más de un minuto</p>
             <h2 className={`${TITULO} mt-3 sm:text-center`}>Mirá IronTrack por dentro</h2>
             <div className={`${d.aparecer} mt-8 overflow-hidden rounded-[28px] bg-[#0B1F3A] shadow-[0_30px_60px_-34px_rgba(11,31,58,0.5)] ring-1 ring-slate-200 sm:mt-10`}>
-              <video
-                className="block aspect-video w-full"
-                controls
-                playsInline
-                preload="none"
-                poster="/sitio/irontrack-por-dentro.jpg"
-                aria-label="Video: IronTrack por dentro"
-              >
-                <source src="/sitio/irontrack-por-dentro.mp4" type="video/mp4" />
-                <track kind="captions" src="/sitio/irontrack-por-dentro.vtt" srcLang="es" label="Español" />
-              </video>
+              <VideoPorDentro />
             </div>
           </div>
         </section>
