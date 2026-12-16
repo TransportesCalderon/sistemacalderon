@@ -51,7 +51,7 @@ import s from './sitio.module.css';
 export const metadata: Metadata = {
   title: { absolute: 'IronTrack · Tu transporte factura. La pregunta es cuánto te queda.' },
   description:
-    'Combustible que se paga y no llega al motor, fletes por debajo del costo, anticipos de viaje que quedan sin rendir. IronTrack te lo pone en números, viaje por viaje.',
+    'Combustible que se paga y no llega al motor, fletes por debajo del costo, anticipos de viaje sin rendir. IronTrack te muestra esas pérdidas en números, viaje por viaje.',
   robots: { index: true, follow: true },
   openGraph: {
     title: 'Tu transporte factura. La pregunta es cuánto te queda.',
@@ -85,7 +85,7 @@ const MENU = [
 const FUGAS = [
   { Icono: ClipboardX, texto: 'Una carga anotada de apuro' },
   { Icono: MoonStar, texto: 'Un ralentí largo que no se midió' },
-  { Icono: ReceiptText, texto: 'Un ticket que no se cruza con el motor' },
+  { Icono: ReceiptText, texto: 'Un ticket que no se compara con el consumo del motor' },
 ] as const;
 
 function Telefono() {
@@ -178,9 +178,8 @@ export default function SitioPage() {
                 Tu transporte factura. La pregunta es <span className="text-[#F07C1B]">cuánto te queda.</span>
               </h1>
               <p className="mt-5 max-w-xl text-[17px] leading-relaxed sm:text-lg">
-                Combustible que se paga y no llega al motor. Fletes que no llegan a cubrir el costo. Anticipos de viaje que quedan sin
-                rendir. Ninguna de esas pérdidas aparece en la factura: IronTrack te las pone en números, viaje por viaje, antes de que cierre
-                el mes.
+                Combustible que pagás y no llega al motor. Fletes que no cubren su costo. Anticipos de viaje sin rendir. Esas pérdidas no
+                aparecen en la factura: IronTrack te las muestra en números, viaje por viaje, antes de que cierre el mes.
               </p>
               <a href={whatsapp} data-cta="portada" className={`${BOTON} mt-8 h-14 w-full whitespace-nowrap px-5 text-base sm:w-auto sm:px-8 sm:text-lg`}>
                 <MessageCircle className="size-5" aria-hidden />
@@ -224,7 +223,7 @@ export default function SitioPage() {
               })}
             </ul>
             <p className="mt-6 flex items-center justify-center gap-2.5 text-center text-[13px] text-slate-500 sm:text-sm">
-              Hecho por quienes conocen de tecnología y transporte · Argentina, Chile y Paraguay
+              Desarrollado por un equipo de transporte y tecnología · Argentina, Chile y Paraguay
             </p>
           </div>
         </section>
@@ -255,7 +254,7 @@ export default function SitioPage() {
         <section className="bg-[#F4F7FB] py-16 sm:py-24">
           <div className={`${CONTENEDOR} max-w-5xl`}>
             <p className={`${ETIQUETA} sm:text-center`}>Antes y después</p>
-            <h2 className={`${TITULO} mt-3 sm:text-center`}>Tu día hoy contra tu día con Iris</h2>
+            <h2 className={`${TITULO} mt-3 sm:text-center`}>Tu día hoy y tu día con Iris</h2>
             <ul className={`${d.aparecer} mt-9 grid gap-3 sm:mt-12 sm:gap-4`}>
               {HOY_CON_IRIS.map((f) => (
                 <li key={f.hoy} className={`${TARJETA} grid overflow-hidden md:grid-cols-2`}>
@@ -282,7 +281,7 @@ export default function SitioPage() {
           <div className={CONTENEDOR}>
             <p className={ETIQUETA}>Combustible</p>
             <h2 className={`${TITULO} mt-3 max-w-3xl`}>¿Todo el combustible que pagás llega al motor?</h2>
-            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed sm:text-lg">No hace falta que nadie robe para perder plata. Alcanza con:</p>
+            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed sm:text-lg">Para perder combustible no hace falta un robo. Alcanza con:</p>
             <ul className={`${d.aparecer} mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4`}>
               {FUGAS.map(({ Icono, texto }) => (
                 <li key={texto} className={`${TARJETA} flex items-center gap-4 p-5 sm:flex-col sm:items-start sm:p-6`}>
@@ -302,11 +301,11 @@ export default function SitioPage() {
               <Cordillera className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full" />
               <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
                 <div className="text-center lg:text-left">
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F6B27A]">Hacé la cuenta con tu flota</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#F6B27A]">Con 20 camiones y un 5 % de pérdida</p>
                   <Contador hasta={42000} className="mt-3 text-[4rem] font-extrabold leading-none tracking-tighter text-[#F07C1B] sm:text-[6.5rem]" />
                   <p className="mt-1 text-xl font-bold sm:text-2xl">litros por año</p>
                   <p className="mx-auto mt-4 max-w-sm text-[15px] leading-relaxed text-slate-300 lg:mx-0">
-                    Plata que hoy figura como «gasto de combustible» y que no hay cómo medir.
+                    Hoy se pagan como gasto de combustible, sin saber a dónde fueron.
                   </p>
                 </div>
                 <div className="overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/10">
@@ -346,7 +345,7 @@ export default function SitioPage() {
               <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:text-[2rem]">
                 Con IronTrack, cada viaje se cierra litro por litro.
               </h3>
-              <p className="mt-4 text-[17px] leading-relaxed sm:text-lg">Lo que se cargó contra lo que consumió el motor. Si falta, sabés:</p>
+              <p className="mt-4 text-[17px] leading-relaxed sm:text-lg">Se compara lo que se cargó con lo que consumió el motor. Si falta combustible, sabés:</p>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {['cuánto', 'en qué viaje', 'en qué camión'].map((t) => (
                   <li key={t} className="flex items-center gap-2 rounded-full bg-[#EEF5FC] px-4 py-2 text-[15px] font-bold text-[#0B1F3A]">
@@ -358,7 +357,7 @@ export default function SitioPage() {
               <p className="mt-4 text-[17px] leading-relaxed sm:text-lg">Te enterás esa misma semana, no a fin de mes, y podés corregirlo.</p>
               <p className="mt-3 text-[17px] leading-relaxed sm:text-lg">Y al chofer que trabaja bien, el cierre lo respalda.</p>
               <blockquote className="mt-6 border-l-4 border-[#F07C1B] pl-4 text-[17px] font-bold text-[#0B1F3A] sm:text-lg">
-                Cuánto perdés vos no lo sabemos. Te lo mostramos en la demo.
+                ¿Cuánto perdés vos? Lo calculamos con tus números en la demo.
               </blockquote>
               <a href={whatsapp} data-cta="combustible" className={`${BOTON} mt-7 h-[52px] w-full whitespace-nowrap px-4 text-[15px] sm:w-auto sm:px-7 sm:text-[17px]`}>
                 Quiero saber cuánto combustible pierdo
@@ -372,7 +371,7 @@ export default function SitioPage() {
                 <div>
                   <div className="mb-1.5 flex justify-between">
                     <span className="font-bold text-slate-500">Hoy</span>
-                    <span className="font-bold text-[#C2570C]">175 L · a fin de mes</span>
+                    <span className="font-bold text-[#C2570C]">175 L · te enterás a fin de mes</span>
                   </div>
                   <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
                     <div className={`${d.crecer} flex-[95] bg-slate-200`} />
@@ -382,7 +381,7 @@ export default function SitioPage() {
                 <div>
                   <div className="mb-1.5 flex justify-between">
                     <span className="font-bold text-slate-500">Con IronTrack</span>
-                    <span className="font-bold text-[#0F5FA8]">175 L · la semana en que pasó</span>
+                    <span className="font-bold text-[#0F5FA8]">175 L · te enterás esa semana</span>
                   </div>
                   <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
                     <div className={`${d.crecer} flex-[95] bg-slate-200`} />
@@ -426,7 +425,7 @@ export default function SitioPage() {
             <div className={`${d.aparecer} mt-12 grid items-center gap-7 rounded-[32px] bg-[#F4F7FB] p-6 sm:mt-16 sm:p-10 md:grid-cols-2 md:gap-12`}>
               <div>
                 <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-[#0B1F3A] sm:text-[2rem]">Iris te avisa antes de que preguntes</h3>
-                <p className="mt-3 text-[17px] leading-relaxed sm:text-lg">Cada mañana, lo que tenés que decidir hoy. Si no hay nada, no molesta.</p>
+                <p className="mt-3 text-[17px] leading-relaxed sm:text-lg">Cada mañana te manda lo que tenés que decidir en el día. Si no hay nada pendiente, no te escribe.</p>
               </div>
               <div className="rounded-3xl bg-[linear-gradient(160deg,#1B3A63,#0B1F3A)] p-4 pt-7 sm:p-6 sm:pt-9">
                 <p className="text-center text-5xl font-light tracking-tight text-white sm:text-6xl">7:35</p>
@@ -516,7 +515,7 @@ export default function SitioPage() {
             </ul>
 
             <p className="mt-10 text-xl font-extrabold leading-snug text-[#0B1F3A] sm:text-center sm:text-2xl">
-              Lo que ya tenés te dice qué pasó. IronTrack te muestra qué hacer.
+              Lo que ya tenés te dice qué pasó. IronTrack te ayuda a decidir qué hacer.
             </p>
           </div>
         </section>
@@ -546,7 +545,7 @@ export default function SitioPage() {
             <Cordillera className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full" />
             <div className="relative">
               <p className="text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:mx-auto sm:max-w-3xl sm:text-5xl">
-                Cada mes medido es un mes que manejás vos.
+                Cuando medís cada viaje, el mes lo manejás vos.
               </p>
               <a href={whatsapp} data-cta="cierre" className={`${BOTON} mt-8 h-[60px] w-full whitespace-nowrap px-4 text-[17px] sm:h-16 sm:w-auto sm:px-10 sm:text-xl`}>
                 <MessageCircle className="size-5" aria-hidden />

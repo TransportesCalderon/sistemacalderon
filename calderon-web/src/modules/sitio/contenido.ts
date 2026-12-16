@@ -37,14 +37,14 @@ export const CONVERSACIONES: readonly Conversacion[] = [
     antes: 'Vas ',
     clave: '8 % abajo',
     despues:
-      ' del mes pasado. Con 14 operaciones más cubrís los fijos; al ritmo de hoy llegás el día 24. El cliente que más te deja es Andina Frutas.',
+      ' del mes pasado. Te faltan 14 operaciones para cubrir los costos fijos; al ritmo actual llegás el día 24. El cliente que más te deja es Andina Frutas.',
   },
   {
     pregunta: '¿Qué pago primero esta semana?',
-    antes: 'Primero sueldos del viernes (',
+    antes: 'Primero, los sueldos del viernes (',
     clave: '$ 18 millones',
     despues:
-      '), después la cuota del leasing del 12. La estación vence el martes: se paga con la cobranza del lunes. Con eso te quedan $ 6 millones de colchón.',
+      '). Después, la cuota del leasing del 12. La factura de la estación vence el martes y se paga con la cobranza del lunes. Así te quedan $ 6 millones de margen.',
   },
   {
     pregunta: '¿Cuánto combustible perdimos este mes?',
@@ -61,12 +61,15 @@ export const HOY_CON_IRIS: readonly { hoy: string; conIris: string }[] = [
     hoy: 'Llamás a administración, a combustible y al contador para saber cómo viene el mes',
     conIris: 'Le preguntás a Iris y te contesta en segundos',
   },
-  { hoy: 'Te enterás de la diferencia de combustible cuando ya pasó un mes', conIris: 'Cada viaje se cierra litro por litro y te avisa' },
+  {
+    hoy: 'Te enterás de una diferencia de combustible un mes después',
+    conIris: 'Cada viaje se cierra litro por litro y, si falta combustible, te enterás esa semana',
+  },
   {
     hoy: 'Los pedidos de plata llegan por WhatsApp, sin el saldo a la vista',
     conIris: 'Cada pedido llega con lo que generó y lo que rindió',
   },
-  { hoy: 'El lunes, ordenar los pagos te lleva media mañana', conIris: 'Iris te propone el orden y por qué' },
+  { hoy: 'El lunes, ordenar los pagos te lleva media mañana', conIris: 'Iris te propone en qué orden pagar y por qué' },
 ];
 
 export const CUENTA_COMBUSTIBLE: readonly { concepto: string; porCamion: string; flota: string; perdida?: boolean }[] = [
@@ -82,11 +85,11 @@ export const PREGUNTAS_IRIS: readonly { pregunta: string; respuesta: string }[] 
   },
   {
     pregunta: '¿Cuántos viajes necesito para cubrir los costos?',
-    respuesta: 'Con fletes de 3.000 USD a Santiago, 56 viajes al mes con 19 camiones: 3 por camión.',
+    respuesta: 'Con fletes de 3.000 USD a Santiago, necesitás 56 viajes al mes: 3 por camión con tus 19 camiones.',
   },
   {
     pregunta: '¿Me conviene este flete a 2.530 USD?',
-    respuesta: 'Te deja 13 % de margen; tu objetivo es 30 %. Para llegar, cotizá 3.150 USD; tu piso es 2.900.',
+    respuesta: 'Te deja un 13 % de margen y tu objetivo es 30 %. Para llegar, cotizá 3.150 USD. Por debajo de 2.900 USD no te conviene.',
   },
   {
     pregunta: '¿Qué cliente me deja más y cuál me debe?',
@@ -94,7 +97,7 @@ export const PREGUNTAS_IRIS: readonly { pregunta: string; respuesta: string }[] 
   },
   {
     pregunta: '¿Mejoramos el consumo?',
-    respuesta: 'La semana pasada 34,1 L/100 km, 2 % mejor que el promedio de las anteriores. El que más empeoró es el AE248TB.',
+    respuesta: 'La semana pasada fue de 34,1 L cada 100 km, un 2 % mejor que el promedio de las anteriores. El camión que más empeoró es el AE248TB.',
   },
   {
     pregunta: '¿Qué tengo que decidir hoy?',
@@ -109,14 +112,14 @@ export const CONTRA_GPS: readonly { enVezDe: string; haceBien: string; noHace: s
   {
     enVezDe: 'Un GPS',
     haceBien: 'Te muestra dónde está el camión',
-    noHace: 'No sabe si el viaje dejó plata, ni cuánto se cargó, ni quién lo paga',
+    noHace: 'No sabe si el viaje dejó plata, cuánto combustible se cargó ni quién responde por una diferencia',
     teQueda: 'Tu GPS sigue funcionando y se conecta a IronTrack, sea cual sea la plataforma. Ahora cada viaje tiene su resultado y su combustible cerrado',
   },
   {
     enVezDe: 'Una planilla de Excel',
     haceBien: 'Es flexible y gratis',
     noHace: 'Se arma a mano y no se cruza sola con el GPS ni con el banco',
-    teQueda: 'Los números se arman solos con lo que ya pasa: cargas, viajes, cobros, pagos',
+    teQueda: 'Los números salen solos de lo que ya registrás: cargas, viajes, cobros y pagos',
   },
   {
     enVezDe: 'Un ERP tradicional',
@@ -169,7 +172,7 @@ export interface MomentoDia {
   texto: string;
 }
 
-export const DIA_TITULO = 'Un día en una transportista usando IronTrack';
+export const DIA_TITULO = 'Un día con IronTrack en una empresa de transporte';
 export const DIA_BAJADA = 'Un viaje de Mendoza a San Antonio, Chile. Del chofer a Gerencia, en un solo día.';
 export const DIA_CIERRE = 'Un día. Ninguna planilla. Ninguna llamada para preguntar.';
 
@@ -189,7 +192,7 @@ export const DIA: readonly MomentoDia[] = [
   {
     hora: '8:10',
     quien: 'Martín, en la estación',
-    texto: 'Carga 480 litros en Uspallata y le saca una foto al ticket. Cuando llega el comprobante de la estación, se cruza solo con esa carga.',
+    texto: 'Carga 480 litros en Uspallata y le saca una foto al ticket. Cuando la estación manda su comprobante, el sistema lo compara solo con esa carga.',
   },
   {
     hora: '9:30',
@@ -210,18 +213,18 @@ export const DIA: readonly MomentoDia[] = [
   {
     hora: '16:10',
     quien: 'La entrega',
-    texto: 'La carga llega. El flete queda listo para facturar en dólares y el cobro ya aparece en la caja de la semana que viene.',
+    texto: 'La carga llega. El flete queda listo para facturar en dólares, y el cobro ya figura en la caja prevista para la semana que viene.',
   },
   {
     hora: '18:00',
     quien: 'El cierre',
     texto:
-      'Otro camión vuelve a la base y su viaje se cierra litro por litro: lo cargado contra lo que consumió el motor. Si hay diferencia, queda con responsable y acta, y decide Gerencia.',
+      'Otro camión vuelve a la base y su viaje se cierra litro por litro: lo que se cargó contra lo que consumió el motor. Si hay una diferencia, queda registrada con un responsable y un acta, y Gerencia decide.',
   },
   {
     hora: '19:30',
     quien: 'Gerencia',
     texto:
-      'Le pregunta a Iris si le conviene un flete a Asunción a 2.800 dólares. Iris hace la cuenta con los costos reales y le dice cuánto pedir para ganar el 30 %. Decide antes de cenar.',
+      'Le pregunta a Iris si le conviene un flete a Asunción a 2.800 dólares. Iris hace la cuenta con los costos reales y le muestra cuánto cotizar para ganar el 30 %. Gerencia decide antes de cenar.',
   },
 ];
