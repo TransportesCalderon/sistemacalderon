@@ -71,6 +71,8 @@ export async function middleware(request: NextRequest) {
 // 11/12/2026: abrir.html (el logo animado al abrir la aplicación instalada) tampoco: tiene que salir al instante
 // 15/12/2026: /api/publico/ (lo que llama la base: avisos, correo, cotizaciones) tampoco: no usa la sesión del navegador
 // y cada llamada gastaba procesamiento en refrescarla.
+// 16/12/2026: el video de la página pública (.mp4) y sus subtítulos (.vtt) tampoco: sin esto, en irontrack.com.ar
+// el middleware los mandaba a app.irontrack.com.ar y de ahí al login.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|api/publico/|favicon.ico|sw.js|abrir.html|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|api/publico/|favicon.ico|sw.js|abrir.html|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|vtt)$).*)'],
 };

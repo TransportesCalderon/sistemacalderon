@@ -55,6 +55,7 @@ const TITULO = 'text-[1.7rem] font-extrabold leading-[1.12] tracking-tight text-
 const TARJETA = 'rounded-3xl border border-slate-200/80 bg-white shadow-[0_18px_44px_-26px_rgba(11,31,58,0.28)]';
 const ICONOS_FRANJA = [TrendingUp, CalendarDays, Fuel];
 const MENU = [
+  { a: '#video', texto: 'Video' },
   { a: '#combustible', texto: 'Combustible' },
   { a: '#un-dia', texto: 'Un día' },
   { a: '#iris', texto: 'Iris' },
@@ -205,6 +206,28 @@ export default function SitioPage() {
             <p className="mt-6 flex items-center justify-center gap-2.5 text-center text-[13px] text-slate-500 sm:text-sm">
               Hecho por quienes conocen de tecnología y transporte · Argentina, Chile y Paraguay
             </p>
+          </div>
+        </section>
+
+        {/* 1b · Video «IronTrack por dentro» (16/12/2026): 77 s con voz en off. No arranca solo y no se descarga hasta que
+            tocan play (preload="none"), así no gasta datos del visitante ni transferencia de Vercel. Subtítulos en el .vtt. */}
+        <section id="video" className="scroll-mt-16 pb-16 sm:pb-24">
+          <div className={`${CONTENEDOR} max-w-5xl`}>
+            <p className={`${ETIQUETA} sm:text-center`}>En poco más de un minuto</p>
+            <h2 className={`${TITULO} mt-3 sm:text-center`}>Mirá IronTrack por dentro</h2>
+            <div className={`${d.aparecer} mt-8 overflow-hidden rounded-[28px] bg-[#0B1F3A] shadow-[0_30px_60px_-34px_rgba(11,31,58,0.5)] ring-1 ring-slate-200 sm:mt-10`}>
+              <video
+                className="block aspect-video w-full"
+                controls
+                playsInline
+                preload="none"
+                poster="/sitio/irontrack-por-dentro.jpg"
+                aria-label="Video: IronTrack por dentro"
+              >
+                <source src="/sitio/irontrack-por-dentro.mp4" type="video/mp4" />
+                <track kind="captions" src="/sitio/irontrack-por-dentro.vtt" srcLang="es" label="Español" />
+              </video>
+            </div>
           </div>
         </section>
 
