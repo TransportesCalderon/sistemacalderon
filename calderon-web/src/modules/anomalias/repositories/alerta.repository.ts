@@ -2,6 +2,7 @@ import { RepoError, type Db } from '@/shared/repository/types';
 import type { FechaISO } from '@/shared/types/dominio';
 import { num } from '@/modules/combustible/domain/comun';
 import { parsearAprendidas, type AlertasAprendidas } from '../domain/aprendidas';
+import { parsearCriticas, type AlertaCritica } from '../domain/criticas';
 import { parsearDetalle, type Alerta, type DetalleAlerta, type Decision, type FiltrosAlertas, type Regla, type Vista } from '../domain/alerta.types';
 import {
   parsearAvisosEscalamiento,
@@ -151,6 +152,13 @@ export const alertaRepository = (db: Db) => {
         throw new RepoError(error);
       }
       return parsearAprendidas(data);
+    },
+
+    /** Migración 478 · Alertas críticas sin tomar que le tocan a quien entra. Vacío si la base no la tiene o no le toca. */
+    async criticasPendientes(): Promise<AlertaCritica[]> {
+      const { data, error } = await ana().rpc('fn_criticas_pendientes');
+      if (error) return [];
+      return parsearCriticas(data);
     },
 
     async deshacerAprendida(id: number, motivo: string): Promise<void> {

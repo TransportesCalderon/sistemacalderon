@@ -64,16 +64,21 @@ self.addEventListener('push', (e) => {
   } catch {
     d = { cuerpo: e.data ? e.data.text() : '' };
   }
+  // Migración 478: alerta crítica (la url trae ?critica=ID). Una sola notificación por alerta que vuelve a sonar cada
+  // minuto (renotify), queda fija y trae el botón «Me encargo».
+  const critica = /[?&]critica=(\d+)/.exec(d.url || '');
   e.waitUntil(
     Promise.all([
       self.registration.showNotification(d.titulo || 'IronTrack', {
         body: d.cuerpo || '',
         icon: '/icono-192.png',
         badge: '/icono-192.png',
-        tag: d.etiqueta || undefined,
-        requireInteraction: !!d.urgente,
-        vibrate: d.urgente ? [300, 100, 300, 100, 300] : [200],
-        data: { url: d.url || '/hoy', id: d.id || null },
+        tag: critica ? 'critica-' + critica[1] : d.etiqueta || undefined,
+        renotify: !!critica,
+        requireInteraction: !!d.urgente || !!critica,
+        vibrate: critica ? [700, 200, 700, 200, 700, 200, 700] : d.urgente ? [300, 100, 300, 100, 300] : [200],
+        actions: critica ? [{ action: 'encargo', title: 'Me encargo' }] : [],
+        data: { url: d.url || '/hoy', id: d.id || null, critica: critica ? Number(critica[1]) : null },
       }),
       ponerNumero(d.pendientes),
       avisarPantallas(),
@@ -96,9 +101,41 @@ function marcarVista(id) {
     .catch(() => undefined);
 }
 
+/** Migración 478: «Me encargo» desde la notificación, sin abrir la app. */
+function meEncargo(alerta) {
+  return fetch('/api/alertas/me-encargo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alerta }),
+    credentials: 'same-origin',
+  })
+    .then((r) => r.json().then((j) => ({ ok: r.ok && j && j.ok, j })))
+    .catch(() => ({ ok: false, j: null }));
+}
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const datos = e.notification.data || {};
+  if (e.action === 'encargo' && datos.critica) {
+    e.waitUntil(
+      Promise.all([marcarVista(datos.id), meEncargo(datos.critica)]).then(([, r]) =>
+        self.registration.showNotification(r.ok ? 'Listo: te estás encargando' : 'No se pudo tomar la alerta', {
+          body: r.ok
+            ? r.j && r.j.yaTomada
+              ? 'Ya se estaba encargando ' + (r.j.por || 'otra persona') + '.'
+              : 'Dejó de sonar para todos. Seguila en Alertas.'
+            : 'Abrí la app y tocá «Me encargo».',
+          icon: '/icono-192.png',
+          badge: '/icono-192.png',
+          tag: 'critica-' + datos.critica,
+          renotify: false,
+          silent: true,
+          data: { url: datos.url || '/anomalias/alertas', id: null, critica: null },
+        }),
+      ),
+    );
+    return;
+  }
   const url = new URL(datos.url || '/hoy', self.location.origin).href;
   e.waitUntil(
     Promise.all([

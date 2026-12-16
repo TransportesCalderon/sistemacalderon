@@ -13,6 +13,7 @@ import { AvisosVencimiento } from '@/modules/flota/components/vencimientos/aviso
 import { AvisosOt } from '@/modules/flota/components/mantenimiento/avisos-ot';
 import { AvisosSegundoNivel } from '@/modules/combustible/components/cierres/avisos-segundo-nivel';
 import { AvisosEscalamiento } from '@/modules/anomalias/components/avisos-escalamiento';
+import { AlertaCriticaEmergente } from '@/modules/anomalias/components/alerta-critica';
 import { CambioClaveObligatorio } from '@/modules/core/layout/cambio-clave-obligatorio';
 
 /**
@@ -39,6 +40,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {/* Migración 177: tanque bajo (Telemetría y los que marque TI) */}
       <AvisosTanqueBajo />
       <AvisosEscalamiento />
+      {/* Migración 478: alerta crítica sin tomar → ventana roja con «Me encargo» (Telemetría; Gerencia a los 10 min) */}
+      {ctx.identidad.rolBd === 'tc_chofer' ? null : <AlertaCriticaEmergente />}
       {/* Migración 198: técnica o matafuego vencido o por vencer (con el equipo en la Región Metropolitana) */}
       <AvisosVencimiento />
       {/* Migración 199: orden de trabajo nueva o atrasada (Mantenimiento) */}

@@ -18,6 +18,7 @@ import {
   tomarAlerta,
 } from '../actions/alerta.actions';
 import type { FiltrosAlertas, Vista } from '../domain/alerta.types';
+import type { ResultadoMeEncargo } from '../domain/criticas';
 import { alertaRepository } from '../repositories/alerta.repository';
 import { invalidar } from '@/shared/query/invalidar';
 
@@ -99,3 +100,29 @@ export const useCambiarResponsableAlerta = () => useEscritura(cambiarResponsable
 export const useAlertasAprendidas = () =>
   useQuery({ queryKey: ['anomalias', 'aprendidas'] as const, queryFn: () => alertaRepository(browserDb()).aprendidas(), staleTime: 60_000 });
 export const useDeshacerAprendida = () => useEscritura(deshacerAprendida);
+
+/** Migración 478 · Alertas críticas sin tomar (la ventana roja). Se vuelve a leer cada 20 s y al volver a la app. */
+export const useCriticasPendientes = () =>
+  useQuery({
+    queryKey: ['anomalias', 'criticas'] as const,
+    queryFn: () => alertaRepository(browserDb()).criticasPendientes(),
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+    staleTime: 10_000,
+  });
+
+/** «Me encargo»: la misma ruta que usa el botón de la notificación del teléfono (public/sw.js). */
+export async function meEncargo(alertaId: number): Promise<ResultadoMeEncargo> {
+  try {
+    const r = await fetch('/api/alertas/me-encargo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alerta: alertaId }),
+      credentials: 'same-origin',
+    });
+    const j = (await r.json().catch(() => ({}))) as { ok?: boolean; yaTomada?: boolean; por?: string | null; error?: string };
+    return { ok: r.ok && j.ok === true, yaTomada: j.yaTomada === true, por: j.por ?? null, error: r.ok ? null : (j.error ?? 'No se pudo.') };
+  } catch {
+    return { ok: false, yaTomada: false, por: null, error: 'Sin conexión. Probá de nuevo.' };
+  }
+}

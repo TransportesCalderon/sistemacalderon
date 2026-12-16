@@ -2403,6 +2403,8 @@ export type Database = {
       // Migración 474 · Iris 28: lo que Iris aprendió de las alertas cerradas
       fn_alertas_aprendidas: { Args: Record<string, never>; Returns: Json };
       fn_deshacer_aprendida: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
+      fn_criticas_pendientes: { Args: Record<string, never>; Returns: Json };
+      fn_me_encargo: { Args: { p_alerta: number }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
