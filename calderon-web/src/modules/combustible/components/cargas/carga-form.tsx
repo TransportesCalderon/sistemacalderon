@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, type Path } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Camera, Gauge, LoaderCircle, Plus } from 'lucide-react';
 import { AvisoIA } from '@/modules/ia/aviso-ia';
@@ -175,6 +176,34 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
   const monedaElegida = watch('moneda');
   const monedaDelPais = referencia && monedas?.some((m) => m.codigo === referencia.moneda) ? referencia.moneda : null;
   const surtidorPropio = estaciones?.find((s) => s.id === estacionId)?.esTanquePropio ?? false;
+  // Migración 481: en la bomba de la base el precio es el costo promedio de lo que hay en el tanque (lo pone la base)
+  const bomba = useQuery({
+    queryKey: ['combustible', 'precio-bomba', fechaIso, monedaElegida || 'CLP'] as const,
+    queryFn: async () => {
+      const { data, error } = await browserDb()
+        .schema('fue')
+        .rpc('fn_precio_bomba', { p_fecha: fechaIso ?? new Date().toISOString(), p_moneda: monedaElegida || 'CLP' });
+      if (error) return null;
+      return (data ?? null) as unknown as { precio: number | null; costo_litro: number | null; litros: number; valor_clp: number; falta_cotizacion: boolean } | null;
+    },
+    enabled: surtidorPropio && !carga,
+    staleTime: 30_000,
+  });
+  const precioBomba = surtidorPropio && !carga ? (bomba.data?.precio ?? null) : null;
+  useEffect(() => {
+    if (precioBomba !== null) setValue('precioUnitario', txt(precioBomba), { shouldValidate: true, shouldDirty: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambia el costo de la bomba
+  }, [precioBomba]);
+  const ayudaBomba =
+    surtidorPropio && !carga && bomba.data
+      ? bomba.data.precio !== null
+        ? `Lo pone el sistema: costo promedio de lo que hay en la bomba (${formatearNumero(bomba.data.litros, 0)} L, ${formatearNumero(
+            bomba.data.costo_litro ?? 0,
+          )} CLP por litro).`
+        : bomba.data.falta_cotizacion
+          ? `Falta la cotización de ${monedaElegida} de ese día para pasar el costo de la bomba (${formatearNumero(bomba.data.costo_litro ?? 0)} CLP por litro).`
+          : 'La bomba todavía no tiene costo: registrá de dónde salió el combustible (descarga de un camión o compra a granel).'
+      : null;
   useEffect(() => {
     // En el alta se pone sola al elegir la estación; en la edición no se pisa (se avisa abajo del campo)
     if (carga) return;
@@ -503,9 +532,9 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
           <Campo
             label="Precio unitario *"
             error={e.precioUnitario?.message ?? precioImposible}
-            {...(precioHabitual ? { ayuda: `Por litro. En ${referencia?.pais} se viene pagando ≈ ${precioHabitual}.` } : {})}
+            {...(ayudaBomba ? { ayuda: ayudaBomba } : precioHabitual ? { ayuda: `Por litro. En ${referencia?.pais} se viene pagando ≈ ${precioHabitual}.` } : {})}
           >
-            <input inputMode="decimal" data-miles {...register('precioUnitario')} />
+            <input inputMode="decimal" data-miles readOnly={precioBomba !== null} {...register('precioUnitario')} />
           </Campo>
           {precioDudoso && !e.precioUnitario && <p className="text-xs text-alerta">{precioDudoso}</p>}
         </div>

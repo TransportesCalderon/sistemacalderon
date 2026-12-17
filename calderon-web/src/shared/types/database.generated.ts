@@ -2579,6 +2579,8 @@ export type Database = {
       fn_odometro_telemetria: { Args: { p_camion: number; p_ts: string }; Returns: Json };
       fn_resolver_solicitud: { Args: { p_id: number; p_aprobar: boolean; p_motivo?: string | null }; Returns: SolicitudRow };
       fn_retirar_solicitud: { Args: { p_id: number }; Returns: SolicitudRow };
+      /** Migración 481: costo promedio de la bomba de la base (CLP) y el precio en la moneda pedida. */
+      fn_precio_bomba: { Args: { p_fecha?: string; p_moneda?: string }; Returns: Json };
       fn_descargar_combustible: {
         Args: {
           p_camion: number;
