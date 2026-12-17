@@ -28,6 +28,7 @@ import { Cordillera, Escena } from '@/modules/sitio/escena';
 import { CierreViaje } from '@/modules/sitio/tarjetas';
 import { UnDia } from '@/modules/sitio/un-dia';
 import { VideoPorDentro } from '@/modules/sitio/video-por-dentro';
+import { SimboloTelematics } from '@/modules/sitio/simbolo-telematics';
 import {
   AVISO_MANANA,
   CONTRA_GPS,
@@ -165,7 +166,7 @@ export default function SitioPage() {
               href={URL_TELEMATICS}
               className="inline-flex items-center gap-1.5 rounded-full px-2 py-3 text-sm font-semibold text-slate-600 hover:text-[#0B1F3A] sm:px-3"
             >
-              <Satellite className="size-4 text-[#F07C1B]" aria-hidden />
+              <SimboloTelematics className="size-[18px] text-[#0B1F3A]" />
               Telematics
             </a>
             <a href={`${URL_SISTEMA}/login`} className="rounded-full px-3 py-3 text-sm font-semibold text-slate-600 hover:text-[#0B1F3A]">
@@ -208,7 +209,7 @@ export default function SitioPage() {
                 className="group mt-6 flex max-w-xl items-center gap-3 rounded-2xl bg-[#0B1F3A] px-4 py-3 text-sm text-white shadow-[0_14px_30px_-18px_rgba(11,31,58,0.7)] transition hover:bg-[#15335C]"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10">
-                  <Satellite className="size-5 text-[#F39A3D]" aria-hidden />
+                  <SimboloTelematics className="size-6 text-white" />
                 </span>
                 <span className="font-semibold leading-snug">{TELEMATICS_SECCION.aviso}</span>
                 <ArrowRight className="ml-auto size-4 shrink-0 transition group-hover:translate-x-0.5" aria-hidden />
@@ -548,7 +549,7 @@ export default function SitioPage() {
           <div className="relative overflow-hidden rounded-[32px] bg-[#0B1F3A] py-16 text-slate-300 sm:py-24">
             <div className={`${CONTENEDOR} relative`}>
               <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#F6B27A]">
-                <Satellite className="size-4" aria-hidden />
+                <SimboloTelematics className="size-4 text-white" />
                 {TELEMATICS_SECCION.etiqueta}
               </p>
               <h2 className="mt-4 max-w-4xl text-[1.7rem] font-extrabold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
