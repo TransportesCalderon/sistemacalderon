@@ -15,6 +15,12 @@ export const MENSAJE_WHATSAPP = 'Hola, tengo __ camiones y quiero ver cuánto me
 /** Dirección del sistema (sitio privado). */
 export const URL_SISTEMA = 'https://app.irontrack.com.ar';
 
+/** Plataforma de IronTrack Telematics (equipos GPS y telemática). */
+export const URL_TELEMATICS = 'https://telematics.irontrack.com.ar';
+
+/** Mensaje de WhatsApp de los botones de IronTrack Telematics. */
+export const MENSAJE_TELEMATICS = 'Hola, quiero equipos de GPS y telemática de IronTrack Telematics para __ camiones.';
+
 /** Dominios que muestran la página pública. */
 export const HOSTS_SITIO = ['irontrack.com.ar', 'www.irontrack.com.ar'] as const;
 
@@ -226,5 +232,24 @@ export const DIA: readonly MomentoDia[] = [
     quien: 'Gerencia',
     texto:
       'Le pregunta a Iris si le conviene un flete a Asunción a 2.800 dólares. Iris hace la cuenta con los costos reales y le muestra cuánto cotizar para ganar el 30 %. Gerencia decide antes de cenar.',
+  },
+];
+
+/** Sección «IronTrack Telematics» (16/12/2026): promoción de los equipos y la plataforma propia. */
+export const TELEMATICS_SECCION = {
+  etiqueta: 'Nuevo · IronTrack Telematics',
+  titulo: 'GPS y telemática para tu flota, conectados con IronTrack desde el primer día',
+  bajada:
+    'Te proveemos los equipos, los dejamos configurados y los ves en la plataforma de IronTrack Telematics. Lo que miden entra solo a IronTrack, sin planillas ni integraciones a mano.',
+  aviso: 'IronTrack Telematics ya disponible: GPS y telemática para tu flota',
+} as const;
+
+export const TELEMATICS_BENEFICIOS: readonly { titulo: string; texto: string }[] = [
+  { titulo: 'Cada unidad en el mapa', texto: 'Dónde está, si tiene el motor en marcha y cuándo reportó por última vez.' },
+  { titulo: 'Datos del motor', texto: 'Odómetro, combustible, RPM y temperatura, según el equipo y el camión.' },
+  { titulo: 'Comandos desde la web', texto: 'Pedile al equipo su posición o su estado sin ir hasta el camión.' },
+  {
+    titulo: 'Conectado con tu gestión',
+    texto: 'Viajes, cargas y consumo se cruzan solos en IronTrack. Y como usa el estándar de la industria, también se conecta con otros sistemas.',
   },
 ];

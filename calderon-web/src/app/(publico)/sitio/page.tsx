@@ -8,6 +8,8 @@ import {
   Check,
   ClipboardX,
   Fuel,
+  Gauge,
+  MapPin,
   MessageCircle,
   Mic,
   MoonStar,
@@ -15,6 +17,7 @@ import {
   Radio,
   ReceiptText,
   Satellite,
+  Send,
   TrendingUp,
   X,
 } from 'lucide-react';
@@ -37,7 +40,11 @@ import {
   TELEMATICA_BAJADA,
   TELEMATICA_OPCIONES,
   TELEMATICA_TITULO,
+  TELEMATICS_BENEFICIOS,
+  TELEMATICS_SECCION,
+  MENSAJE_TELEMATICS,
   URL_SISTEMA,
+  URL_TELEMATICS,
   linkWhatsapp,
 } from '@/modules/sitio/contenido';
 import s from './sitio.module.css';
@@ -79,9 +86,10 @@ const MENU = [
   { a: '#combustible', texto: 'Combustible' },
   { a: '#un-dia', texto: 'Un día' },
   { a: '#iris', texto: 'Iris' },
-  { a: '#gps', texto: 'GPS y telemática' },
+  { a: '#telematics', texto: 'Equipos GPS' },
   { a: '#como-empezamos', texto: 'Cómo empezamos' },
 ] as const;
+const ICONOS_TELEMATICS = [MapPin, Gauge, Send, Plug];
 /** Las tres fugas del párrafo de combustible, una por tarjeta (las mismas palabras, sin párrafo). */
 const FUGAS = [
   { Icono: ClipboardX, texto: 'Una carga anotada de apuro' },
@@ -132,6 +140,7 @@ function Telefono() {
 
 export default function SitioPage() {
   const whatsapp = linkWhatsapp();
+  const whatsappTelematics = linkWhatsapp(MENSAJE_TELEMATICS);
 
   return (
     <div className={`${fuente.className} min-h-screen bg-white text-slate-600 antialiased [color-scheme:light] selection:bg-[#F07C1B]/25`}>
@@ -152,6 +161,13 @@ export default function SitioPage() {
             ))}
           </nav>
           <div className="flex items-center gap-1 sm:gap-3">
+            <a
+              href={URL_TELEMATICS}
+              className="inline-flex items-center gap-1.5 rounded-full px-2 py-3 text-sm font-semibold text-slate-600 hover:text-[#0B1F3A] sm:px-3"
+            >
+              <Satellite className="size-4 text-[#F07C1B]" aria-hidden />
+              Telematics
+            </a>
             <a href={`${URL_SISTEMA}/login`} className="rounded-full px-3 py-3 text-sm font-semibold text-slate-600 hover:text-[#0B1F3A]">
               Ingresar
             </a>
@@ -187,6 +203,16 @@ export default function SitioPage() {
                 {CTA}
               </a>
               <p className="mt-3.5 text-sm text-slate-500">Demo de 30 minutos por videollamada. Sin compromiso.</p>
+              <a
+                href="#telematics"
+                className="group mt-6 flex max-w-xl items-center gap-3 rounded-2xl bg-[#0B1F3A] px-4 py-3 text-sm text-white shadow-[0_14px_30px_-18px_rgba(11,31,58,0.7)] transition hover:bg-[#15335C]"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                  <Satellite className="size-5 text-[#F39A3D]" aria-hidden />
+                </span>
+                <span className="font-semibold leading-snug">{TELEMATICS_SECCION.aviso}</span>
+                <ArrowRight className="ml-auto size-4 shrink-0 transition group-hover:translate-x-0.5" aria-hidden />
+              </a>
             </div>
 
             {/* Ilustración + teléfono de Iris */}
@@ -474,6 +500,12 @@ export default function SitioPage() {
                       <p className={`text-xs font-bold uppercase tracking-[0.12em] ${i === 0 ? 'text-[#0F5FA8]' : 'text-[#F6B27A]'}`}>{o.etiqueta}</p>
                       <p className={`mt-1 text-xl font-extrabold ${i === 0 ? 'text-[#0B1F3A]' : 'text-white'}`}>{o.titulo}</p>
                       <p className="mt-1.5 text-[15px] leading-relaxed sm:text-base">{o.texto}</p>
+                      {i === 1 && (
+                        <a href="#telematics" className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-[#F6B27A] hover:text-white">
+                          Conocé IronTrack Telematics
+                          <ArrowRight className="size-4" aria-hidden />
+                        </a>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -508,6 +540,51 @@ export default function SitioPage() {
             <p className="mt-10 text-xl font-extrabold leading-snug text-[#0B1F3A] sm:text-center sm:text-2xl">
               Lo que ya tenés te dice qué pasó. IronTrack te ayuda a decidir qué hacer.
             </p>
+          </div>
+        </section>
+
+        {/* 6 bis · IronTrack Telematics (16/12/2026): equipos GPS y telemática con plataforma propia */}
+        <section id="telematics" className="scroll-mt-16 px-3 pt-3 sm:px-5 sm:pt-5">
+          <div className="relative overflow-hidden rounded-[32px] bg-[#0B1F3A] py-16 text-slate-300 sm:py-24">
+            <div className={`${CONTENEDOR} relative`}>
+              <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#F6B27A]">
+                <Satellite className="size-4" aria-hidden />
+                {TELEMATICS_SECCION.etiqueta}
+              </p>
+              <h2 className="mt-4 max-w-4xl text-[1.7rem] font-extrabold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
+                {TELEMATICS_SECCION.titulo}
+              </h2>
+              <p className="mt-5 max-w-2xl text-[17px] leading-relaxed sm:text-lg">{TELEMATICS_SECCION.bajada}</p>
+
+              <ul className="mt-10 grid gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                {TELEMATICS_BENEFICIOS.map((b, i) => {
+                  const Icono = ICONOS_TELEMATICS[i] ?? Satellite;
+                  return (
+                    <li key={b.titulo} className={`${d.aparecer} rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10 sm:p-6`}>
+                      <span className="flex size-11 items-center justify-center rounded-2xl bg-white/10">
+                        <Icono className="size-5 text-[#F39A3D]" aria-hidden />
+                      </span>
+                      <p className="mt-4 text-lg font-extrabold text-white">{b.titulo}</p>
+                      <p className="mt-1.5 text-[15px] leading-relaxed">{b.texto}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="mt-10 flex flex-col gap-3 sm:mt-12 sm:flex-row sm:items-center sm:gap-4">
+                <a href={whatsappTelematics} data-cta="telematics" className={`${BOTON} h-14 w-full whitespace-nowrap px-6 text-base sm:w-auto sm:px-8 sm:text-lg`}>
+                  <MessageCircle className="size-5" aria-hidden />
+                  Quiero equipos para mi flota
+                </a>
+                <a
+                  href={URL_TELEMATICS}
+                  className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full px-6 text-base font-bold text-white ring-1 ring-white/30 transition hover:bg-white/10 sm:w-auto"
+                >
+                  Ingresar a IronTrack Telematics
+                  <ArrowRight className="size-5" aria-hidden />
+                </a>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -553,9 +630,14 @@ export default function SitioPage() {
           <span className="font-bold text-[#0B1F3A]">
             Iron<span className="text-[#F07C1B]">Track</span> · Gestión de flotas · IronTrack Telematics
           </span>
-          <a href={`${URL_SISTEMA}/login`} className="font-semibold text-[#0F5FA8] hover:underline">
-            Ingresar al sistema
-          </a>
+          <span className="flex flex-wrap gap-x-5 gap-y-2">
+            <a href={`${URL_SISTEMA}/login`} className="font-semibold text-[#0F5FA8] hover:underline">
+              Ingresar al sistema
+            </a>
+            <a href={URL_TELEMATICS} className="font-semibold text-[#0F5FA8] hover:underline">
+              Ingresar a IronTrack Telematics
+            </a>
+          </span>
           <span>© {new Date().getFullYear()}</span>
         </div>
       </footer>
