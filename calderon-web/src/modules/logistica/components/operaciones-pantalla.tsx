@@ -66,6 +66,7 @@ import {
 } from '../queries/hooks';
 import { Lista } from './viajes-pantalla';
 import { SeguimientoOperacion } from '@/modules/chofer/components/seguimiento-operacion';
+import { CompartirSeguimiento } from './compartir-seguimiento';
 import { NombreEnlazado } from '@/shared/ui/nombre-enlazado';
 import { ConformeDescarga } from './conforme-descarga';
 
@@ -652,6 +653,8 @@ export function Detalle({ o, zona, puede, abierto, onAbrir }: { o: Operacion; zo
       {!o.transportistaId && o.estado !== 'sin_confirmar' && (
         <SeguimientoOperacion servicioId={o.servicioId} abierta={['planificado', 'en_curso'].includes(o.estado)} />
       )}
+      {/* Migración 485: enlace para que el cliente siga su carga sin usuario (no en las de fleteros: no tenemos su GPS) */}
+      {!o.transportistaId && !cerrada && o.estado !== 'sin_confirmar' && <CompartirSeguimiento servicioId={o.servicioId} zona={zona} />}
     </div>
   );
 }

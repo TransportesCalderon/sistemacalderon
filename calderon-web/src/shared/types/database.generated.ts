@@ -1223,6 +1223,10 @@ export type Database = {
     Functions: {
       // Migración 196: libro de salidas de la base operativa
       fn_libro_salidas: { Args: { p_desde: string; p_hasta: string }; Returns: Json };
+      // Migración 485: enlace de seguimiento para el cliente
+      fn_crear_enlace_seguimiento: { Args: { p_servicio: number; p_dias?: number }; Returns: Json };
+      fn_anular_enlaces_seguimiento: { Args: { p_servicio: number }; Returns: number };
+      fn_enlaces_seguimiento: { Args: { p_servicio: number }; Returns: Json };
       fn_datos_salida: { Args: { p_camion: number; p_ts?: string }; Returns: Json };
       fn_guardar_salida: {
         Args: {
@@ -2259,6 +2263,9 @@ export type Database = {
       // Migración 385: la ruta asignada al chofer, en azul en el mapa
       fn_objetivos_bono: { Args: Record<string, never>; Returns: Json };
       fn_ruta_asignada: { Args: { p_chofer: number }; Returns: Json };
+      // Migración 485: salud de los camiones (luces del tablero) y paradas del día
+      fn_salud_flota: { Args: { p_dias?: number }; Returns: Json };
+      fn_paradas_dia: { Args: { p_camion: number; p_dia?: string; p_minimo_min?: number }; Returns: Json };
       fn_clima_mapa: { Args: { p_sur: number; p_oeste: number; p_norte: number; p_este: number }; Returns: Json };
       // Migración 194: seguimiento de los viajes en curso
       fn_seguimiento_viajes: { Args: Record<string, never>; Returns: Json };
@@ -2747,6 +2754,8 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       fn_orden_carga_qr: { Args: { p_token: string }; Returns: Json };
+      /** Migración 485: la página pública del enlace de seguimiento (sin usuario). */
+      fn_seguimiento_publico: { Args: { p_token: string }; Returns: Json };
       fn_orden_carga_autorizar: { Args: { p_token: string; p_palabra: string; p_dispositivo?: string | null }; Returns: Json };
       /** Migración 288: lo único que ejecuta el usuario de un cliente (rol de base tc_cliente). */
       fn_mapa_cliente: { Args: Record<string, never>; Returns: Json };

@@ -69,6 +69,8 @@ const PAGINAS: readonly Ruta[] = [
   { prefijo: '/pizarra/rutas', pantalla: 'operacion.rutas', titulo: 'Rutas para choferes' },
   { prefijo: '/telemetria/mapa', pantalla: 'telemetria.mapa', titulo: 'Mapa de flota' },
   { prefijo: '/telemetria/ranking', pantalla: 'telemetria.sesiones', titulo: 'Ranking de choferes' },
+  // Migración 485: las luces del tablero de cada camión (Renault y Volvo), con qué hacer y la OT que abren
+  { prefijo: '/telemetria/salud', pantalla: 'telemetria.mapa', titulo: 'Salud de los camiones' },
   { prefijo: '/operacion/viajes-chofer', pantalla: 'operacion.tramos', titulo: 'Viajes de chofer' },
   { prefijo: '/operacion/costos', pantalla: 'finanzas.costos_directos', titulo: 'Costos de viajes' },
   { prefijo: '/operacion/viajes', pantalla: 'operacion.tramos', titulo: 'Viajes' },
@@ -239,7 +241,8 @@ export const RUTAS_MOVIDAS: readonly { desde: string; hasta: string }[] = [
 /** Rutas que no requieren sesión. */
 // Migración 234: /qr/<código> es la página del playero (sin usuario) para autorizar una orden de carga
 // 07/12/2026: /sitio es la página pública de IronTrack (en irontrack.com.ar se ve en «/»)
-export const RUTAS_PUBLICAS = ['/login', '/recuperar', '/auth/callback', '/api/health', '/api/publico', '/qr', '/sitio'] as const;
+// Migración 485: /seguir/<código> es el enlace de seguimiento que se le manda al cliente (sin usuario)
+export const RUTAS_PUBLICAS = ['/login', '/recuperar', '/auth/callback', '/api/health', '/api/publico', '/qr', '/sitio', '/seguir'] as const;
 
 /** Rutas que requieren sesión pero no un permiso de pantalla. */
 export const RUTAS_SIN_PANTALLA = ['/sin-acceso', '/perfil'] as const;

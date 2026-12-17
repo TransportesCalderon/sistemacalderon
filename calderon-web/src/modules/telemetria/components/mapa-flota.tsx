@@ -28,6 +28,7 @@ import { lineaDeRuta, rutaPrincipal, type RutaAsignada } from '../domain/ruta-as
 import type { ResultadoMapa } from '../domain/buscar-en-mapa';
 import { iniciarVientoAnimado } from './viento-animado';
 import { ubicarEtiquetas } from '../domain/ubicar-etiquetas';
+import { duracionTexto, type ParadaDia } from '../domain/salud.types';
 
 /** Migración 112: verde en marcha, rojo apagado, gris sin señal o sin dato del motor (el estado lo decide la base). */
 const COLOR: Record<EstadoMotor, string> = { en_marcha: '#16a34a', apagado: '#dc2626', sin_senal: '#94a3b8', sin_dato: '#94a3b8' };
@@ -109,6 +110,7 @@ export function MapaFlota({
   zonaHoraria,
   verCelulares,
   onVerCelulares,
+  paradas = [],
 }: {
   camiones: CamionEnVivo[];
   /** Migración 84: estela, chofer, viaje y operación de cada camión. */
@@ -123,6 +125,8 @@ export function MapaFlota({
   /** 17/11/2026: botón para mostrar u ocultar los celulares de los choferes (de entrada, ocultos). */
   verCelulares?: boolean;
   onVerCelulares?: (ver: boolean) => void;
+  /** Migración 485: las paradas de hoy del camión elegido (números violetas sobre el mapa). */
+  paradas?: ParadaDia[];
 }) {
   const marco = useRef<HTMLDivElement>(null);
   const div = useRef<HTMLDivElement>(null);
@@ -178,6 +182,8 @@ export function MapaFlota({
       })
     : [];
   const firmaRutas = rutasDeTodos.map((x) => `${x.chofer}:${x.ruta.id}:${x.ruta.camino?.length ?? 0}`).join(',');
+  // Migración 485: se redibuja solo si cambian las paradas (no en cada render)
+  const firmaParadas = paradas.map((p) => `${p.n}:${p.desde}:${p.minutos}:${p.sigue}`).join(',');
 
   // Crea el mapa una sola vez
   useEffect(() => {
@@ -228,7 +234,7 @@ export function MapaFlota({
     if (!mapa.current) return;
     void import('leaflet').then((L) => dibujar(L));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camiones, detalles, celulares, seleccionado, agrupar, rutaQ.data, firmaRutas]);
+  }, [camiones, detalles, celulares, seleccionado, agrupar, rutaQ.data, firmaRutas, firmaParadas]);
 
   // Migración 182: al prender una capa se pide el clima de la zona que se ve
   useEffect(() => {
@@ -445,6 +451,7 @@ export function MapaFlota({
       ...celulares.map((c) => ({ lat: c.latitud, lng: c.longitud, celular: c })),
     ];
     dibujarRuta(L, g);
+    dibujarParadas(L, g);
     if (!agrupar) {
       dibujarEstelas(L, g, porCamion);
       dibujarDesagrupados(L, m, g, items, porCamion);
@@ -522,6 +529,26 @@ export function MapaFlota({
         .bindTooltip(`${i + 1} · ${escapar(p.nombre)}`, { direction: 'top', offset: [0, -10] })
         .addTo(g);
     });
+  }
+
+  /** Migración 485: las paradas de hoy del camión elegido, numeradas en violeta (las mismas de la lista de abajo). */
+  function dibujarParadas(L: typeof import('leaflet'), g: LayerGroup) {
+    if (seleccionado === null) return;
+    for (const p of paradas) {
+      const icono = L.divIcon({
+        className: '',
+        html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#7c3aed;color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);font:700 11px/1 system-ui,sans-serif">${p.n}</span>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+      const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { timeZone: zonaHoraria, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      L.marker([p.latitud, p.longitud], { icon: icono, zIndexOffset: 150, keyboard: false })
+        .bindTooltip(
+          `Parada ${p.n} · ${escapar(p.lugar ?? 'sin lugar conocido')}<br>${hora(p.desde)} a ${p.sigue ? 'ahora' : hora(p.hasta)} · ${duracionTexto(p.minutos)}${p.motorMin > 0 ? ` · ${duracionTexto(p.motorMin)} con el motor en marcha` : ''}`,
+          { direction: 'top', offset: [0, -10] },
+        )
+        .addTo(g);
+    }
   }
 
   /** Migración 385: encuadra la ruta asignada entera (del punto 1 al último). */
