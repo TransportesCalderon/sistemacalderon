@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esLinkCorto, esLinkDeMaps, leerLinkMaps, linkCompleto, linkDesde, parsearRutaChofer, siguientePunto, type PuntoRuta } from '@/modules/logistica/domain/rutas';
+import { esLinkCorto, esLinkDeMaps, leerLinkMaps, linkCompleto, linkDesde, paradasDelTelefono, parsearRutaChofer, siguientePunto, type PuntoRuta } from '@/modules/logistica/domain/rutas';
 import { parsearMisCargas } from '@/modules/chofer/domain/chofer.types';
 import { pantallaDeRuta } from '@/modules/core/navigation/rutas';
 
@@ -29,6 +29,14 @@ describe('rutas para los choferes (migración 135)', () => {
     expect(esLinkDeMaps('http://maps.app.goo.gl/abc')).toBe(false);
   });
 
+  it('si se desvía a mitad de la ruta, sigue hacia adelante (no lo manda a la parada que ya pasó)', () => {
+    const recta = Array.from({ length: 5 }, (_, i) => P(`R${i}`, -33, -70 + i * 0.5));
+    // A 10 km al costado del tramo R2→R3, a mitad de camino: la próxima es R3
+    expect(siguientePunto(recta, { lat: -33.09, lng: -68.75 })).toBe(3);
+    // Antes de empezar (lejos, antes de la partida): desde la partida
+    expect(siguientePunto(recta, { lat: -33, lng: -70.5 })).toBe(0);
+  });
+
   it('retoma desde donde está el chofer: saltea las paradas que ya pasó', () => {
     expect(siguientePunto(ruta, null)).toBe(0); // sin ubicación: desde la partida
     expect(siguientePunto(ruta, { lat: -33.0, lng: -72.3 })).toBe(0); // todavía no llegó a la partida
@@ -44,14 +52,20 @@ describe('rutas para los choferes (migración 135)', () => {
     );
   });
 
-  it('con muchos puntos el link igual va hasta el último, con la próxima parada y otras repartidas', () => {
+  it('con muchos puntos el link igual va hasta el último, con las próximas paradas seguidas', () => {
     const larga = Array.from({ length: 14 }, (_, i) => P(`P${i}`, -33 + i * 0.01, -70));
     const l = linkDesde(larga, 1)!;
     expect(l.paradas).toBe(3);
     expect(l.hasta.nombre).toBe('P13');
     expect(l.tramoFinal).toBe(true);
-    // Paradas: P1 (la próxima), P7 y P12 (repartidas), destino P13
-    expect(l.url).toBe('https://www.google.com/maps/dir/?api=1&destination=-32.87,-70&waypoints=-32.99,-70%7C-32.93,-70%7C-32.88,-70&travelmode=driving');
+    expect(l.quedanSinMarcar).toBe(9);
+    // 17/12/2026 · iPhone: P1, P2 y P3 (las próximas, seguidas), destino P13
+    expect(l.url).toBe('https://www.google.com/maps/dir/?api=1&destination=-32.87,-70&waypoints=-32.99,-70%7C-32.98,-70%7C-32.97,-70&travelmode=driving');
+    // Android: hasta 9 seguidas (P1 … P9)
+    const a = linkDesde(larga, 1, paradasDelTelefono('Mozilla/5.0 (Linux; Android 14)'))!;
+    expect(a.paradas).toBe(9);
+    expect(a.quedanSinMarcar).toBe(3);
+    expect(paradasDelTelefono('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toBe(3);
     expect(linkCompleto(ruta)).toBe('https://www.google.com/maps/dir/-33.59,-71.61/-33.45,-70.66/-32.83,-70.6/-32.89,-68.84');
   });
 

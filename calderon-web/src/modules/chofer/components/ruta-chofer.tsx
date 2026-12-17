@@ -6,7 +6,7 @@ import { ErrorBase } from '@/modules/combustible/components/comun/ui';
 import { llegueMiDestino } from '@/modules/logistica/actions/rutas.actions';
 import type { ErrorAccion } from '@/server/actions/result';
 import { useInvalidar } from '@/shared/query/invalidar';
-import { linkDesde, siguientePunto, type PuntoRuta } from '@/modules/logistica/domain/rutas';
+import { linkDesde, paradasDelTelefono, siguientePunto, type PuntoRuta } from '@/modules/logistica/domain/rutas';
 import { cn } from '@/shared/lib/cn';
 
 type Pos = { lat: number; lng: number };
@@ -46,7 +46,9 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
   }, [ubicar]);
 
   const [buscando, setBuscando] = useState(false);
-  const link = linkDesde(ruta.puntos, siguientePunto(ruta.puntos, pos));
+  // 17/12/2026: las próximas paradas seguidas (9 en Android, 3 en iPhone) para que Google siga el camino de Telemetría
+  const maxParadas = paradasDelTelefono(typeof navigator === 'undefined' ? null : navigator.userAgent);
+  const link = linkDesde(ruta.puntos, siguientePunto(ruta.puntos, pos), maxParadas);
   if (!link) return null;
 
   /** Al tocar: la posición de ESTE momento, y Google Maps desde ahí hasta el último punto. */
@@ -57,7 +59,7 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
     const abrir = (p: Pos | null) => {
       setBuscando(false);
       if (p) setPos(p);
-      const l = linkDesde(ruta.puntos, siguientePunto(ruta.puntos, p ?? pos)) ?? link;
+      const l = linkDesde(ruta.puntos, siguientePunto(ruta.puntos, p ?? pos), maxParadas) ?? link;
       window.location.assign(l.url);
     };
     navigator.geolocation.getCurrentPosition(
@@ -91,7 +93,11 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
       >
         <Navigation className="size-5" /> {buscando ? 'Buscando dónde estás…' : 'Continuar viaje'}
       </a>
-      <p className="text-xs text-tinta-suave">Te lleva desde donde estás hasta el final de la ruta. Si se cerró Google Maps, tocá «Continuar viaje» de nuevo.</p>
+      <p className="text-xs text-tinta-suave">
+        Te lleva desde donde estás hasta el final de la ruta, por las próximas paradas. Si te desviaste, Google te hace volver o se cerró
+        Google Maps, tocá «Continuar viaje» de nuevo: arma la ruta otra vez desde donde estás
+        {link.quedanSinMarcar > 0 ? ', con las paradas que siguen' : ''}.
+      </p>
 
       {/* Migración 158: al llegar al destino (también lo detecta el GPS). El chofer no ve si hay otras rutas cargadas. */}
       <LlegueAlDestino />

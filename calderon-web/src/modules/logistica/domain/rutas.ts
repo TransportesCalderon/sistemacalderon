@@ -254,9 +254,12 @@ export function siguientePunto(puntos: PuntoRuta[], pos: { lat: number; lng: num
   }
   const p0 = puntos[0];
   if (mejor === 1 && tMejor <= 0 && p0 && ubicado(p0) && medirTramo(pos, p0, p0).d > ALCANZADO_M) return 0;
-  // Lejos de la ruta (todavía no la empezó, p. ej. está en la base, o se desvió mucho): que vaya al
-  // comienzo del tramo más cercano. Antes iba al final de ese tramo y se salteaba la primera parada.
-  if (menor > FUERA_M) return mejor - 1;
+  // Lejos de la ruta:
+  //  · todavía no la empezó (queda antes del tramo más cercano, p. ej. está en la base): al comienzo de ese tramo,
+  //    para no saltear la primera parada;
+  //  · se desvió a mitad de un tramo (17/12/2026): sigue hacia adelante, al final de ese tramo. Antes también lo
+  //    mandaba al comienzo y Google Maps lo hacía volver a una parada que ya había pasado.
+  if (menor > FUERA_M) return tMejor <= 0 ? mejor - 1 : mejor;
   return mejor;
 }
 
@@ -266,38 +269,44 @@ export interface LinkNavegacion {
   hasta: PuntoRuta;
   tramoFinal: boolean;
   paradas: number;
+  /** 17/12/2026: paradas de la ruta que no entraron en este link (se mandan al volver a tocar «Continuar viaje»). */
+  quedanSinMarcar: number;
 }
 
 /** 09/11/2026: paradas intermedias que se mandan al celular (en iPhone la app solo respeta pocas). */
 export const PARADAS_CELULAR = 3;
+/** 17/12/2026: Google Maps en Android acepta hasta 9 paradas intermedias en el link. */
+export const PARADAS_ANDROID = MAX_PARADAS_LINK;
+
+/** Cuántas paradas intermedias se le mandan a este teléfono: 3 en iPhone, 9 en el resto (Android). */
+export function paradasDelTelefono(userAgent: string | null | undefined): number {
+  return /iPhone|iPad|iPod/i.test(userAgent ?? '') ? PARADAS_CELULAR : PARADAS_ANDROID;
+}
 
 /**
  * Link de Google Maps desde la ubicación del teléfono («Tu ubicación») hasta el ÚLTIMO punto de la ruta.
  * 09/11/2026: el formato /maps/dir//a/b/c… en iPhone se quedaba con los dos primeros puntos y el chofer
  * terminaba navegando hasta una parada intermedia. Ahora va con «destination» = el último punto (eso lo
- * respetan siempre Android y iPhone) y hasta 3 paradas intermedias: la próxima y otras repartidas a lo
- * largo de lo que falta, para que Google siga el camino de la ruta.
+ * respetan siempre Android y iPhone).
+ * 17/12/2026: las paradas intermedias son las PRÓXIMAS, seguidas (hasta 9 en Android, 3 en iPhone). Antes eran la
+ * próxima y otras repartidas: entre una y otra Google elegía su propio camino (no el de Telemetría) y, si el chofer
+ * se iba por otro lado, lo hacía volver a buscar una parada lejana. Cuando las pasa, «Continuar viaje» manda las
+ * siguientes.
  */
-export function linkDesde(puntos: PuntoRuta[], desde: number): LinkNavegacion | null {
+export function linkDesde(puntos: PuntoRuta[], desde: number, maxParadas: number = PARADAS_CELULAR): LinkNavegacion | null {
   const faltan = puntos.slice(Math.max(0, Math.min(desde, puntos.length - 1))).filter(ubicado);
   if (faltan.length === 0) return null;
   const destino = faltan[faltan.length - 1]!;
   const intermedias = faltan.slice(0, -1);
-  let paradas: PuntoRuta[];
-  if (intermedias.length <= PARADAS_CELULAR) {
-    paradas = intermedias;
-  } else {
-    // La próxima siempre; las demás repartidas en lo que queda
-    const idx = new Set<number>([0]);
-    for (let k = 1; k < PARADAS_CELULAR; k++) idx.add(Math.round((k * (intermedias.length - 1)) / (PARADAS_CELULAR - 1)));
-    paradas = [...idx].sort((x, y) => x - y).map((i) => intermedias[i]!);
-  }
+  const tope = Math.max(1, Math.min(maxParadas, MAX_PARADAS_LINK));
+  const paradas: PuntoRuta[] = intermedias.slice(0, tope);
   const q = `destination=${coord(destino)}${paradas.length ? `&waypoints=${paradas.map(coord).join('%7C')}` : ''}&travelmode=driving`;
   return {
     url: `https://www.google.com/maps/dir/?api=1&${q}`,
     hasta: destino,
     tramoFinal: true,
     paradas: paradas.length,
+    quedanSinMarcar: intermedias.length - paradas.length,
   };
 }
 
