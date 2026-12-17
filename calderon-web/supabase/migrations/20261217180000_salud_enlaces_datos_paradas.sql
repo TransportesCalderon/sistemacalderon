@@ -44,7 +44,7 @@ INSERT INTO tel.luz_tipo (codigo, nombre, que_hacer, clase, orden) VALUES
  ('WORN_BRAKE_LININGS', 'Pastillas de freno gastadas', 'Programar el cambio de pastillas.', 'mantenimiento', 6),
  ('ENGINE_MIL_INDICATOR', 'Falla del motor (luz MIL)', 'El motor informa una falla. Pasar el escáner en el taller.', 'mantenimiento', 7),
  ('ENGINE_EMISSION_FAILURE', 'Falla de emisiones', 'Si no se arregla, el camión puede perder potencia. Revisar en el taller.', 'mantenimiento', 8),
- ('GENERAL_FAILURE', 'Falla general', 'El camión informa una falla. Revisar el mensaje del tablero y avisar al taller.', 'mantenimiento', 9),
+ ('GENERAL_FAILURE', 'Falla general', 'El camión informa una falla. Revisar el mensaje del tablero y avisar al taller.', 'aviso', 9),
  ('ENGINE_OIL', 'Presión de aceite', 'Presión de aceite baja. Detener el motor apenas sea seguro y llamar al taller.', 'mantenimiento', 10),
  ('ENGINE_OIL_LEVEL', 'Nivel de aceite', 'Falta aceite. Controlar y completar antes de seguir.', 'mantenimiento', 11),
  ('ENGINE_OIL_TEMPERATURE', 'Temperatura del aceite', 'Aceite caliente. Bajar la exigencia y avisar al taller si sigue.', 'mantenimiento', 12),
