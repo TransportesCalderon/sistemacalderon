@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createAction } from '@/server/actions/create-action';
 import { enlaceSeguimientoRepository } from '../repositories/enlace-seguimiento.repository';
 
-/** Migración 485 · Lo puede pedir quien ve las operaciones; la base exige Operaciones, Comercial, Telemetría, Gerencia o TI. */
+/** Migración 486 · Lo puede pedir quien ve las operaciones; la base exige Operaciones, Comercial, Telemetría, Gerencia o TI. */
 const PERMISOS = ['operacion.servicios:editar', 'operacion.tramos:editar', 'telemetria.mapa:ver'] as const;
 
 export const crearEnlaceSeguimiento = createAction({

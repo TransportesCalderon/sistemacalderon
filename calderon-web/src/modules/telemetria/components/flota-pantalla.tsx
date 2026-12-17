@@ -38,7 +38,7 @@ export function FlotaPantalla({ enPizarra = false, pantallaCompleta = false }: {
   const [elegido, setElegido] = useState<number | null>(null);
   const [minutos, setMinutos] = useState(120);
   const mapa = useMapaFlota(minutos);
-  // Migración 485: las paradas de hoy del camión elegido (lista debajo del mapa y números en el mapa)
+  // Migración 486: las paradas de hoy del camión elegido (lista debajo del mapa y números en el mapa)
   const paradasQ = useParadasDia(elegido);
   const paradasHoy = elegido !== null ? (paradasQ.data?.paradas ?? []) : [];
   const detalles = mapa.data ?? [];

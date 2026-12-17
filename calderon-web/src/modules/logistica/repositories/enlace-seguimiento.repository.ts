@@ -13,7 +13,7 @@ export interface EstadoEnlaces {
   venceEn: string | null;
 }
 
-/** Migración 485 · Enlaces para que el cliente siga su carga sin usuario. La base controla quién y cuándo. */
+/** Migración 486 · Enlaces para que el cliente siga su carga sin usuario. La base controla quién y cuándo. */
 export const enlaceSeguimientoRepository = (db: Db) => ({
   async estado(servicioId: number): Promise<EstadoEnlaces | null> {
     const { data, error } = await db.schema('ops').rpc('fn_enlaces_seguimiento', { p_servicio: servicioId });

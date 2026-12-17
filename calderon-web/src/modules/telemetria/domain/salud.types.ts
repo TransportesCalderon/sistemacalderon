@@ -1,5 +1,5 @@
 /**
- * Migración 485 · Salud de los camiones (luces del tablero que mandan Renault y Volvo) y paradas del día.
+ * Migración 486 · Salud de los camiones (luces del tablero que mandan Renault y Volvo) y paradas del día.
  * La base calcula todo; acá solo se convierten tipos.
  */
 

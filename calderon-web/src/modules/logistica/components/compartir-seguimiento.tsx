@@ -14,7 +14,7 @@ const fecha = (iso: string, zona: string) =>
   new Date(iso).toLocaleString('es-AR', { timeZone: zona, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /**
- * Migración 485 · Enlace para que el cliente vea dónde está su carga, sin usuario ni clave. Solo muestra la posición
+ * Migración 486 · Enlace para que el cliente vea dónde está su carga, sin usuario ni clave. Solo muestra la posición
  * (sin el chofer), deja de mostrarla al entregarse la carga y se vence solo. El enlace se ve una sola vez al crearlo.
  */
 export function CompartirSeguimiento({ servicioId, zona }: { servicioId: number; zona: string }) {

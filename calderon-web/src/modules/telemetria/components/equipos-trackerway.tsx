@@ -13,6 +13,7 @@ import { BOTON_PRIMARIO, CONTROL_FILTRO } from '@/shared/ui/clases';
 import { haceTexto, minutosDesde } from '../domain/flota.types';
 import { DATOS_MOTOR, estadoEquipo, type CamionParaEnlazar, type EquipoTrackerway, type EstadoEquipo } from '../domain/trackerway.types';
 import { useBuscarEquiposTrackerway, useEnlazarEquipoTrackerway, useImportarEquipoTrackerway, usePanelTrackerway } from '../queries/hooks';
+import { TodosLosEquipos } from './equipos-gps';
 
 const ESTADO: Record<EstadoEquipo, { texto: string; tono: Tono }> = {
   se_trae: { texto: 'Se trae', tono: 'exito' },
@@ -22,7 +23,8 @@ const ESTADO: Record<EstadoEquipo, { texto: string; tono: Tono }> = {
 };
 
 /**
- * Configuración > Equipos GPS (migración 72): los equipos Teltonika de Trackerway.
+ * Configuración > Equipos GPS. Migración 485: arriba, todos los equipos (Renault, Volvo, Trackerway,
+ * IronTrack Telematics) con «Se ve / Oculto» en el mapa. Abajo, lo propio de Trackerway (migración 72): los equipos Teltonika.
  * Se enlaza cada equipo con su camión y se marca cuáles se traen. Los Renault y Volvo
  * que también tienen equipo en Trackerway siguen llegando por su propia conexión.
  */
@@ -41,14 +43,21 @@ export function EquiposTrackerwayPantalla() {
 
   return (
     <div className="space-y-5">
-      <Encabezado titulo="Equipos GPS (Trackerway)" subtitulo="Configuración">
+      <Encabezado titulo="Equipos GPS" subtitulo="Configuración">
         {puedeCambiar && (
           <button type="button" className={BOTON_PRIMARIO} disabled={buscar.isPending} onClick={() => ejecutar(buscar.mutateAsync({}))}>
-            {buscar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />} Buscar equipos
+            {buscar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />} Buscar equipos de Trackerway
           </button>
         )}
       </Encabezado>
 
+      <p className="text-sm text-tinta-suave">
+        Todos los equipos GPS de la flota: Renault, Volvo, Trackerway e IronTrack Telematics. Desde acá elegís qué camiones se ven en el mapa.
+      </p>
+
+      <TodosLosEquipos puedeCambiar={puedeCambiar} zonaHoraria={zonaHoraria} />
+
+      <h2 className="pt-2 text-base font-semibold text-tinta">Trackerway: qué equipos se traen</h2>
       <p className="text-sm text-tinta-suave">
         Acá elegís qué camiones con GPS Teltonika se traen de Trackerway. Los Renault y Volvo siguen llegando por su propia conexión y no se traen
         de acá. Los datos se actualizan solos cada 2 minutos.
@@ -73,7 +82,7 @@ export function EquiposTrackerwayPantalla() {
               }
             />
           ) : (
-            <Seccion titulo={`Equipos (${data.equipos.length})`}>
+            <Seccion titulo={`Equipos de Trackerway (${data.equipos.length})`}>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[960px] text-sm">
                   <thead className="border-y border-borde bg-fondo">

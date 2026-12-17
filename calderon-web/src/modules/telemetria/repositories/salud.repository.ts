@@ -4,7 +4,7 @@ import { parsearParadasDia, parsearSalud, type ParadasDia, type SaludFlota } fro
 /** La base todavía no tiene la función (no se corrió la migración 485): la pantalla avisa o no muestra el bloque. */
 const noEsta = (e: { code?: string } | null) => e?.code === 'PGRST202' || e?.code === '42883';
 
-/** Migración 485 · Salud de los camiones y paradas del día. */
+/** Migración 486 · Salud de los camiones y paradas del día. */
 export const saludRepository = (db: Db) => ({
   async salud(dias = 30): Promise<SaludFlota | null> {
     const { data, error } = await db.schema('tel').rpc('fn_salud_flota', { p_dias: dias });

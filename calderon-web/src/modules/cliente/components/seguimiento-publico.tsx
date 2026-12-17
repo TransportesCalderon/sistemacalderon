@@ -64,7 +64,7 @@ const MENSAJE: Record<Exclude<Seguimiento['estado'], 'en_viaje'>, string> = {
 };
 
 /**
- * Migración 485 · Página pública del enlace de seguimiento (sin usuario): dónde está la carga del cliente.
+ * Migración 486 · Página pública del enlace de seguimiento (sin usuario): dónde está la carga del cliente.
  * Solo la posición, el tractor y los datos de su carga (sin el chofer). Se actualiza sola cada minuto.
  */
 export function SeguimientoPublico({ token }: { token: string }) {

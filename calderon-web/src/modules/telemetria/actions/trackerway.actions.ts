@@ -27,3 +27,11 @@ export const importarEquipoTrackerway = createAction({
   handler: (d, { db }) => trackerwayRepository(db).importar(d.imei, d.importar),
   invalida: () => RUTA,
 });
+
+/** Migración 485: mostrar u ocultar el camión del equipo en el mapa (Renault, Volvo, Trackerway, IronTrack). */
+export const cambiarEquipoEnMapa = createAction({
+  permiso: 'telemetria.calidad:editar',
+  schema: z.object({ id: z.string().min(1), enMapa: z.boolean() }),
+  handler: (d, { db }) => trackerwayRepository(db).enMapa(d.id, d.enMapa),
+  invalida: () => ({ paths: ['/telemetria/equipos', '/ajustes/integraciones/equipos'] }),
+});

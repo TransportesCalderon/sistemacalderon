@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Seguimiento de tu carga', robots: { 
 type Props = { params: Promise<{ token: string }> };
 
 /**
- * Migración 485 · Enlace de seguimiento que se le manda al cliente (sin usuario): dónde está su carga.
+ * Migración 486 · Enlace de seguimiento que se le manda al cliente (sin usuario): dónde está su carga.
  * La base decide todo con el código del enlace (public.fn_seguimiento_publico).
  */
 export default async function Pagina({ params }: Props) {

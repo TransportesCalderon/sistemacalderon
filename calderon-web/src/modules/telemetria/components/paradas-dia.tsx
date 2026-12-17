@@ -9,7 +9,7 @@ const hora = (iso: string, zona: string) =>
   new Date(iso).toLocaleTimeString('es-AR', { timeZone: zona, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /**
- * Migración 485 · Las paradas de hoy del camión elegido en el mapa: dónde (lugar conocido o «a X km de …»), cuánto
+ * Migración 486 · Las paradas de hoy del camión elegido en el mapa: dónde (lugar conocido o «a X km de …»), cuánto
  * tiempo y cuánto estuvo con el motor en marcha. Los números coinciden con los del mapa.
  */
 export function ParadasDelDia({

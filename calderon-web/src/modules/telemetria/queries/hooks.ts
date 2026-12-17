@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } f
 import { REFRESCO } from '@/shared/query/frescura';
 import { browserDb } from '@/shared/supabase/browser';
 import { importarTelemetriaAhora } from '../actions/flota.actions';
-import { buscarEquiposTrackerway, enlazarEquipoTrackerway, importarEquipoTrackerway } from '../actions/trackerway.actions';
+import { buscarEquiposTrackerway, cambiarEquipoEnMapa, enlazarEquipoTrackerway, importarEquipoTrackerway } from '../actions/trackerway.actions';
 import type { ZonaMapa } from '../domain/clima.types';
 import { conduccionRepository } from '../repositories/conduccion.repository';
 import { flotaRepository } from '../repositories/flota.repository';
@@ -54,6 +54,11 @@ function useCambioTrackerway<A, R>(fn: (a: A) => Promise<R>) {
 export const useBuscarEquiposTrackerway = () => useCambioTrackerway(buscarEquiposTrackerway);
 export const useEnlazarEquipoTrackerway = () => useCambioTrackerway(enlazarEquipoTrackerway);
 export const useImportarEquipoTrackerway = () => useCambioTrackerway(importarEquipoTrackerway);
+
+// Migración 485: todos los equipos GPS y si cada camión se ve en el mapa
+export const useEquiposGps = () =>
+  useQuery({ queryKey: ['telemetria', 'equipos-gps'] as const, queryFn: () => trackerwayRepository(browserDb()).equiposGps(), staleTime: 30_000 });
+export const useEquipoEnMapa = () => useCambioTrackerway(cambiarEquipoEnMapa);
 
 /** Migración 89: litros que faltaban para llenar el camión a esa fecha y hora (sin fecha, ahora). */
 export const useLitrosSugeridos = (camionId: number | null, fechaHora: string | null) =>

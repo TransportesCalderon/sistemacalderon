@@ -1,5 +1,5 @@
 -- =====================================================================================
--- Migración 485 · Salud del camión, enlace de seguimiento, datos imposibles y paradas del día (17/12/2026)
+-- Migración 486 · Salud del camión, enlace de seguimiento, datos imposibles y paradas del día (17/12/2026)
 -- =====================================================================================
 -- Pedido: «hagamos 1, 2, 3 y 4» (ideas de IronTrack Telematics llevadas a IronTrack GF):
 --   1) Salud del camión: las luces del tablero que ya mandan Renault y Volvo (tel.lectura.testigos, registros con
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS tel.luz_tipo (
     clase      text NOT NULL CHECK (clase IN ('uso', 'aviso', 'mantenimiento')),
     orden      integer NOT NULL DEFAULT 100
 );
-COMMENT ON TABLE tel.luz_tipo IS 'Migración 485: luces del tablero (rFMS). uso = normal, no se muestra; aviso = se muestra; mantenimiento = se muestra y abre OT si sigue encendida';
+COMMENT ON TABLE tel.luz_tipo IS 'Migración 486: luces del tablero (rFMS). uso = normal, no se muestra; aviso = se muestra; mantenimiento = se muestra y abre OT si sigue encendida';
 
 INSERT INTO tel.luz_tipo (codigo, nombre, que_hacer, clase, orden) VALUES
  ('BRAKE_MALFUNCTION', 'Falla de frenos', 'Falla en los frenos. Indicar al chofer que detenga el camión en un lugar seguro y llame al taller.', 'mantenimiento', 1),
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS tel.luz_tablero (
     ot_id        bigint REFERENCES mae.orden_trabajo (id) ON DELETE SET NULL,
     creado_en    timestamptz NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE tel.luz_tablero IS 'Migración 485: luces del tablero encendidas (desde/hasta), con la OT que abrieron';
+COMMENT ON TABLE tel.luz_tablero IS 'Migración 486: luces del tablero encendidas (desde/hasta), con la OT que abrieron';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_luz_tablero_abierta ON tel.luz_tablero (camion_id, codigo, color) WHERE hasta IS NULL;
 CREATE INDEX IF NOT EXISTS ix_luz_tablero_camion ON tel.luz_tablero (camion_id, desde DESC);
 
@@ -231,7 +231,7 @@ CREATE TABLE IF NOT EXISTS tel.lectura_descarte (
     creado_en  timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (camion_id, ts, motivo)
 );
-COMMENT ON TABLE tel.lectura_descarte IS 'Migración 485: lecturas imposibles que se descartaron (calidad 0) o se corrigieron (contador borrado), con el valor original';
+COMMENT ON TABLE tel.lectura_descarte IS 'Migración 486: lecturas imposibles que se descartaron (calidad 0) o se corrigieron (contador borrado), con el valor original';
 
 CREATE OR REPLACE FUNCTION tel.fn_distancia_km(lat1 numeric, lon1 numeric, lat2 numeric, lon2 numeric)
 RETURNS numeric LANGUAGE sql IMMUTABLE PARALLEL SAFE
@@ -489,7 +489,7 @@ CREATE TABLE IF NOT EXISTS ops.enlace_seguimiento (
     visitas        integer NOT NULL DEFAULT 0,
     ultima_visita  timestamptz
 );
-COMMENT ON TABLE ops.enlace_seguimiento IS 'Migración 485: enlaces para que el cliente vea dónde está su carga, sin usuario';
+COMMENT ON TABLE ops.enlace_seguimiento IS 'Migración 486: enlaces para que el cliente vea dónde está su carga, sin usuario';
 CREATE INDEX IF NOT EXISTS ix_enlace_seguimiento_servicio ON ops.enlace_seguimiento (servicio_id);
 
 CREATE OR REPLACE FUNCTION ops.fn_crear_enlace_seguimiento(p_servicio bigint, p_dias integer DEFAULT 15)
@@ -624,6 +624,7 @@ BEGIN
     END LOOP;
 END $do$;
 
+NOTIFY pgrst, 'reload schema';
 COMMIT;
 
 -- ===================================== PARTE 2 =====================================
@@ -641,25 +642,25 @@ END $do$;
 
 -- Prueba interna (se deshace): un enlace de una operación en curso se lee por la página pública
 DO $do$
-DECLARE v_srv bigint; v_cli bigint; v_tok text := 'PruebaEnlace485_abcdefghij'; r jsonb;
+DECLARE v_srv bigint; v_cli bigint; v_tok text := 'PruebaEnlace486_abcdefghij'; r jsonb;
 BEGIN
     SELECT s.id, s.cliente_id INTO v_srv, v_cli FROM ops.servicio_comercial s
      WHERE s.eliminado_en IS NULL AND s.estado NOT IN ('entregado', 'facturado', 'cancelado') ORDER BY s.id DESC LIMIT 1;
-    IF v_srv IS NULL THEN RAISE NOTICE 'Prueba 485: no hay operaciones abiertas'; RETURN; END IF;
+    IF v_srv IS NULL THEN RAISE NOTICE 'Prueba 486: no hay operaciones abiertas'; RETURN; END IF;
     BEGIN
         INSERT INTO ops.enlace_seguimiento (token_hash, servicio_id, cliente_id, vence_en)
         VALUES (encode(sha256(convert_to(v_tok, 'UTF8')), 'hex'), v_srv, v_cli, now() + interval '1 day');
         r := public.fn_seguimiento_publico(v_tok);
-        RAISE NOTICE 'Prueba 485: %', r;
-        IF r ->> 'estado' NOT IN ('en_viaje', 'sin_salir') THEN RAISE EXCEPTION 'Prueba 485 falló: %', r; END IF;
-        IF public.fn_seguimiento_publico('PruebaEnlace485_otracosa') ->> 'estado' <> 'no_existe' THEN RAISE EXCEPTION 'Prueba 485 falló: token ajeno'; END IF;
-        RAISE EXCEPTION 'deshacer_prueba_485';
+        RAISE NOTICE 'Prueba 486: %', r;
+        IF r ->> 'estado' NOT IN ('en_viaje', 'sin_salir') THEN RAISE EXCEPTION 'Prueba 486 falló: %', r; END IF;
+        IF public.fn_seguimiento_publico('PruebaEnlace486_otracosa') ->> 'estado' <> 'no_existe' THEN RAISE EXCEPTION 'Prueba 486 falló: token ajeno'; END IF;
+        RAISE EXCEPTION 'deshacer_prueba_486';
     EXCEPTION WHEN OTHERS THEN
-        IF SQLERRM <> 'deshacer_prueba_485' THEN RAISE; END IF;
+        IF SQLERRM <> 'deshacer_prueba_486' THEN RAISE; END IF;
     END;
 END $do$;
 
-SELECT 'migración 485 aplicada' AS que,
+SELECT 'migración 486 aplicada' AS que,
        (SELECT count(*) FROM tel.luz_tablero WHERE hasta IS NULL) AS luces_encendidas_ahora,
        (SELECT count(DISTINCT z.camion_id) FROM tel.luz_tablero z JOIN tel.luz_tipo t ON t.codigo = z.codigo AND t.clase = 'mantenimiento'
          WHERE z.hasta IS NULL AND z.color IN ('RED', 'YELLOW') AND z.cuenta_desde <= now() - interval '24 hours') AS camiones_que_abriran_ot,

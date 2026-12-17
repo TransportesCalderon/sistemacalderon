@@ -15,7 +15,7 @@ import { useSaludFlota } from '../queries/salud.hooks';
 const minutosDesde = (iso: string, hasta?: string) => (new Date(hasta ?? Date.now()).getTime() - new Date(iso).getTime()) / 60_000;
 
 /**
- * Migración 485 · Salud de los camiones: las luces del tablero que mandan Renault y Volvo, con qué hacer en cada caso.
+ * Migración 486 · Salud de los camiones: las luces del tablero que mandan Renault y Volvo, con qué hacer en cada caso.
  * Las de mantenimiento que siguen encendidas más de un día abren solas una orden de trabajo.
  */
 export function SaludFlota() {

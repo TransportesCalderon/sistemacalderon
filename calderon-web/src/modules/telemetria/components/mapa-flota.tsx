@@ -125,7 +125,7 @@ export function MapaFlota({
   /** 17/11/2026: botón para mostrar u ocultar los celulares de los choferes (de entrada, ocultos). */
   verCelulares?: boolean;
   onVerCelulares?: (ver: boolean) => void;
-  /** Migración 485: las paradas de hoy del camión elegido (números violetas sobre el mapa). */
+  /** Migración 486: las paradas de hoy del camión elegido (números violetas sobre el mapa). */
   paradas?: ParadaDia[];
 }) {
   const marco = useRef<HTMLDivElement>(null);
@@ -182,7 +182,7 @@ export function MapaFlota({
       })
     : [];
   const firmaRutas = rutasDeTodos.map((x) => `${x.chofer}:${x.ruta.id}:${x.ruta.camino?.length ?? 0}`).join(',');
-  // Migración 485: se redibuja solo si cambian las paradas (no en cada render)
+  // Migración 486: se redibuja solo si cambian las paradas (no en cada render)
   const firmaParadas = paradas.map((p) => `${p.n}:${p.desde}:${p.minutos}:${p.sigue}`).join(',');
 
   // Crea el mapa una sola vez
@@ -531,7 +531,7 @@ export function MapaFlota({
     });
   }
 
-  /** Migración 485: las paradas de hoy del camión elegido, numeradas en violeta (las mismas de la lista de abajo). */
+  /** Migración 486: las paradas de hoy del camión elegido, numeradas en violeta (las mismas de la lista de abajo). */
   function dibujarParadas(L: typeof import('leaflet'), g: LayerGroup) {
     if (seleccionado === null) return;
     for (const p of paradas) {

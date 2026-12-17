@@ -13,7 +13,8 @@
 -- Qué hace:
 --   1) Habilita la marca «irontrack» en la importación de APIs (hasta hoy solo aceptaba renault y volvo, así que la
 --      conexión con IronTrack Telematics no podía andar): los CHECK de tel.cursor_api, tel.registro_api y
---      tel.vehiculo_api, y el control de tel.fn_importar_api_camiones y tel.fn_probar_api_camiones.
+--      tel.vehiculo_api, y el control de tel.fn_importar_api_camiones (tel.fn_probar_api_camiones queda igual: tiene las
+--      direcciones de Renault y Volvo fijas).
 --   2) tel.falla_motor: una fila por falla abierta de cada camión (código, primera y última vez, cuántas veces, OT).
 --      Una falla se cierra cuando su OT se termina, se verifica o se anula. Si después vuelve a aparecer, abre otra OT.
 --   3) tel.fn_registrar_fallas(marca, respuesta): guarda las fallas y abre la OT. Una OT por camión: si el camión ya
@@ -52,13 +53,16 @@ END $do$;
 DO $do$
 DECLARE f text; v_def text; v_nuevo text;
 BEGIN
-    FOREACH f IN ARRAY ARRAY['tel.fn_importar_api_camiones(text,text)', 'tel.fn_probar_api_camiones(text)'] LOOP
+    -- Solo la importación: tel.fn_probar_api_camiones tiene las direcciones de Renault y Volvo fijas y queda como está.
+    -- En la base real el IF y el RAISE están en líneas separadas: se reemplazan por separado.
+    FOREACH f IN ARRAY ARRAY['tel.fn_importar_api_camiones(text,text)'] LOOP
         IF to_regprocedure(f) IS NULL THEN CONTINUE; END IF;
         v_def := pg_get_functiondef(f::regprocedure);
         IF v_def LIKE '%''irontrack''%' THEN CONTINUE; END IF;   -- ya estaba
-        v_nuevo := replace(v_def,
-            $$IF p_marca NOT IN ('renault', 'volvo') THEN RAISE EXCEPTION 'Marca % no válida: renault o volvo'$$,
-            $$IF p_marca NOT IN ('renault', 'volvo', 'irontrack') THEN RAISE EXCEPTION 'Marca % no válida: renault, volvo o irontrack'$$);
+        v_nuevo := replace(replace(v_def,
+            $$IF p_marca NOT IN ('renault', 'volvo') THEN$$,
+            $$IF p_marca NOT IN ('renault', 'volvo', 'irontrack') THEN$$),
+            $$'Marca % no válida: renault o volvo'$$, $$'Marca % no válida: renault, volvo o irontrack'$$);
         IF v_nuevo = v_def THEN
             RAISE EXCEPTION 'Migración 484: no encontré el control de marca en %; no se cambió nada', f;
         END IF;
