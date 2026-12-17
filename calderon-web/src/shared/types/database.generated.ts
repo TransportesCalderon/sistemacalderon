@@ -2159,6 +2159,7 @@ export type Database = {
         Args: { p_liq: number; p_dias_licencia: number; p_dias_sin_licencia: number; p_dias_vacaciones: number; p_haberes: Json };
         Returns: Json;
       };
+      fn_firmas_liquidaciones: { Args: { p_ids: number[] }; Returns: Json };
       fn_adjuntar_firmada: { Args: { p_liq: number; p_ruta: string }; Returns: undefined };
       fn_reabrir_liquidacion: { Args: { p_liq: number; p_motivo: string }; Returns: undefined };
       fn_anular_liquidacion: { Args: { p_liq: number; p_motivo: string }; Returns: undefined };

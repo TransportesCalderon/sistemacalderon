@@ -20,8 +20,8 @@ const BUCKET = 'documentos-rrhh';
  * queda registrado que el chofer firmó y cuándo; el escaneo se sube después y reemplaza la marca.
  */
 const SIN_ESCANEAR = 'FIRMADA-SIN-ESCANEAR';
-const marcaSinEscanear = (id: number) => `liquidaciones/${id}/${SIN_ESCANEAR}`;
-const esSinEscanear = (ruta: string | null) => !!ruta && ruta.endsWith(`/${SIN_ESCANEAR}`);
+export const marcaSinEscanear = (id: number) => `liquidaciones/${id}/${SIN_ESCANEAR}`;
+export const esSinEscanear = (ruta: string | null) => !!ruta && ruta.endsWith(`/${SIN_ESCANEAR}`);
 
 /** Confirmar que los papeles están firmados y subir / ver la copia firmada (escaneada). Bucket privado de RRHH. */
 export function CopiaFirmada({ l }: { l: Liquidacion }) {

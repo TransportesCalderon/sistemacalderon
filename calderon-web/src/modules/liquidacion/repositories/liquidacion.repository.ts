@@ -36,6 +36,16 @@ export const liquidacionRepository = (db: Db) => {
     async periodo(periodo: string) {
       return parsearPeriodo(await leer(fin().rpc('fn_liquidaciones', { p_periodo: periodo })));
     },
+    /** 17/12/2026 · Migración 482: qué liquidaciones ya están firmadas (para la lista). Vacío si la base no la tiene. */
+    async firmas(ids: number[]): Promise<{ id: number; ruta: string | null; en: string | null }[]> {
+      const { data, error } = await fin().rpc('fn_firmas_liquidaciones', { p_ids: ids });
+      if (error || !Array.isArray(data)) return [];
+      return (data as { id: number; firmada_ruta: string | null; firmada_en: string | null }[]).map((x) => ({
+        id: Number(x.id),
+        ruta: x.firmada_ruta ?? null,
+        en: x.firmada_en ?? null,
+      }));
+    },
     async liquidacion(id: number) {
       return parsearLiquidacion(await leer(fin().rpc('fn_liquidacion', { p_liq: id })));
     },

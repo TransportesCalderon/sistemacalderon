@@ -45,6 +45,14 @@ export const usePeriodoLiquidaciones = (periodo: string | null) =>
     enabled: !!periodo,
     placeholderData: keepPreviousData,
   });
+/** 17/12/2026 · Migración 482: firmadas de la lista (check al lado del nombre). */
+export const useFirmasLiquidaciones = (ids: number[]) =>
+  useQuery({
+    queryKey: [...CLAVE, 'firmas', ids],
+    queryFn: () => repo().firmas(ids),
+    enabled: ids.length > 0,
+    placeholderData: keepPreviousData,
+  });
 export const useLiquidacion = (id: number | null) =>
   useQuery({ queryKey: [...CLAVE, 'ficha', id], queryFn: () => repo().liquidacion(id!), enabled: !!id });
 /** Liquidación en 3 pasos: días trabajados de un chofer en un período de liquidación (también desde Flota). */
