@@ -29,6 +29,8 @@ import { CierreViaje } from '@/modules/sitio/tarjetas';
 import { UnDia } from '@/modules/sitio/un-dia';
 import { VideoPorDentro } from '@/modules/sitio/video-por-dentro';
 import { SimboloTelematics } from '@/modules/sitio/simbolo-telematics';
+import { ICONOS } from '@/modules/sitio/iconos-soluciones';
+import { SOLUCIONES } from '@/modules/sitio/soluciones';
 import {
   AVISO_MANANA,
   CONTRA_GPS,
@@ -154,7 +156,7 @@ export default function SitioPage() {
               Iron<span className="text-[#F07C1B]">Track</span>
             </span>
           </a>
-          <nav aria-label="Secciones" className="hidden items-center gap-0.5 lg:flex">
+          <nav aria-label="Secciones" className="hidden items-center gap-0.5 xl:flex">
             {MENU.map((m) => (
               <a key={m.a} href={m.a} className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-[#0B1F3A]">
                 {m.texto}
@@ -265,6 +267,38 @@ export default function SitioPage() {
             <div className={`${d.aparecer} mt-8 overflow-hidden rounded-[28px] bg-[#0B1F3A] shadow-[0_30px_60px_-34px_rgba(11,31,58,0.5)] ring-1 ring-slate-200 sm:mt-10`}>
               <VideoPorDentro />
             </div>
+          </div>
+        </section>
+
+        {/* 1c · Soluciones (17/12/2026): una tarjeta por necesidad, cada una lleva a su página (/soluciones/<slug>) */}
+        <section id="soluciones" className="scroll-mt-16 pb-16 sm:pb-24">
+          <div className={CONTENEDOR}>
+            <p className={`${ETIQUETA} sm:text-center`}>Soluciones</p>
+            <h2 className={`${TITULO} mt-3 sm:text-center`}>Todo lo que resuelve IronTrack, en un solo sistema</h2>
+            <ul className={`${d.aparecer} mt-9 grid gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3`}>
+              {SOLUCIONES.map((sol) => {
+                const Icono = ICONOS[sol.icono];
+                return (
+                  <li key={sol.slug}>
+                    <a
+                      href={`/soluciones/${sol.slug}`}
+                      className={`${TARJETA} group flex h-full items-start gap-4 p-5 transition hover:-translate-y-1 hover:border-[#0F5FA8]/30 sm:p-6`}
+                    >
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#0B1F3A] text-white">
+                        <Icono className="size-5" aria-hidden />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight text-[#0B1F3A]">
+                          {sol.nombre}
+                          <ArrowRight className="size-4 text-[#0F5FA8] transition group-hover:translate-x-1" aria-hidden />
+                        </span>
+                        <span className="mt-1 block text-[15px] leading-snug">{sol.resumen}</span>
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
 
@@ -637,6 +671,9 @@ export default function SitioPage() {
             </a>
             <a href={URL_TELEMATICS} className="font-semibold text-[#0F5FA8] hover:underline">
               Ingresar a IronTrack Telematics
+            </a>
+            <a href="/soluciones" className="font-semibold text-[#0F5FA8] hover:underline">
+              Soluciones
             </a>
           </span>
           <span>© {new Date().getFullYear()}</span>
