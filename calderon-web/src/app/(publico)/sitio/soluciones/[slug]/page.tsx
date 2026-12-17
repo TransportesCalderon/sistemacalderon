@@ -44,6 +44,7 @@ export default async function PaginaSolucion({ params }: { params: Promise<{ slu
         {/* Portada */}
         <section className="relative overflow-hidden bg-[linear-gradient(180deg,#F1F6FC_0%,#FFFFFF_85%)]">
           <div className={`${CONTENEDOR} pb-12 pt-10 sm:pb-16 sm:pt-16`}>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- el middleware reescribe la ruta según el dominio: va con <a> a propósito */}
             <a href="/soluciones" className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#0F5FA8] shadow-sm ring-1 ring-slate-200">
               <Icono className="size-4 text-[#F07C1B]" aria-hidden />
               Soluciones · {s.nombre}
@@ -57,6 +58,7 @@ export default async function PaginaSolucion({ params }: { params: Promise<{ slu
                 <MessageCircle className="size-5" aria-hidden />
                 {s.boton}
               </a>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- el middleware reescribe la ruta según el dominio: va con <a> a propósito */}
               <a href="/soluciones" className="inline-flex h-12 items-center justify-center gap-1.5 rounded-full px-5 text-[15px] font-bold text-[#0B1F3A] hover:bg-slate-100">
                 Ver todas las soluciones
                 <ArrowRight className="size-4" aria-hidden />

@@ -672,6 +672,7 @@ export default function SitioPage() {
             <a href={URL_TELEMATICS} className="font-semibold text-[#0F5FA8] hover:underline">
               Ingresar a IronTrack Telematics
             </a>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- el middleware reescribe la ruta según el dominio: va con <a> a propósito */}
             <a href="/soluciones" className="font-semibold text-[#0F5FA8] hover:underline">
               Soluciones
             </a>

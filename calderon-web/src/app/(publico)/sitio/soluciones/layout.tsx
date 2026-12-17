@@ -18,6 +18,7 @@ export default function LayoutSoluciones({ children }: { children: React.ReactNo
     <div className={`${fuente.className} min-h-screen bg-white text-slate-600 antialiased [color-scheme:light] selection:bg-[#F07C1B]/25`}>
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
         <div className={`${CONTENEDOR} flex h-14 items-center justify-between sm:h-[68px]`}>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- el middleware reescribe la ruta según el dominio: va con <a> a propósito */}
           <a href="/" className="flex items-center gap-2.5" aria-label="IronTrack, inicio">
             <Image src="/icono-192.png" alt="" width={34} height={34} className="size-[34px]" priority />
             <span className="text-xl font-extrabold tracking-tight text-[#0B1F3A]">
@@ -62,6 +63,7 @@ export default function LayoutSoluciones({ children }: { children: React.ReactNo
       <footer className="border-t border-slate-200/70 pb-24 md:pb-0">
         <div className={`${CONTENEDOR} grid gap-6 py-10 text-sm sm:grid-cols-[1fr_auto] sm:items-start`}>
           <div>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- el middleware reescribe la ruta según el dominio: va con <a> a propósito */}
             <a href="/" className="font-bold text-[#0B1F3A]">
               Iron<span className="text-[#F07C1B]">Track</span> · Gestión de flotas · IronTrack Telematics
             </a>
