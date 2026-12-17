@@ -409,12 +409,21 @@ export function MapaFlota({
       );
     }
     if (d?.viaje) filas.push(fila('Viaje del chofer', `<a href="/operacion/viajes-chofer/${d.viaje.id}" style="color:#0f5fa8">${escapar(d.viaje.numero)}</a>`));
+    // 17/12/2026: abrir la última posición del camión en Google Maps (pestaña nueva; en el teléfono abre la app de Maps)
+    const googleMaps =
+      c.latitud !== null && c.longitud !== null
+        ? `<a href="https://www.google.com/maps/search/?api=1&query=${c.latitud},${c.longitud}" target="_blank" rel="noopener noreferrer"
+             style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:8px;background:#0f5fa8;color:#fff;font-weight:600;text-decoration:none">
+             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+             Abrir en Google Maps</a>`
+        : '';
     return `<div style="font:12px/1.35 system-ui;min-width:220px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;padding-right:16px">
                 <span style="font-weight:700;font-size:13px">${escapar(c.patente)} <span style="font-weight:400;color:#64748b">${escapar(c.codigoInterno)}</span></span>
                 <img src="/irontrack-nombre.png" alt="IronTrack · Gestión de flotas" width="123" height="24" style="display:block;flex-shrink:0;width:123px;height:24px" />
               </div>
               <table>${filas.join('')}</table>
+              ${googleMaps}
             </div>`;
   }
 
