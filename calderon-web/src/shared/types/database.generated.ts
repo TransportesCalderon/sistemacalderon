@@ -2257,6 +2257,7 @@ export type Database = {
       /** Migración 84. */
       fn_mapa_flota: { Args: { p_minutos?: number }; Returns: Json };
       // Migración 385: la ruta asignada al chofer, en azul en el mapa
+      fn_objetivos_bono: { Args: Record<string, never>; Returns: Json };
       fn_ruta_asignada: { Args: { p_chofer: number }; Returns: Json };
       fn_clima_mapa: { Args: { p_sur: number; p_oeste: number; p_norte: number; p_este: number }; Returns: Json };
       // Migración 194: seguimiento de los viajes en curso
