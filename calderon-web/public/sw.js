@@ -43,6 +43,110 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
+/* 18/12/2026 · Modo guía, etapa 3 (sin señal). Para que la guía del chofer siga andando en la cordillera:
+   · /mi-viaje y los archivos de la app (/_next/static, que nunca cambian de contenido) quedan guardados: si el teléfono
+     recarga la página sin señal, abre lo último que vio.
+   · Los pedazos del mapa (OpenStreetMap) que el teléfono ya mostró quedan guardados 30 días: sin señal se ven los de
+     las zonas por las que ya pasó. Con señal se piden siempre a la red (no se baja el mapa por adelantado: las reglas
+     de OpenStreetMap no lo permiten). */
+const APP = 'irontrack-app-1';
+const MAPA = 'irontrack-mapa-1';
+const MAX_APP = 400;
+const MAX_MAPA = 4000;
+const MAPA_DIAS = 30;
+const PAGINAS_SIN_SENAL = ['/mi-viaje'];
+let guardadosDesdeRecorte = 0;
+
+/** Deja los más nuevos (las claves salen en el orden en que se guardaron). */
+function recortar(nombre, max) {
+  return caches.open(nombre).then((c) =>
+    c.keys().then((ks) => Promise.all(ks.slice(0, Math.max(0, ks.length - max)).map((k) => c.delete(k)))),
+  );
+}
+
+function conTiempo(promesa, ms) {
+  return new Promise((ok, mal) => {
+    const t = setTimeout(() => mal(new Error('sin respuesta')), ms);
+    promesa.then(
+      (r) => {
+        clearTimeout(t);
+        ok(r);
+      },
+      (e) => {
+        clearTimeout(t);
+        mal(e);
+      },
+    );
+  });
+}
+
+/** Primero la red; si no hay señal (o tarda), lo guardado. */
+function redYDespuesGuardado(e, nombre, max, ms, guardar) {
+  return caches.open(nombre).then((c) =>
+    conTiempo(fetch(e.request), ms)
+      .then((r) => {
+        if (guardar(r)) {
+          // Se guarda una copia con la fecha en que se guardó (los encabezados del mapa no la dejan leer)
+          const copia = r
+            .clone()
+            .blob()
+            .then((b) => new Response(b, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || '', 'x-guardado': String(Date.now()) } }));
+          e.waitUntil(
+            copia.then((x) => c.put(e.request, x)).then(() => {
+              guardadosDesdeRecorte += 1;
+              if (guardadosDesdeRecorte >= 50) {
+                guardadosDesdeRecorte = 0;
+                return recortar(nombre, max);
+              }
+              return undefined;
+            }).catch(() => undefined),
+          );
+        }
+        return r;
+      })
+      .catch(() =>
+        c.match(e.request, { ignoreVary: true, ignoreSearch: nombre === APP }).then((g) => {
+          if (!g) return Response.error();
+          // El mapa guardado vale 30 días
+          const fecha = Number(g.headers.get('x-guardado'));
+          if (nombre === MAPA && fecha && Date.now() - fecha > MAPA_DIAS * 86400000) return Response.error();
+          return g;
+        }),
+      ),
+  );
+}
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  // Pedazos del mapa
+  if (url.hostname === 'tile.openstreetmap.org') {
+    e.respondWith(redYDespuesGuardado(e, MAPA, MAX_MAPA, 8000, (r) => r.ok && r.type !== 'opaque'));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  // Archivos de la app: no cambian nunca (cada versión tiene otro nombre): primero lo guardado
+  if (url.pathname.startsWith('/_next/static/')) {
+    e.respondWith(
+      caches.open(APP).then((c) =>
+        c.match(e.request).then(
+          (g) =>
+            g ||
+            fetch(e.request).then((r) => {
+              if (r.ok) e.waitUntil(c.put(e.request, r.clone()).then(() => recortar(APP, MAX_APP)).catch(() => undefined));
+              return r;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
+  // La pantalla del chofer (no las consultas internas de Next, que llevan _rsc)
+  if (e.request.mode === 'navigate' && PAGINAS_SIN_SENAL.includes(url.pathname) && !url.searchParams.has('_rsc')) {
+    e.respondWith(redYDespuesGuardado(e, APP, MAX_APP, 6000, (r) => r.ok && !r.redirected && (r.headers.get('content-type') || '').includes('text/html')));
+  }
+});
+
 /** El número rojo del ícono (iPhone con la app instalada y Chrome/Edge de computadora; en Android lo pone el teléfono). */
 function ponerNumero(n) {
   const nav = self.navigator;

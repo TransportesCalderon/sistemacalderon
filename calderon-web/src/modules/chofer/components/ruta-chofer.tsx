@@ -107,7 +107,8 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
       {ubicadas >= 2 && (
         <p className="text-xs text-tinta-suave">
           Te muestra en el mapa la ruta que armó Telemetría (la línea azul) y dónde vas, y te dice en voz alta dónde doblar. Si te salís,
-          te avisa y te marca por dónde volver. Dejá la guía abierta, con el volumen alto y el teléfono enchufado.
+          te avisa y te marca por dónde volver. Abrila antes de salir, con señal: la ruta queda guardada y sigue andando aunque te
+          quedes sin señal. Dejá la guía abierta, con el volumen alto y el teléfono enchufado.
         </p>
       )}
 

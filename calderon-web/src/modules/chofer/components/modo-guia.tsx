@@ -183,6 +183,20 @@ export function ModoGuia({
     };
   }, []);
 
+  // Etapa 3: con o sin señal, y el guardado del teléfono (la app y el mapa ya visto) listo para cuando no haya
+  const [enLinea, setEnLinea] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const on = () => setEnLinea(true);
+    const off = () => setEnLinea(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+
   // Sin scroll de la página de atrás mientras está abierto
   useEffect(() => {
     const antes = document.body.style.overflow;
@@ -284,7 +298,8 @@ export function ModoGuia({
     void import('leaflet').then((L) => {
       if (!vivo || !div.current || mapa.current) return;
       const m = L.map(div.current, { zoomControl: false, attributionControl: false, zoomSnap: 0.5 }).setView([-33, -69.8], 14);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(m);
+      // crossOrigin: para que el teléfono pueda guardar los pedazos del mapa ya vistos (etapa 3, sin señal)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, crossOrigin: true }).addTo(m);
       capaRuta.current = L.layerGroup().addTo(m);
       hecha.current = L.polyline([], { color: '#94a3b8', weight: 7, opacity: 0.95, lineCap: 'round', interactive: false }).addTo(m);
       volver.current = L.polyline([], { color: NARANJA, weight: 5, dashArray: '10 8', interactive: false }).addTo(m);
@@ -465,6 +480,11 @@ export function ModoGuia({
               <span>
                 Te saliste de la ruta · estás a {textoDistancia(seg.dist)}. Volvé por la línea naranja.
               </span>
+            </div>
+          )}
+          {!enLinea && (
+            <div className="pointer-events-auto rounded-xl bg-slate-800/95 px-3 py-2 text-sm text-white shadow">
+              Sin señal: la guía sigue con la ruta guardada. El mapa de fondo se ve solo donde ya pasaste con la guía.
             </div>
           )}
           {notas && !seg?.fuera && (
