@@ -7,8 +7,11 @@ import {
   giroContinuo,
   nombreVia,
   paradasEnRuta,
+  paradasSegurasEnRuta,
+  parsearParadasSeguras,
   parsearPasos,
   pasosEnRuta,
+  proximaSegura,
   textoManiobra,
   parsearMiCamino,
   proximaParada,
@@ -176,6 +179,28 @@ describe('modo guía del chofer (migración 489)', () => {
         [],
       );
       expect(avisoDeVoz(pasos, pasos[0]!.a - 100, 30, new Set())!.texto).toBe('Doblá a la derecha y enseguida, doblá a la izquierda');
+    });
+  });
+
+  describe('puntos de la ruta y paradas seguras (migración 493)', () => {
+    it('los puntos del medio no se anuncian: solo el destino', () => {
+      const P = (nombre: string, lat: number, lng: number) => ({ nombre, lat, lng });
+      const paradas = paradasEnRuta(L, [P('Base', -33, -70), P('Parada 1', -33, -69.9), P('Depósito', -33, -69.8)]);
+      expect(pasosEnRuta(L, [], paradas).map((p) => p.texto)).toEqual(['Llegás al destino: Depósito']);
+    });
+
+    it('muestra las paradas seguras a menos de 3 km de la ruta, en orden, y la próxima por delante', () => {
+      const lista = parsearParadasSeguras([
+        { id: 1, nombre: 'YPF lejos', lat: -33.2, lng: -69.9 }, // ~22 km
+        { id: 2, nombre: 'Shell', lat: -33.01, lng: -69.85 }, // ~1,1 km
+        { id: 3, nombre: 'Axion', lat: -33, lng: -69.95 },
+        { id: 4, nombre: 'Sin ubicación', lat: null, lng: null },
+      ]);
+      const s = paradasSegurasEnRuta(L, lista);
+      expect(s.map((x) => x.nombre)).toEqual(['Axion', 'Shell']);
+      expect(proximaSegura(s, 0)?.nombre).toBe('Axion');
+      expect(proximaSegura(s, s[0]!.a)?.nombre).toBe('Shell');
+      expect(proximaSegura(s, L.total)).toBeNull();
     });
   });
 });

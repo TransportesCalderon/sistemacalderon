@@ -36,9 +36,10 @@ import {
   lineaEnRecta,
   minuscula,
   paradasEnRuta,
+  paradasSegurasEnRuta,
   pasosEnRuta,
   PARADA_PASADA_M,
-  proximaParada,
+  proximaSegura,
   proximoPaso,
   rumbo,
   seguir,
@@ -50,11 +51,13 @@ import {
   type Seguimiento,
 } from '../domain/navegacion';
 import { callar, decir, guardarVozApagada, hayVoz, vozApagada } from '../domain/voz';
-import { useMiCamino } from '../queries/hooks';
+import { useMiCamino, useParadasSegurasChofer } from '../queries/hooks';
 
 /** Azul de la ruta (el mismo del mapa de flota, migración 385). */
 const AZUL = '#2563eb';
 const NARANJA = '#ea580c';
+/** Migración 493: las paradas seguras, en violeta. */
+const VIOLETA = '#7c3aed';
 
 interface Fix {
   pos: LatLng;
@@ -109,6 +112,10 @@ export function ModoGuia({
     [porCamino, camino.data, puntos],
   );
   const paradas = useMemo(() => paradasEnRuta(linea, puntos), [linea, puntos]);
+  // 18/12/2026 (493): los puntos del medio solo dibujan la ruta; la parada es el destino (el último punto)
+  const destino = paradas.length >= 2 ? paradas[paradas.length - 1]! : null;
+  const segurasTodas = useParadasSegurasChofer(true);
+  const seguras = useMemo(() => paradasSegurasEnRuta(linea, segurasTodas.data ?? []), [linea, segurasTodas.data]);
   // Migración 490: las maniobras del servicio de rutas (solo con el camino calculado) y las paradas, en orden
   const pasosRuta = useMemo(
     () => pasosEnRuta(linea, porCamino ? (camino.data?.pasos ?? []) : [], paradas),
@@ -324,7 +331,7 @@ export function ModoGuia({
     };
   }, []);
 
-  // La ruta y las paradas
+  // La ruta, el destino y las paradas seguras cerca de la ruta
   useEffect(() => {
     const m = mapa.current, g = capaRuta.current;
     if (!listo || !m || !g) return;
@@ -333,18 +340,21 @@ export function ModoGuia({
       if (linea.puntos.length < 2) return;
       L.polyline(linea.puntos, { color: '#ffffff', weight: 12, opacity: 0.9, interactive: false }).addTo(g);
       L.polyline(linea.puntos, { color: AZUL, weight: 7, opacity: 0.95, lineCap: 'round', dashArray: porCamino ? undefined : '14 8', interactive: false }).addTo(g);
-      paradas.forEach((p, k) => {
-        const ultima = k === paradas.length - 1;
-        const icono = L.divIcon({
+      const etiqueta = (fondo: string, dentro: string, nombre: string) =>
+        L.divIcon({
           className: '',
           html: `<div class="guia-etiqueta" style="display:flex;flex-direction:column;align-items:center;gap:2px;transform-origin:50% 14px">
-            <span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:${ultima ? '#16a34a' : AZUL};color:#fff;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font:700 13px/1 system-ui,sans-serif">${p.indice + 1}</span>
-            <span style="max-width:140px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.92);color:#0f172a;font:600 11px/1.3 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,.25)">${escapar(p.nombre)}</span></div>`,
-          iconSize: [140, 50],
-          iconAnchor: [70, 14],
+            <span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:${fondo};color:#fff;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font:800 13px/1 system-ui,sans-serif">${dentro}</span>
+            <span style="max-width:150px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.92);color:#0f172a;font:600 11px/1.3 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px rgba(0,0,0,.25)">${escapar(nombre)}</span></div>`,
+          iconSize: [150, 50],
+          iconAnchor: [75, 14],
         });
-        L.marker(p.pos, { icon: icono, interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(g);
-      });
+      // Migración 493: las paradas seguras cerca de la ruta («P» violeta)
+      for (const s of seguras) {
+        L.marker(s.pos, { icon: etiqueta(VIOLETA, 'P', s.nombre), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(g);
+      }
+      // El destino (los puntos del medio solo dibujan la ruta: no se marcan)
+      if (destino) L.marker(destino.pos, { icon: etiqueta('#16a34a', '&#9873;', destino.nombre), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(g);
       // Lo recorrido y la vuelta, arriba de la línea azul
       hecha.current?.bringToFront();
       volver.current?.bringToFront();
@@ -352,7 +362,7 @@ export function ModoGuia({
     });
     // fix a propósito afuera: solo encuadra al abrir, antes de tener GPS
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listo, linea, paradas, porCamino]);
+  }, [listo, linea, destino, seguras, porCamino]);
 
   // El tamaño del mapa cambia al girar o dejar de seguir
   useEffect(() => {
@@ -403,11 +413,11 @@ export function ModoGuia({
 
   // ---- Datos del panel ----
   const avance = seg?.avance ?? 0;
-  const proxima = proximaParada(paradas, avance);
-  const ultima = paradas[paradas.length - 1] ?? null;
+  const ultima = destino;
   const falta = Math.max(0, linea.total - avance);
-  const hastaProxima = proxima ? Math.max(0, proxima.a - avance) : 0;
   const llego = !!seg && !seg.fuera && ultima !== null && falta <= PARADA_PASADA_M;
+  // Migración 493: la próxima parada segura por delante
+  const segura = proximaSegura(seguras, avance);
   // Migración 490: la indicación que viene y, si está cerca, la de después
   const paso = seg && !seg.fuera && !llego ? proximoPaso(pasosRuta, avance) : null;
   const pasoDespues = paso ? pasosRuta.find((x) => x.a > paso.a + 1) ?? null : null;
@@ -492,7 +502,7 @@ export function ModoGuia({
           )}
           {!porCamino && linea.puntos.length >= 2 && (
             <div className="pointer-events-auto rounded-xl bg-white/95 px-3 py-1.5 text-xs text-slate-700 shadow">
-              {rutaId && camino.isPending ? 'Cargando el camino…' : 'El camino todavía no está calculado: la línea une las paradas en recta.'}
+              {rutaId && camino.isPending ? 'Cargando el camino…' : 'El camino todavía no está calculado: la línea une los puntos de la ruta en recta.'}
             </div>
           )}
         </div>
@@ -561,21 +571,31 @@ export function ModoGuia({
           </div>
         ) : (
           <>
-            {proxima && (
-              <div className="flex items-baseline justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-wide text-slate-400">Próxima parada · {proxima.indice + 1}</p>
-                  <p className="truncate text-lg font-bold">{proxima.nombre}</p>
-                </div>
-                <p className="shrink-0 text-2xl font-bold tabular-nums text-blue-300">{textoDistancia(hastaProxima)}</p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs uppercase tracking-wide text-slate-400">Destino</p>
+                <p className="line-clamp-2 text-base font-bold leading-snug">{ultima?.nombre ?? nombre}</p>
               </div>
-            )}
+              <div className="shrink-0 text-right">
+                <p className="text-2xl font-bold tabular-nums leading-tight text-blue-300">{textoDistancia(falta)}</p>
+                <p className="text-xs text-slate-400">aprox. {textoTiempo(falta)}</p>
+              </div>
+            </div>
             <div className="flex items-center justify-between gap-3 text-sm text-slate-300">
-              <span>
-                Faltan <b className="text-white">{textoDistancia(falta)}</b> · aprox. {textoTiempo(falta)}
-                {ultima && proxima !== ultima ? ` hasta ${ultima.nombre}` : ''}
+              <span className="flex min-w-0 items-center gap-1.5">
+                {segura ? (
+                  <>
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-violet-600 text-[11px] font-extrabold text-white">P</span>
+                    <span className="shrink-0">
+                      Parada segura a <b className="text-white">{textoDistancia(segura.a - avance)}</b>:
+                    </span>
+                    <span className="truncate font-semibold text-white">{segura.nombre}</span>
+                  </>
+                ) : (
+                  <span className="text-slate-400">Sin paradas seguras por delante en esta ruta</span>
+                )}
               </span>
-              <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', seg?.fuera ? 'bg-red-600 text-white' : 'bg-green-600/20 text-green-300')}>
+              <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', seg?.fuera ? 'bg-red-600 text-white' : 'bg-green-600/20 text-green-300')}>
                 {seg?.fuera ? 'Fuera de ruta' : 'En ruta'}
               </span>
             </div>

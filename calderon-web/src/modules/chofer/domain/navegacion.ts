@@ -343,11 +343,9 @@ export function pasosEnRuta(l: Linea, pasos: readonly Paso[], paradas: readonly 
     r.push({ a: pr.a, texto, icono, clave: `p${i}` });
     desde = pr.a;
   });
-  paradas.forEach((p, k) => {
-    if (k === 0) return; // la salida
-    const ultima = k === paradas.length - 1;
-    r.push({ a: p.a, texto: ultima ? `Llegás al destino: ${p.nombre}` : `Llegás a ${p.nombre}`, icono: ultima ? 'destino' : 'parada', clave: `s${p.indice}` });
-  });
+  // 18/12/2026 (493): los puntos del medio solo dibujan la ruta (no son paradas): se anuncia solo el destino
+  const destino = paradas.length >= 2 ? paradas[paradas.length - 1]! : null;
+  if (destino) r.push({ a: destino.a, texto: `Llegás al destino: ${destino.nombre}`, icono: 'destino', clave: `s${destino.indice}` });
   return r.sort((x, y) => x.a - y.a);
 }
 
@@ -394,3 +392,55 @@ export function avisoDeVoz(
   const texto = nivel === 'ahora' ? `${p.texto}${junto}` : `${enDistancia(d)}, ${minuscula(p.texto)}${nivel === 'cerca' ? junto : ''}`;
   return { claves: [`${p.clave}:${nivel}`], texto };
 }
+
+/* ------------------------------------------------------------------------------------------------------------------
+ * Migración 493: las paradas seguras (tel.parada_segura) cerca de la ruta, como puntos en el mapa de la guía.
+ * ---------------------------------------------------------------------------------------------------------------- */
+export interface ParadaSegura {
+  id: number;
+  nombre: string;
+  pais: string | null;
+  lat: number;
+  lng: number;
+  link: string | null;
+}
+
+export function parsearParadasSeguras(raw: unknown): ParadaSegura[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as Record<string, unknown>[])
+    .map((p) => ({
+      id: Number(p?.id),
+      nombre: typeof p?.nombre === 'string' && p.nombre.trim() ? p.nombre.trim() : 'Parada segura',
+      pais: typeof p?.pais === 'string' ? p.pais : null,
+      lat: Number(p?.lat),
+      lng: Number(p?.lng),
+      link: typeof p?.link === 'string' && p.link ? p.link : null,
+    }))
+    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+}
+
+/** Se muestran las que quedan a menos de 3 km de la ruta. */
+export const SEGURA_CERCA_M = 3_000;
+
+export interface SeguraEnRuta extends ParadaSegura {
+  pos: LatLng;
+  /** Metros desde el comienzo de la ruta hasta la altura de la parada. */
+  a: number;
+  /** Metros desde la ruta hasta la parada. */
+  dist: number;
+}
+
+export function paradasSegurasEnRuta(l: Linea, lista: readonly ParadaSegura[], maxM = SEGURA_CERCA_M): SeguraEnRuta[] {
+  if (l.puntos.length < 2) return [];
+  return lista
+    .map((p) => {
+      const pr = proyectar(l, [p.lat, p.lng]);
+      return pr && pr.dist <= maxM ? { ...p, pos: [p.lat, p.lng] as LatLng, a: pr.a, dist: pr.dist } : null;
+    })
+    .filter((p): p is SeguraEnRuta => p !== null)
+    .sort((x, y) => x.a - y.a);
+}
+
+/** La próxima parada segura por delante (a más de 200 m). */
+export const proximaSegura = (seguras: readonly SeguraEnRuta[], avance: number): SeguraEnRuta | null =>
+  seguras.find((p) => p.a > avance + 200) ?? null;

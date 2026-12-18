@@ -50,6 +50,14 @@ export const useMiCamino = (rutaId: number | null) =>
     staleTime: 60_000,
     refetchInterval: 300_000,
   });
+/** Migración 493: las paradas seguras para el mapa de la guía (guardadas en el teléfono para cuando no haya señal). */
+export const useParadasSegurasChofer = (activo: boolean) =>
+  useQuery({
+    queryKey: [...CLAVE, 'paradas-seguras'],
+    queryFn: () => conRespaldo('paradas_seguras', () => rutasRepository(browserDb()).paradasSegurasChofer()),
+    enabled: activo,
+    staleTime: 30 * 60_000,
+  });
 export const useMisCargas = () => useQuery({ queryKey: [...CLAVE, 'mis-cargas'], queryFn: () => repo().misCargas(), refetchInterval: 120_000 });
 export const useDocumentosOperacion = (servicioId: number) =>
   useQuery({ queryKey: [...CLAVE, 'documentos', servicioId], queryFn: () => repo().documentos(servicioId), staleTime: 30_000 });
