@@ -1,5 +1,6 @@
 import { RepoError, type Db } from '@/shared/repository/types';
 import type { Json } from '@/shared/types/database.generated';
+import { parsearMiCamino, type MiCamino } from '@/modules/chofer/domain/navegacion';
 import {
   parsearAvisosDesvio, parsearAvisosTanqueBajo, type AvisoTanqueBajo,
   parsearChoferesRutas,
@@ -172,6 +173,15 @@ export const rutasRepository = (db: Db) => {
       const { data, error } = await ops().rpc('fn_mi_ruta');
       if (error) throw new RepoError(error);
       return parsearMiRuta(data);
+    },
+    /** Migración 489: el camino por las rutas de la ruta en curso (modo guía). Sin la migración, null. */
+    async miCamino(): Promise<MiCamino | null> {
+      const { data, error } = await ops().rpc('fn_mi_camino');
+      if (error) {
+        if (error.code === 'PGRST202' || error.code === '42883') return null;
+        throw new RepoError(error);
+      }
+      return parsearMiCamino(data);
     },
     /** Migración 177: con la ubicación del celular (la base controla que esté en el destino). */
     async llegueMiDestino(pos?: { lat: number; lng: number } | null): Promise<void> {

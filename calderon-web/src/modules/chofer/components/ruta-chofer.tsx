@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
-import { CheckCheck, Navigation, TriangleAlert } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { CheckCheck, Map as MapaIcono, Navigation, TriangleAlert } from 'lucide-react';
 import { ErrorBase } from '@/modules/combustible/components/comun/ui';
 import { llegueMiDestino } from '@/modules/logistica/actions/rutas.actions';
 import type { ErrorAccion } from '@/server/actions/result';
@@ -11,20 +12,26 @@ import { cn } from '@/shared/lib/cn';
 
 type Pos = { lat: number; lng: number };
 
+/** Migración 489: el modo guía (con el mapa) se carga recién al abrirlo. */
+const ModoGuia = dynamic(() => import('./modo-guia').then((m) => m.ModoGuia), { ssr: false });
+
 /**
  * Migración 135: la ruta del chofer para Google Maps. El botón abre Google Maps desde donde está
  * el chofer, con las paradas que le faltan (si cerró Google Maps, vuelve a tocar el mismo botón).
  */
 /** Lo que necesita para mostrarse: la de una carga (158) o la ruta en curso del chofer (161). */
 export interface RutaParaChofer {
+  /** La ruta (ops.operacion_ruta): con ella el modo guía trae el camino por las rutas (489). */
+  id?: number | null;
   nombre: string;
   notas: string | null;
   puntos: PuntoRuta[];
 }
 
 /**
- * La ruta en curso del chofer (cargada por Telemetría). Un solo botón: «Continuar viaje». El sistema
- * ve dónde está el chofer y abre Google Maps desde ahí, con las paradas que le faltan (no se muestran).
+ * La ruta en curso del chofer (cargada por Telemetría). 18/12/2026 (489): «Abrir la guía» la muestra en el mapa
+ * de la app, en azul, con el camión en tiempo real. «Abrir en Google Maps» queda de respaldo: el sistema ve
+ * dónde está el chofer y abre Google Maps desde ahí, con las paradas que le faltan.
  */
 export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
   const [pos, setPos] = useState<Pos | null>(null);
@@ -46,6 +53,9 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
   }, [ubicar]);
 
   const [buscando, setBuscando] = useState(false);
+  // 18/12/2026 · migración 489: la guía propia, con la ruta de Telemetría en azul (Google Maps queda de respaldo)
+  const [guia, setGuia] = useState(false);
+  const ubicadas = ruta.puntos.filter((p) => p.lat !== null && p.lng !== null).length;
   // 17/12/2026: las próximas paradas seguidas (9 en Android, 3 en iPhone) para que Google siga el camino de Telemetría
   const maxParadas = paradasDelTelefono(typeof navigator === 'undefined' ? null : navigator.userAgent);
   const link = linkDesde(ruta.puntos, siguientePunto(ruta.puntos, pos), maxParadas);
@@ -80,6 +90,22 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
         </p>
       )}
 
+      {ubicadas >= 2 && (
+        <button
+          type="button"
+          onClick={() => setGuia(true)}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-4 text-base font-semibold text-white shadow-sm active:opacity-90"
+        >
+          <MapaIcono className="size-5" /> Abrir la guía
+        </button>
+      )}
+      {ubicadas >= 2 && (
+        <p className="text-xs text-tinta-suave">
+          Te muestra en el mapa la ruta que armó Telemetría (la línea azul) y dónde vas. Si te salís, te avisa y te marca por dónde volver.
+          Dejá la guía abierta y el teléfono enchufado.
+        </p>
+      )}
+
       <a
         href={link.url}
         target="_blank"
@@ -87,17 +113,18 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
         onClick={continuar}
         aria-busy={buscando}
         className={cn(
-          'flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-4 text-base font-semibold text-white shadow-sm active:opacity-90',
+          'flex w-full items-center justify-center gap-2 rounded-xl border border-marca bg-panel px-4 py-3 text-sm font-semibold text-marca active:opacity-90',
           buscando && 'opacity-70',
         )}
       >
-        <Navigation className="size-5" /> {buscando ? 'Buscando dónde estás…' : 'Continuar viaje'}
+        <Navigation className="size-4" /> {buscando ? 'Buscando dónde estás…' : 'Abrir en Google Maps'}
       </a>
       <p className="text-xs text-tinta-suave">
-        Te lleva desde donde estás hasta el final de la ruta, por las próximas paradas. Si te desviaste, Google te hace volver o se cerró
-        Google Maps, tocá «Continuar viaje» de nuevo: arma la ruta otra vez desde donde estás
-        {link.quedanSinMarcar > 0 ? ', con las paradas que siguen' : ''}.
+        De respaldo: abre Google Maps desde donde estás hasta el final de la ruta, por las próximas paradas. Si se cerró o te hace volver,
+        tocalo de nuevo{link.quedanSinMarcar > 0 ? ' (manda las paradas que siguen)' : ''}.
       </p>
+
+      {guia && <ModoGuia rutaId={ruta.id ?? null} nombre={ruta.nombre} notas={ruta.notas} puntos={ruta.puntos} onCerrar={() => setGuia(false)} />}
 
       {/* Migración 158: al llegar al destino (también lo detecta el GPS). El chofer no ve si hay otras rutas cargadas. */}
       <LlegueAlDestino />

@@ -1401,6 +1401,8 @@ export type Database = {
       fn_mover_ruta_chofer: { Args: { p_chofer: number; p_id: number; p_dir: number }; Returns: undefined };
       fn_llegada_ruta_chofer: { Args: { p_chofer: number; p_llego: boolean }; Returns: undefined };
       fn_mi_ruta: { Args: Record<string, never>; Returns: Json };
+      /** Migración 489: el camino de la ruta en curso, para el modo guía */
+      fn_mi_camino: { Args: Record<string, never>; Returns: Json };
       fn_desenganchar_semi: { Args: { p_semi: number; p_lugar: number; p_ts?: string | null }; Returns: number };
       fn_deshacer_desenganche: { Args: { p_semi: number }; Returns: undefined };
       // Migración 261: OK para pasar a la siguiente operación en la Pizarra

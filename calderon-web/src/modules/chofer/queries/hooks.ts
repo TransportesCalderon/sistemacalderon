@@ -34,6 +34,15 @@ const repo = () => choferRepository(browserDb());
 /** Migración 161: la ruta en curso del chofer (con operación o movimiento). */
 export const useMiRuta = (activo: boolean) =>
   useQuery({ queryKey: [...CLAVE, 'mi-ruta'], queryFn: () => rutasRepository(browserDb()).miRuta(), enabled: activo, refetchInterval: 120_000 });
+/** Migración 489: el camino de la ruta en curso para el modo guía (se vuelve a leer cada 5 minutos, por si cambió). */
+export const useMiCamino = (rutaId: number | null) =>
+  useQuery({
+    queryKey: [...CLAVE, 'mi-camino', rutaId],
+    queryFn: () => rutasRepository(browserDb()).miCamino(),
+    enabled: rutaId !== null,
+    staleTime: 60_000,
+    refetchInterval: 300_000,
+  });
 export const useMisCargas = () => useQuery({ queryKey: [...CLAVE, 'mis-cargas'], queryFn: () => repo().misCargas(), refetchInterval: 120_000 });
 export const useDocumentosOperacion = (servicioId: number) =>
   useQuery({ queryKey: [...CLAVE, 'documentos', servicioId], queryFn: () => repo().documentos(servicioId), staleTime: 30_000 });
