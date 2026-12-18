@@ -9,6 +9,7 @@ import type { ErrorAccion } from '@/server/actions/result';
 import { useInvalidar } from '@/shared/query/invalidar';
 import { linkDesde, paradasDelTelefono, siguientePunto, type PuntoRuta } from '@/modules/logistica/domain/rutas';
 import { cn } from '@/shared/lib/cn';
+import { desbloquearVoz } from '../domain/voz';
 
 type Pos = { lat: number; lng: number };
 
@@ -93,7 +94,11 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
       {ubicadas >= 2 && (
         <button
           type="button"
-          onClick={() => setGuia(true)}
+          onClick={() => {
+            // Migración 490: la voz de las indicaciones (en iPhone tiene que arrancar con este toque)
+            desbloquearVoz();
+            setGuia(true);
+          }}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-4 text-base font-semibold text-white shadow-sm active:opacity-90"
         >
           <MapaIcono className="size-5" /> Abrir la guía
@@ -101,8 +106,8 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
       )}
       {ubicadas >= 2 && (
         <p className="text-xs text-tinta-suave">
-          Te muestra en el mapa la ruta que armó Telemetría (la línea azul) y dónde vas. Si te salís, te avisa y te marca por dónde volver.
-          Dejá la guía abierta y el teléfono enchufado.
+          Te muestra en el mapa la ruta que armó Telemetría (la línea azul) y dónde vas, y te dice en voz alta dónde doblar. Si te salís,
+          te avisa y te marca por dónde volver. Dejá la guía abierta, con el volumen alto y el teléfono enchufado.
         </p>
       )}
 

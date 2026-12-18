@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   armarLinea,
   distanciaM,
+  avisoDeVoz,
+  enDistancia,
   giroContinuo,
+  nombreVia,
   paradasEnRuta,
+  parsearPasos,
+  pasosEnRuta,
+  textoManiobra,
   parsearMiCamino,
   proximaParada,
   rumbo,
@@ -107,7 +113,69 @@ describe('modo guía del chofer (migración 489)', () => {
   it('lee el camino de la base', () => {
     expect(parsearMiCamino(null)).toBeNull();
     const c = parsearMiCamino({ ruta_id: 7, km: 190.5, camino: [[-33, -70], [-32.9, -68.8]] })!;
-    expect(c).toEqual({ rutaId: 7, km: 190.5, camino: [[-33, -70], [-32.9, -68.8]] as LatLng[] });
+    expect(c).toEqual({ rutaId: 7, km: 190.5, camino: [[-33, -70], [-32.9, -68.8]] as LatLng[], pasos: [] });
     expect(parsearMiCamino({ ruta_id: 7, km: null, camino: null })!.camino).toBeNull();
+  });
+
+  describe('indicaciones (migración 490)', () => {
+    const paso = (tipo: string, giro: string | null, extra: Partial<{ salida: number; calle: string; ref: string }> = {}) =>
+      parsearPasos([{ lat: -33, lng: -69.9, tipo, giro, ...extra }])[0]!;
+
+    it('dice cada maniobra en palabras', () => {
+      expect(textoManiobra(paso('turn', 'right', { calle: 'Av. San Martín' })).texto).toBe('Doblá a la derecha por Avenida San Martín');
+      expect(textoManiobra(paso('turn', 'slight left')).texto).toBe('Tomá levemente a la izquierda');
+      expect(textoManiobra(paso('turn', 'sharp right')).texto).toBe('Doblá cerrado a la derecha');
+      expect(textoManiobra(paso('roundabout', 'right', { salida: 2, ref: 'RN 7' })).texto).toBe('En la rotonda, tomá la segunda salida por la Ruta Nacional 7');
+      expect(textoManiobra(paso('fork', 'slight left')).texto).toBe('En la bifurcación, mantenete a la izquierda');
+      expect(textoManiobra(paso('end of road', 'left')).texto).toBe('Al final del camino, doblá a la izquierda');
+      expect(textoManiobra(paso('off ramp', 'right')).icono).toBe('derecha');
+      expect(textoManiobra(paso('turn', 'uturn')).icono).toBe('u');
+      expect(nombreVia(null, 'RP 82;RN 7')).toBe('la Ruta Provincial 82');
+      expect(nombreVia('Ruta 60', null)).toBe('la Ruta 60');
+    });
+
+    it('distancias para decir', () => {
+      expect(enDistancia(430)).toBe('En 400 metros');
+      expect(enDistancia(60)).toBe('En 100 metros');
+      expect(enDistancia(1_020)).toBe('En 1 kilómetro');
+      expect(enDistancia(1_740)).toBe('En 1,5 kilómetros');
+      expect(enDistancia(2_100)).toBe('En 2 kilómetros');
+    });
+
+    it('ordena maniobras y paradas y avisa lejos, cerca y ahora sin repetir', () => {
+      const P = (nombre: string, lat: number, lng: number) => ({ nombre, lat, lng });
+      const paradas = paradasEnRuta(L, [P('Base', -33, -70), P('Depósito', -33, -69.8)]);
+      const pasos = pasosEnRuta(L, parsearPasos([{ lat: -33, lng: -69.9, tipo: 'turn', giro: 'right', calle: 'Ruta 7' }]), paradas);
+      expect(pasos.map((p) => p.texto)).toEqual(['Doblá a la derecha por la Ruta 7', 'Llegás al destino: Depósito']);
+      const a = pasos[0]!.a;
+      const dichos = new Set<string>();
+      const decir = (avance: number, kmh: number | null) => {
+        const v = avisoDeVoz(pasos, avance, kmh, dichos);
+        v?.claves.forEach((c) => dichos.add(c));
+        return v?.texto ?? null;
+      };
+      expect(decir(a - 3_000, 80)).toBeNull();
+      expect(decir(a - 2_000, 80)).toBe('En 2 kilómetros, doblá a la derecha por la Ruta 7');
+      expect(decir(a - 1_900, 80)).toBeNull(); // ya lo dijo
+      expect(decir(a - 550, 80)).toBe('En 600 metros, doblá a la derecha por la Ruta 7');
+      expect(decir(a - 1_500, 80)).toBeNull(); // nunca uno más lejano después
+      expect(decir(a - 100, 40)).toBe('Doblá a la derecha por la Ruta 7');
+      expect(decir(a - 50, 40)).toBeNull();
+      // Despacio en la ciudad no avisa a 2 km
+      expect(avisoDeVoz(pasos, pasos[1]!.a - 2_000, 30, dichos)).toBeNull();
+      expect(decir(pasos[1]!.a - 120, 30)).toBe('Llegás al destino: Depósito');
+    });
+
+    it('si enseguida viene otra maniobra, la suma', () => {
+      const pasos = pasosEnRuta(
+        L,
+        parsearPasos([
+          { lat: -33, lng: -69.9, tipo: 'turn', giro: 'right' },
+          { lat: -33, lng: -69.898, tipo: 'turn', giro: 'left' },
+        ]),
+        [],
+      );
+      expect(avisoDeVoz(pasos, pasos[0]!.a - 100, 30, new Set())!.texto).toBe('Doblá a la derecha y enseguida, doblá a la izquierda');
+    });
   });
 });

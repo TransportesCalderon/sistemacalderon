@@ -3,25 +3,53 @@
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LayerGroup, Map as MapaLeaflet, Marker, Polyline } from 'leaflet';
-import { Compass, Crosshair, Flag, LocateOff, Maximize2, Minus, Plus, TriangleAlert, X } from 'lucide-react';
+import {
+  ArrowUp,
+  ArrowUpLeft,
+  ArrowUpRight,
+  Compass,
+  CornerUpLeft,
+  CornerUpRight,
+  Crosshair,
+  Flag,
+  LocateOff,
+  MapPin,
+  Maximize2,
+  Minus,
+  Plus,
+  RotateCw,
+  TriangleAlert,
+  Undo2,
+  Volume2,
+  VolumeX,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import type { PuntoRuta } from '@/modules/logistica/domain/rutas';
 import { cn } from '@/shared/lib/cn';
 import {
   armarLinea,
+  avisoDeVoz,
   distanciaM,
+  enDistancia,
   giroContinuo,
   lineaEnRecta,
+  minuscula,
   paradasEnRuta,
+  pasosEnRuta,
   PARADA_PASADA_M,
   proximaParada,
+  proximoPaso,
   rumbo,
   seguir,
   textoDistancia,
   textoTiempo,
   tramoHasta,
+  type IconoPaso,
   type LatLng,
   type Seguimiento,
 } from '../domain/navegacion';
+import { callar, decir, guardarVozApagada, hayVoz, vozApagada } from '../domain/voz';
 import { useMiCamino } from '../queries/hooks';
 
 /** Azul de la ruta (el mismo del mapa de flota, migración 385). */
@@ -38,6 +66,19 @@ interface Fix {
 }
 
 type Estado = 'buscando' | 'ok' | 'sin_permiso' | 'sin_gps';
+
+/** Migración 490: el dibujo de cada indicación. */
+const ICONO: Record<IconoPaso, LucideIcon> = {
+  derecha: CornerUpRight,
+  izquierda: CornerUpLeft,
+  leve_derecha: ArrowUpRight,
+  leve_izquierda: ArrowUpLeft,
+  u: Undo2,
+  rotonda: RotateCw,
+  recto: ArrowUp,
+  parada: MapPin,
+  destino: Flag,
+};
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -68,6 +109,11 @@ export function ModoGuia({
     [porCamino, camino.data, puntos],
   );
   const paradas = useMemo(() => paradasEnRuta(linea, puntos), [linea, puntos]);
+  // Migración 490: las maniobras del servicio de rutas (solo con el camino calculado) y las paradas, en orden
+  const pasosRuta = useMemo(
+    () => pasosEnRuta(linea, porCamino ? (camino.data?.pasos ?? []) : [], paradas),
+    [linea, porCamino, camino.data, paradas],
+  );
 
   const [fix, setFix] = useState<Fix | null>(null);
   const [estado, setEstado] = useState<Estado>('buscando');
@@ -76,6 +122,12 @@ export function ModoGuia({
   const [giro, setGiro] = useState(0);
   const [pantallaFija, setPantallaFija] = useState<boolean | null>(null);
   const ultimoParaRumbo = useRef<LatLng | null>(null);
+  // Migración 490: voz
+  const [mudo, setMudo] = useState(() => vozApagada());
+  const dichos = useRef(new Set<string>());
+  const iniciado = useRef(false);
+  const fueraAntes = useRef(false);
+  const kmh = fix?.velocidad !== null && fix?.velocidad !== undefined && fix.velocidad >= 0 ? Math.round(fix.velocidad * 3.6) : null;
 
   // GPS del teléfono, seguido
   useEffect(() => {
@@ -154,6 +206,53 @@ export function ModoGuia({
     }
     if (r !== null) setGiro((g) => giroContinuo(g, r!));
   }, [fix, linea]);
+
+  // Migración 490: lo que dice la voz (al empezar, al salirse o volver a la ruta, y antes de cada maniobra o parada)
+  useEffect(() => {
+    if (!seg) return;
+    const hablar = !mudo && hayVoz();
+    if (!iniciado.current) {
+      iniciado.current = true;
+      fueraAntes.current = seg.fuera;
+      const p = proximoPaso(pasosRuta, seg.avance);
+      // Lo que ya dijo al empezar no se repite enseguida
+      if (p) {
+        const d = p.a - seg.avance;
+        if (d <= 2_200) dichos.current.add(`${p.clave}:lejos`);
+        if (d <= 600) dichos.current.add(`${p.clave}:cerca`);
+        if (d <= 130) dichos.current.add(`${p.clave}:ahora`);
+      }
+      if (hablar)
+        decir(
+          seg.fuera
+            ? 'Guía iniciada. Estás fuera de la ruta: volvé por la línea naranja.'
+            : p
+              ? `Guía iniciada. ${enDistancia(p.a - seg.avance)}, ${minuscula(p.texto)}.`
+              : 'Guía iniciada. Seguí por la ruta.',
+        );
+      return;
+    }
+    if (seg.fuera !== fueraAntes.current) {
+      fueraAntes.current = seg.fuera;
+      if (hablar) decir(seg.fuera ? 'Te saliste de la ruta. Volvé por la línea naranja.' : 'Volviste a la ruta.');
+      return;
+    }
+    if (seg.fuera) return;
+    const v = avisoDeVoz(pasosRuta, seg.avance, kmh, dichos.current);
+    if (!v) return;
+    v.claves.forEach((c) => dichos.current.add(c));
+    if (hablar) decir(v.texto);
+    // kmh y pasosRuta se leen en el momento: el aviso se decide con cada posición nueva
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seg]);
+  useEffect(() => () => callar(), []);
+  const cambiarVoz = () => {
+    const apagar = !mudo;
+    setMudo(apagar);
+    guardarVozApagada(apagar);
+    if (apagar) callar();
+    else decir('Voz activada.');
+  };
 
   // ---- Mapa ----
   const marco = useRef<HTMLDivElement>(null);
@@ -294,7 +393,10 @@ export function ModoGuia({
   const falta = Math.max(0, linea.total - avance);
   const hastaProxima = proxima ? Math.max(0, proxima.a - avance) : 0;
   const llego = !!seg && !seg.fuera && ultima !== null && falta <= PARADA_PASADA_M;
-  const kmh = fix?.velocidad !== null && fix?.velocidad !== undefined && fix.velocidad >= 0 ? Math.round(fix.velocidad * 3.6) : null;
+  // Migración 490: la indicación que viene y, si está cerca, la de después
+  const paso = seg && !seg.fuera && !llego ? proximoPaso(pasosRuta, avance) : null;
+  const pasoDespues = paso ? pasosRuta.find((x) => x.a > paso.a + 1) ?? null : null;
+  const IconoPasoActual = paso ? ICONO[paso.icono] : null;
 
   return (
     <div className="fixed inset-0 z-[1100] flex flex-col bg-slate-900 text-white" role="dialog" aria-modal="true" aria-label={`Guía · ${nombre}`}>
@@ -329,7 +431,34 @@ export function ModoGuia({
             <div className="min-w-0 flex-1 rounded-full bg-white/95 px-4 py-2 text-sm font-semibold text-slate-900 shadow-md">
               <span className="block truncate">{nombre}</span>
             </div>
+            {hayVoz() && (
+              <button
+                type="button"
+                onClick={cambiarVoz}
+                className={cn('flex size-11 shrink-0 items-center justify-center rounded-full shadow-md', mudo ? 'bg-slate-700 text-white' : 'bg-white text-slate-900')}
+                aria-label={mudo ? 'Activar la voz' : 'Silenciar la voz'}
+                aria-pressed={!mudo}
+              >
+                {mudo ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+              </button>
+            )}
           </div>
+          {paso && IconoPasoActual && (
+            <div className="pointer-events-auto overflow-hidden rounded-xl bg-emerald-700 shadow-lg">
+              <div className="flex items-center gap-3 px-4 py-3">
+                <IconoPasoActual className="size-11 shrink-0" strokeWidth={2.5} />
+                <div className="min-w-0">
+                  <p className="text-2xl font-bold tabular-nums leading-tight">{textoDistancia(paso.a - avance)}</p>
+                  <p className="text-base font-semibold leading-snug">{paso.texto}</p>
+                </div>
+              </div>
+              {pasoDespues && pasoDespues.a - paso.a < 1_000 && (
+                <p className="bg-emerald-900/70 px-4 py-1.5 text-sm">
+                  Después: {minuscula(pasoDespues.texto)}
+                </p>
+              )}
+            </div>
+          )}
           {seg?.fuera && (
             <div className="pointer-events-auto flex items-start gap-2 rounded-xl bg-red-600 px-4 py-3 text-base font-semibold shadow-lg">
               <TriangleAlert className="mt-0.5 size-5 shrink-0" />

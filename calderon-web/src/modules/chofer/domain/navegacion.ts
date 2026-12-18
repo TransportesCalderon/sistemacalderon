@@ -205,11 +205,12 @@ export function giroContinuo(anterior: number, nuevo: number): number {
   return anterior + d;
 }
 
-/** Lo que manda la base (migración 489). */
+/** Lo que manda la base (migración 489; las maniobras, 490). */
 export interface MiCamino {
   rutaId: number;
   km: number | null;
   camino: LatLng[] | null;
+  pasos: Paso[];
 }
 
 export function parsearMiCamino(raw: unknown): MiCamino | null {
@@ -224,5 +225,172 @@ export function parsearMiCamino(raw: unknown): MiCamino | null {
     rutaId: Number(o.ruta_id),
     km: o.km === null || o.km === undefined ? null : Number(o.km),
     camino: camino && camino.length >= 2 ? camino : null,
+    pasos: parsearPasos(o.pasos),
   };
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+ * Etapa 2 (migración 490): indicaciones. Las maniobras vienen del servicio de rutas (dónde hay un cruce de verdad);
+ * las paradas las agrega la app con su nombre. La voz avisa lejos (2 km, solo en ruta rápida), cerca (500 m) y ahora.
+ * ---------------------------------------------------------------------------------------------------------------- */
+
+/** Una maniobra del servicio de rutas (OSRM): tipo «turn», «roundabout», «fork»…; giro «right», «slight left»… */
+export interface Paso {
+  lat: number;
+  lng: number;
+  tipo: string;
+  giro: string | null;
+  salida: number | null;
+  calle: string | null;
+  ref: string | null;
+}
+
+export function parsearPasos(raw: unknown): Paso[] {
+  if (!Array.isArray(raw)) return [];
+  const txt = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return (raw as Record<string, unknown>[])
+    .map((p) => ({
+      lat: Number(p?.lat),
+      lng: Number(p?.lng),
+      tipo: txt(p?.tipo) ?? 'turn',
+      giro: txt(p?.giro),
+      salida: p?.salida === null || p?.salida === undefined || !Number.isFinite(Number(p.salida)) ? null : Number(p.salida),
+      calle: txt(p?.calle),
+      ref: txt(p?.ref),
+    }))
+    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+}
+
+export type IconoPaso =
+  | 'derecha'
+  | 'izquierda'
+  | 'leve_derecha'
+  | 'leve_izquierda'
+  | 'u'
+  | 'rotonda'
+  | 'recto'
+  | 'parada'
+  | 'destino';
+
+export interface PasoEnRuta {
+  /** Metros desde el comienzo de la ruta. */
+  a: number;
+  texto: string;
+  icono: IconoPaso;
+  /** Para no repetir los avisos de voz. */
+  clave: string;
+}
+
+const lado = (giro: string | null) => (giro?.includes('left') ? 'izquierda' : giro?.includes('right') ? 'derecha' : null);
+const ORDINAL = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava'];
+
+/** «RN 7» → «la Ruta Nacional 7»; si hay nombre de calle, va el nombre. */
+export function nombreVia(calle: string | null, ref: string | null): string | null {
+  const r = ref?.split(';')[0]?.trim() ?? null;
+  const via = (s: string) =>
+    s
+      .replace(/^RN\s*-?\s*(\d+)/i, 'la Ruta Nacional $1')
+      .replace(/^RP\s*-?\s*(\d+)/i, 'la Ruta Provincial $1')
+      .replace(/^(?:CH|Ruta)\s*-?\s*(\d+)/i, 'la Ruta $1');
+  if (calle) return calle.replace(/^Av(?:da)?\.?\s+/i, 'Avenida ').replace(/^Ruta\b/i, 'la Ruta');
+  return r ? via(r) : null;
+}
+
+/** La indicación en palabras, como la diría alguien al lado del chofer. */
+export function textoManiobra(p: Paso): { texto: string; icono: IconoPaso } {
+  const l = lado(p.giro);
+  const enL = l ? `a la ${l}` : '';
+  const leve = !!p.giro?.includes('slight');
+  const via = nombreVia(p.calle, p.ref);
+  const por = via ? ` por ${via}` : '';
+  const iconoLado: IconoPaso = p.giro === 'uturn' ? 'u' : l === 'derecha' ? (leve ? 'leve_derecha' : 'derecha') : l === 'izquierda' ? (leve ? 'leve_izquierda' : 'izquierda') : 'recto';
+  switch (p.tipo) {
+    case 'roundabout':
+    case 'rotary': {
+      const n = p.salida && p.salida >= 1 ? p.salida : null;
+      const cual = n ? `la ${ORDINAL[n - 1] ?? `${n}ª`} salida` : 'la salida';
+      return { texto: `En la rotonda, tomá ${cual}${por}`, icono: 'rotonda' };
+    }
+    case 'fork':
+      return { texto: `En la bifurcación, mantenete ${enL || 'derecho'}${por}`, icono: iconoLado };
+    case 'end of road':
+      return { texto: `Al final del camino, doblá ${enL}${por}`, icono: iconoLado };
+    case 'on ramp':
+      return { texto: `Tomá el acceso${enL ? ` ${enL}` : ''}${por}`, icono: iconoLado };
+    case 'off ramp':
+      return { texto: `Tomá la salida${enL ? ` ${enL}` : ''}${por}`, icono: iconoLado };
+    case 'merge':
+      return { texto: `Incorporate${via ? ` a ${via}` : enL ? ` ${enL}` : ''}`, icono: iconoLado };
+    case 'continue':
+      return { texto: `Mantenete ${enL || 'derecho'}${por}`, icono: iconoLado };
+    default: {
+      if (p.giro === 'uturn') return { texto: `Hacé la vuelta en U${por}`, icono: 'u' };
+      if (!l) return { texto: `Seguí derecho${por}`, icono: 'recto' };
+      const verbo = p.giro?.includes('sharp') ? `Doblá cerrado ${enL}` : leve ? `Tomá levemente ${enL}` : `Doblá ${enL}`;
+      return { texto: `${verbo}${por}`, icono: iconoLado };
+    }
+  }
+}
+
+/** Las maniobras y las paradas sobre la ruta, en orden (cada una se busca después de la anterior). */
+export function pasosEnRuta(l: Linea, pasos: readonly Paso[], paradas: readonly ParadaEnRuta[]): PasoEnRuta[] {
+  const r: PasoEnRuta[] = [];
+  let desde = 0;
+  pasos.forEach((p, i) => {
+    const pr = proyectar(l, [p.lat, p.lng], desde);
+    if (!pr || pr.dist > 200) return; // fuera de la línea: no se anuncia
+    const { texto, icono } = textoManiobra(p);
+    r.push({ a: pr.a, texto, icono, clave: `p${i}` });
+    desde = pr.a;
+  });
+  paradas.forEach((p, k) => {
+    if (k === 0) return; // la salida
+    const ultima = k === paradas.length - 1;
+    r.push({ a: p.a, texto: ultima ? `Llegás al destino: ${p.nombre}` : `Llegás a ${p.nombre}`, icono: ultima ? 'destino' : 'parada', clave: `s${p.indice}` });
+  });
+  return r.sort((x, y) => x.a - y.a);
+}
+
+/** Un paso cuenta como hecho 15 m antes de llegar. */
+export const proximoPaso = (pasos: readonly PasoEnRuta[], avance: number, desde = 0): PasoEnRuta | null =>
+  pasos.slice(desde).find((p) => p.a > avance + 15) ?? null;
+
+/** «En 400 metros», «En 1,5 kilómetros». */
+export function enDistancia(m: number): string {
+  if (m < 950) return `En ${Math.max(100, Math.round(m / 100) * 100)} metros`;
+  const km = Math.round(m / 500) / 2;
+  return `En ${km === 1 ? '1 kilómetro' : `${String(km).replace('.', ',')} kilómetros`}`;
+}
+
+export const minuscula = (s: string) => (s ? s[0]!.toLowerCase() + s.slice(1) : s);
+
+export type NivelAviso = 'lejos' | 'cerca' | 'ahora';
+const ORDEN_NIVEL: Record<NivelAviso, number> = { lejos: 0, cerca: 1, ahora: 2 };
+export const AVISO_AHORA_M = 130;
+export const AVISO_CERCA_M = 600;
+export const AVISO_LEJOS_M = 2_200;
+
+/**
+ * Qué decir ahora (o null). Avisa el próximo paso lejos (a 2 km, solo yendo a más de 45 km/h), cerca (500–600 m) y
+ * ahora (130 m); nunca repite un aviso ni dice uno más lejano después de uno más cercano. Si enseguida viene otro
+ * paso (a menos de 250 m), lo suma.
+ */
+export function avisoDeVoz(
+  pasos: readonly PasoEnRuta[],
+  avance: number,
+  kmh: number | null,
+  dichos: ReadonlySet<string>,
+): { claves: string[]; texto: string } | null {
+  const p = proximoPaso(pasos, avance);
+  if (!p) return null;
+  const d = p.a - avance;
+  const nivel: NivelAviso | null =
+    d <= AVISO_AHORA_M ? 'ahora' : d <= AVISO_CERCA_M ? 'cerca' : d <= AVISO_LEJOS_M && (kmh === null || kmh >= 45) && d > 1_000 ? 'lejos' : null;
+  if (!nivel) return null;
+  const yaDicho = (Object.keys(ORDEN_NIVEL) as NivelAviso[]).some((n) => ORDEN_NIVEL[n] >= ORDEN_NIVEL[nivel] && dichos.has(`${p.clave}:${n}`));
+  if (yaDicho) return null;
+  const siguiente = pasos.find((x) => x.a > p.a + 1);
+  const junto = siguiente && siguiente.a - p.a < 250 ? ` y enseguida, ${minuscula(siguiente.texto)}` : '';
+  const texto = nivel === 'ahora' ? `${p.texto}${junto}` : `${enDistancia(d)}, ${minuscula(p.texto)}${nivel === 'cerca' ? junto : ''}`;
+  return { claves: [`${p.clave}:${nivel}`], texto };
 }
