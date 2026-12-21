@@ -6,6 +6,8 @@ import { CheckCircle2, CreditCard, Fuel, LoaderCircle, QrCode, Receipt, Trash2, 
 import { leerTicketChofer } from '@/modules/combustible/actions/orden-carga.actions';
 import { urlQr, type MiOrden } from '@/modules/combustible/domain/orden-carga.types';
 import { useMisOrdenesCarga, useNoCargueOrden, useTerminarOrdenCarga } from '@/modules/combustible/queries/orden-carga.hooks';
+import { conMayuscula, type MiOrdenBomba } from '@/modules/combustible/domain/orden-bomba.types';
+import { useMisOrdenesBomba } from '@/modules/combustible/queries/orden-bomba.hooks';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { iaRepository } from '@/modules/ia/ia.repository';
 import { idAleatorio, prepararArchivo, sha256Hex } from '@/shared/lib/archivo';
@@ -38,12 +40,30 @@ const aLitros = (s: string): number | null => {
  */
 export function OrdenCargaChofer() {
   const { data } = useMisOrdenesCarga(true);
-  if (!data) return null;
+  // Migración 496: la bomba del transporte (sin QR ni ticket)
+  const { data: bomba } = useMisOrdenesBomba(true);
+  if (!data && !bomba) return null;
   // Migración 252: puede haber una del camión y otra del genset al mismo tiempo
   return (
     <>
-      {data.map((o) => (o.estado === 'emitida' ? <Autorizado key={o.id} o={o} /> : <Terminar key={o.id} o={o} />))}
+      {bomba?.map((o) => <AutorizadoBomba key={`b${o.id}`} o={o} />)}
+      {data?.map((o) => (o.estado === 'emitida' ? <Autorizado key={o.id} o={o} /> : <Terminar key={o.id} o={o} />))}
     </>
+  );
+}
+
+/** Migración 496 · Bomba del transporte: el chofer solo ve que está habilitado; no hay QR, ticket ni fotos que subir. */
+function AutorizadoBomba({ o }: { o: MiOrdenBomba }) {
+  return (
+    <div className="space-y-2 rounded-xl border-2 border-marca bg-marca-suave p-4">
+      <p className="flex items-center gap-2 text-lg font-semibold text-marca">
+        <Fuel className="size-6" /> {o.tipo === 'carga' ? 'Estás autorizado a cargar en la bomba del transporte' : 'Estás autorizado a descargar en la bomba del transporte'}
+      </p>
+      <p className="text-sm font-medium text-tinta">
+        {o.patente} · {conMayuscula(o.texto)}
+      </p>
+      <p className="text-xs text-tinta-suave">No hay QR ni ticket: el encargado de la base lo registra con la foto de la bomba.</p>
+    </div>
   );
 }
 

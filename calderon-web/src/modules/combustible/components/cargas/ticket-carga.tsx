@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, FileUp, LoaderCircle, Trash2 } from 'lucide-react';
+import { Camera, ExternalLink, FileUp, LoaderCircle, Trash2 } from 'lucide-react';
 import { useCan } from '@/modules/core/permissions/can';
 import { useSesion } from '@/modules/core/session/session-provider';
 import type { ErrorAccion } from '@/server/actions/result';
@@ -16,6 +16,7 @@ import {
   useAdjuntarDocumento,
   useDocumentosCarga,
   useEmisorTicket,
+  useEstaciones,
   useQuitarDocumento,
 } from '../../queries/hooks';
 import { ErrorBase, Seccion } from '../comun/ui';
@@ -41,9 +42,16 @@ async function abrirArchivo(ruta: string): Promise<string | null> {
   return null;
 }
 
-/** Ficha de carga: ticket adjunto (ver, adjuntar, quitar). */
+/** Migración 496: ¿la carga es en la bomba del transporte? (ahí no hay ticket: va la foto de la bomba) */
+export function useEsCargaDeBomba(estacionId: number | null): boolean {
+  const { data: estaciones } = useEstaciones();
+  return estacionId !== null && (estaciones?.find((s) => s.id === estacionId)?.esTanquePropio ?? false);
+}
+
+/** Ficha de carga: ticket adjunto (ver, adjuntar, quitar). En la bomba del transporte, la foto de la bomba. */
 export function TicketCarga({ carga }: { carga: CargaParaTicket }) {
   const puedeEditar = useCan('combustible.documentos:editar');
+  const esBomba = useEsCargaDeBomba(carga.estacionId);
   const { data: documentos } = useDocumentosCarga(carga.id);
   const quitar = useQuitarDocumento();
   const [error, setError] = useState<ErrorAccion | null>(null);
@@ -51,13 +59,13 @@ export function TicketCarga({ carga }: { carga: CargaParaTicket }) {
   const editable = puedeEditar && carga.estadoValidacion !== 'anulada';
 
   return (
-    <Seccion titulo="Ticket (opcional)">
+    <Seccion titulo={esBomba ? 'Foto de la bomba' : 'Ticket (opcional)'}>
       {documentos && documentos.length > 0 ? (
         <ul className="divide-y divide-borde text-sm">
           {documentos.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
               <span className="font-medium text-tinta">{ETIQUETA_TIPO_DOCUMENTO[d.tipo]}</span>
-              <span className="font-mono">{d.numero}</span>
+              {d.tipo !== 'foto_bomba' && <span className="font-mono">{d.numero}</span>}
               <span className="text-tinta-suave">{formatearFechaDia(d.fecha)}</span>
               {d.archivo && (
                 <button
@@ -89,13 +97,17 @@ export function TicketCarga({ carga }: { carga: CargaParaTicket }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-tinta-suave">Sin ticket. Es opcional: si lo tenés, cargá el número y, si querés, la foto.</p>
+        <p className="text-sm text-tinta-suave">
+          {esBomba
+            ? 'Sin foto. En la bomba del transporte no hay ticket: para validar la carga, adjuntá la foto de la bomba (que se vean los litros).'
+            : 'Sin ticket. Es opcional: si lo tenés, cargá el número y, si querés, la foto.'}
+        </p>
       )}
       <ErrorBase error={error} />
       {editable &&
         (documentos && documentos.length > 0 && !otro ? (
           <button type="button" className="inline-flex items-center gap-1 text-sm text-marca hover:underline" onClick={() => setOtro(true)}>
-            <FileUp className="size-4" /> Adjuntar otro documento
+            <FileUp className="size-4" /> {esBomba ? 'Adjuntar otra foto' : 'Adjuntar otro documento'}
           </button>
         ) : (
           <AdjuntarTicket carga={carga} onListo={() => setOtro(false)} />
@@ -104,8 +116,68 @@ export function TicketCarga({ carga }: { carga: CargaParaTicket }) {
   );
 }
 
-/** Formulario para adjuntar la foto o el PDF del ticket. */
+/** Migración 496 · La foto de la bomba (sin número): sube a cargas/<carga>/ y queda como documento «foto_bomba». */
+export async function subirFotoBomba(
+  cargaId: number,
+  archivo: File,
+  fechaDia: string,
+  adjuntar: (d: { cargaId: number; tipo: 'foto_bomba'; numero: string; fecha: string; archivo: string; hash: string; emisorId: null }) => Promise<{ ok: boolean; error?: ErrorAccion }>,
+): Promise<ErrorAccion | null> {
+  const { blob, extension, tipo } = await prepararArchivo(archivo);
+  if (blob.size > TAMANO_MAXIMO_BYTES) return { codigo: 'validacion', mensaje: 'La foto supera los 10 MB.' };
+  const hash = await sha256Hex(blob);
+  const ruta = rutaArchivo(cargaId, extension, idAleatorio());
+  const subida = await browserDb().storage.from(BUCKET_DOCUMENTOS).upload(ruta, blob, { contentType: tipo, upsert: false });
+  if (subida.error) return { codigo: 'desconocido', mensaje: `No se pudo subir la foto: ${subida.error.message}` };
+  const r = await adjuntar({ cargaId, tipo: 'foto_bomba', numero: 'Bomba', fecha: fechaDia, archivo: ruta, hash, emisorId: null });
+  return r.ok ? null : (r.error ?? { codigo: 'desconocido', mensaje: 'No se pudo adjuntar la foto.' });
+}
+
+function AdjuntarFotoBomba({ carga, onListo }: { carga: CargaParaTicket; onListo?: () => void }) {
+  const { zonaHoraria } = useSesion();
+  const adjuntar = useAdjuntarDocumento();
+  const [error, setError] = useState<ErrorAccion | null>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  return (
+    <div className="space-y-2">
+      <label className={`${BOTON_PRIMARIO} cursor-pointer`}>
+        {subiendo ? <LoaderCircle className="size-4 animate-spin" /> : <Camera className="size-4" />} Foto de la bomba
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="sr-only"
+          disabled={subiendo}
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            setError(null);
+            setSubiendo(true);
+            try {
+              const err = await subirFotoBomba(carga.id, f, isoAHoraLocal(carga.fechaHora, zonaHoraria).slice(0, 10), (d) => adjuntar.mutateAsync(d));
+              setError(err);
+              if (!err) onListo?.();
+            } catch (x) {
+              setError({ codigo: 'desconocido', mensaje: x instanceof Error ? x.message : 'No se pudo leer la foto.' });
+            } finally {
+              setSubiendo(false);
+            }
+          }}
+        />
+      </label>
+      <ErrorBase error={error} />
+    </div>
+  );
+}
+
+/** Formulario para adjuntar la foto o el PDF del ticket (en la bomba del transporte, la foto de la bomba). */
 export function AdjuntarTicket({ carga, onListo }: { carga: CargaParaTicket; onListo?: () => void }) {
+  const esBomba = useEsCargaDeBomba(carga.estacionId);
+  return esBomba ? <AdjuntarFotoBomba carga={carga} {...(onListo ? { onListo } : {})} /> : <AdjuntarTicketComun carga={carga} {...(onListo ? { onListo } : {})} />;
+}
+
+function AdjuntarTicketComun({ carga, onListo }: { carga: CargaParaTicket; onListo?: () => void }) {
   const { zonaHoraria } = useSesion();
   const adjuntar = useAdjuntarDocumento();
   const { data: emisor } = useEmisorTicket(carga.estacionId);

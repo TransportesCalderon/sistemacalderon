@@ -31,6 +31,7 @@ import {
 } from '../../domain/orden-carga.types';
 import { useCamionesCombustible, useChoferesCombustible, useEstaciones } from '../../queries/hooks';
 import { TicketPorElChofer } from './ticket-por-el-chofer';
+import { NuevaOrdenBomba, OrdenesBomba } from './ordenes-bomba';
 import {
   useAnularOrdenCarga,
   useAprobarSolicitudCarga,
@@ -75,27 +76,37 @@ export function OrdenesCarga() {
   const puedeVer = usePuedeEnBase('ordenesCarga');
   const { data, isPending, isError, error, refetch } = useOrdenesCarga(puedeVer);
   const [nueva, setNueva] = useState(false);
+  // Migración 496: la bomba del transporte (sin QR ni ticket)
+  const [bomba, setBomba] = useState(false);
   if (!puedeVer) return <Vacio icono={<QrCode className="size-6" />} texto="Las órdenes de carga no se pueden ver con tu rol." />;
 
   return (
     <div className="space-y-4">
       {/* Migración 259: solicitudes de carga pedidas desde Seguimiento de viaje, arriba de todo */}
-      {!nueva && <SolicitudesPendientes puede={puede} zona={zonaHoraria} />}
-      {!nueva && (
+      {!nueva && !bomba && <SolicitudesPendientes puede={puede} zona={zonaHoraria} />}
+      {!nueva && !bomba && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-tinta-suave">
             La estación recibe un mail con la palabra de seguridad; el chofer, un QR. El playero escanea el QR, escribe la palabra y confirma la carga.
             En Chile se paga con la tarjeta de flota: la orden queda autorizada al crearla, sin QR, y la carga se registra sola con Enex.
+            En la bomba del transporte no hay QR ni ticket: se habilita la carga o la descarga y la registra el encargado de la base.
           </p>
           {puede && (
-            <button type="button" className={cn(BOTON_PRIMARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setNueva(true)}>
-              <Fuel className="size-5" /> Nueva orden de carga
-            </button>
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <button type="button" className={cn(BOTON_PRIMARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setNueva(true)}>
+                <Fuel className="size-5" /> Nueva orden de carga
+              </button>
+              <button type="button" className={cn(BOTON_SECUNDARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setBomba(true)}>
+                <Fuel className="size-5" /> Bomba del transporte
+              </button>
+            </div>
           )}
         </div>
       )}
-      {configuraMail && !nueva && <CuentaMail />}
+      {configuraMail && !nueva && !bomba && <CuentaMail />}
       {nueva && <NuevaOrden onCerrar={() => setNueva(false)} />}
+      {bomba && <NuevaOrdenBomba onCerrar={() => setBomba(false)} />}
+      {!nueva && !bomba && <OrdenesBomba />}
       {isPending ? (
         <Cargando texto="Leyendo las órdenes…" />
       ) : isError ? (

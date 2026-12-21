@@ -40,6 +40,7 @@ import {
 } from '../../queries/hooks';
 import { CLASE_TEXTAREA, ErrorBase } from '../comun/ui';
 import { DestinoCargaSelector } from './destino-carga';
+import { subirFotoBomba } from './ticket-carga';
 
 type Salida = ReturnType<typeof cargaFormSchema.parse>;
 
@@ -251,6 +252,8 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
   const [tickets, setTickets] = useState<TicketLeido[]>([]);
   // 17/11/2026: la carga queda con la hora del ticket; si Iris no la encuentra, no se inventa: la escribe la persona
   const [sinHora, setSinHora] = useState(false);
+  // Migración 496: en la bomba del transporte no hay ticket; se adjunta la foto de la bomba
+  const [fotoBomba, setFotoBomba] = useState<File | null>(null);
   const emisor = useEmisorTicket(Number(watch('estacionId')) || null);
   const conIA = !carga && lector.disponible;
   const leerTicket = async (archivo: File, sumar = false) => {
@@ -367,7 +370,14 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
       }
       return;
     }
-    if (conIA) {
+    if (surtidorPropio && fotoBomba) {
+      try {
+        await subirFotoBomba(r.data, fotoBomba, d.fechaHoraLocal.slice(0, 10), (x) => adjuntar.mutateAsync(x));
+      } catch {
+        // si no se pudo, se adjunta después desde la ficha de la carga
+      }
+    }
+    if (conIA && !surtidorPropio) {
       await adjuntarTickets(r.data, d.fechaHoraLocal.slice(0, 10));
       await lector.marcarUsada({ litros: d.litros, precio_unitario: d.precioUnitario, estacion_id: Number(d.estacionId) || null, fecha: d.fechaHoraLocal.slice(0, 10) });
     }
@@ -390,7 +400,7 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
 
       <ErrorBase error={error} />
 
-      {conIA && (
+      {conIA && !surtidorPropio && (
         <section className={cn(TARJETA, 'space-y-3 p-5')} aria-label="Foto del ticket">
           <div className="flex flex-wrap items-center gap-3">
             <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer')}>
@@ -573,6 +583,27 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
           </select>
         </Campo>
       </section>
+
+      {!carga && surtidorPropio && (
+        <section className={cn(TARJETA, 'space-y-2 p-5')} aria-label="Foto de la bomba">
+          <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer', fotoBomba && 'border-exito text-exito')}>
+            <Camera className="size-4" /> {fotoBomba ? `Foto de la bomba: ${fotoBomba.name}` : 'Foto de la bomba (que se vean los litros)'}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              onChange={(ev) => {
+                setFotoBomba(ev.target.files?.[0] ?? null);
+                ev.target.value = '';
+              }}
+            />
+          </label>
+          <p className="text-xs text-tinta-suave">
+            En la bomba del transporte no hay ticket: la carga se valida con la foto de la bomba. Si no la tenés ahora, la adjuntás después desde la ficha.
+          </p>
+        </section>
+      )}
 
       <section className={cn(TARJETA, 'space-y-4 p-5')} aria-label="Llenado y corte de viaje">
         <p className="text-sm text-tinta-suave">

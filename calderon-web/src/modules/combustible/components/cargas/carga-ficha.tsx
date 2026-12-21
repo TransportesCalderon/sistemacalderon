@@ -84,7 +84,12 @@ export function CargaFicha({ id }: { id: CargaId }) {
               <span className="text-alerta">{carga.motivoObservacion}</span>
             </Dato>
           )}
-          <Dato etiqueta="Ticket">{carga.tieneDocumento ? 'Cargado' : <span className="text-tinta-suave">Sin ticket</span>}</Dato>
+          {/* Migración 496: en la bomba del transporte no hay ticket, va la foto de la bomba */}
+          {carga.medioPago === 'surtidor_propio' ? (
+            <Dato etiqueta="Foto de la bomba">{carga.tieneDocumento ? 'Cargada' : <span className="text-tinta-suave">Sin foto</span>}</Dato>
+          ) : (
+            <Dato etiqueta="Ticket">{carga.tieneDocumento ? 'Cargado' : <span className="text-tinta-suave">Sin ticket</span>}</Dato>
+          )}
           <Dato etiqueta="Registrada">{formatearFechaHora(carga.creadoEn, zonaHoraria)}</Dato>
           {carga.esFrontera && (
             <Dato etiqueta="Le faltaron para quedar lleno">

@@ -1542,6 +1542,8 @@ export type Database = {
       fn_notificaciones_vistas: { Args: Record<string, never>; Returns: number };
       // Migración 243: la orden de carga del chofer
       fn_mis_ordenes_carga: { Args: Record<string, never>; Returns: Json };
+      // Migración 496: la orden de la bomba del transporte del chofer
+      fn_mis_ordenes_bomba: { Args: Record<string, never>; Returns: Json };
       fn_terminar_orden_carga: { Args: { p_id: number; p_fotos: Json; p_lecturas?: number[]; p_litros?: number | null; p_horometro?: number | null }; Returns: Json };
       // Migración 304: Chile, la carga con tarjeta de flota que avisa el chofer
       fn_opciones_carga_tarjeta: { Args: Record<string, never>; Returns: Json };
@@ -2529,6 +2531,28 @@ export type Database = {
         Returns: Json;
       };
       fn_ordenes_carga: { Args: { p_dias?: number }; Returns: Json };
+      // Migración 496: órdenes de la bomba del transporte (sin QR ni ticket)
+      fn_preparar_orden_bomba: { Args: { p_camion: number }; Returns: Json };
+      fn_crear_orden_bomba: {
+        Args: { p_camion: number; p_tipo: string; p_modo: string; p_litros?: number | null; p_chofer?: number | null; p_observacion?: string | null };
+        Returns: Json;
+      };
+      fn_anular_orden_bomba: { Args: { p_id: number; p_motivo: string }; Returns: Json };
+      fn_terminar_orden_bomba: {
+        Args: {
+          p_id: number;
+          p_litros: number;
+          p_fecha_hora: string;
+          p_foto: string;
+          p_hash: string | null;
+          p_lleno?: boolean | null;
+          p_odometro?: number | null;
+          p_observacion?: string | null;
+        };
+        Returns: Json;
+      };
+      fn_ordenes_bomba: { Args: { p_dias?: number }; Returns: Json };
+      fn_puedo_operar_bomba: { Args: Record<string, never>; Returns: boolean };
       fn_revisar_orden_carga: { Args: { p_id: number }; Returns: undefined };
       fn_mis_ordenes_carga: { Args: Record<string, never>; Returns: Json };
       fn_terminar_orden_carga: { Args: { p_id: number; p_fotos: Json; p_lecturas?: number[]; p_litros?: number | null; p_horometro?: number | null }; Returns: Json };
