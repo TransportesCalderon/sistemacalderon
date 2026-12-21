@@ -13,16 +13,15 @@ const litros = z.number().positive('Los litros tienen que ser mayores que cero.'
 
 export const crearOrdenBomba = createAction({
   permiso: ['combustible.ordenes:editar', 'combustible.cargas:ver'],
-  schema: z
-    .object({
-      camionId: id,
-      tipo: z.enum(['carga', 'descarga'], 'Elegí carga o descarga.'),
-      modo: z.enum(['llenar', 'litros', 'tanques', 'mochila', 'todo'], 'Elegí cuánto.'),
-      litros: litros.nullable(),
-      choferId: id.nullable(),
-      observacion: z.string().max(500).nullable(),
-    })
-    .refine((d) => d.modo !== 'litros' || d.litros !== null, { message: 'Escribí los litros.', path: ['litros'] }),
+  // Sin .refine: en un archivo 'use server' Next toma la función como una server action. Los litros los exige la base.
+  schema: z.object({
+    camionId: id,
+    tipo: z.enum(['carga', 'descarga'], 'Elegí carga o descarga.'),
+    modo: z.enum(['llenar', 'litros', 'tanques', 'mochila', 'todo'], 'Elegí cuánto.'),
+    litros: litros.nullable(),
+    choferId: id.nullable(),
+    observacion: z.string().max(500).nullable(),
+  }),
   handler: (d, { db }) => ordenBombaRepository(db).crear(d),
 });
 
