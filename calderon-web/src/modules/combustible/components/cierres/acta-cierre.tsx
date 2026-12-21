@@ -1,3 +1,4 @@
+import { NOMBRE_EMPRESA } from '@/shared/lib/empresa';
 import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaHora } from '@/shared/lib/fechas';
@@ -75,7 +76,7 @@ export function ActaCierre({ cierre, camion, chofer, aprobador, extra: x, zonaHo
       {/* Encabezado */}
       <header className="flex items-end justify-between border-b-2 border-black pb-1.5">
         <div>
-          <p className="text-[9px] tracking-wide text-neutral-600 uppercase">Transportes Calderón</p>
+          <p className="text-[9px] tracking-wide text-neutral-600 uppercase">{NOMBRE_EMPRESA}</p>
           <h1 className="text-lg leading-none font-bold">Acta de cierre de viaje</h1>
         </div>
         <div className="text-right">

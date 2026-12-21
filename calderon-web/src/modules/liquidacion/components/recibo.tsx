@@ -1,4 +1,5 @@
 import { cn } from '@/shared/lib/cn';
+import { NOMBRE_EMPRESA } from '@/shared/lib/empresa';
 import { formatearFechaDia } from '@/shared/lib/fechas';
 import { nombrePeriodo } from '@/modules/chofer/domain/chofer.types';
 import { pesos, TIPOS_RENGLON, TITULO_TIPO, type Liquidacion } from '../domain/liquidacion.types';
@@ -15,7 +16,7 @@ export function Recibo({ l, compacto = false }: { l: Liquidacion; compacto?: boo
       {!compacto && (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-borde pb-3">
           <div>
-            <p className="text-xs text-tinta-suave uppercase">Transportes Calderón</p>
+            <p className="text-xs text-tinta-suave uppercase">{NOMBRE_EMPRESA}</p>
             <h1 className="text-xl font-semibold">Liquidación {l.numero}</h1>
             <p className="text-tinta-suave">
               Período {nombrePeriodo(l.periodo)} · del {formatearFechaDia(l.desde)} al {formatearFechaDia(l.hasta)}
