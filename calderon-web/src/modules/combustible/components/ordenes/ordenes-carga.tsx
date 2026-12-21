@@ -336,6 +336,8 @@ export function NuevaOrden({
   const crear = useCrearOrdenCarga();
   const guardarCorreo = useCorreoEstacion();
   const p = prep.data;
+  // Migración 500: la bomba del transporte (sin QR ni mail: crea la orden de la bomba)
+  const esBomba = !!estacion && (estaciones.data?.find((e) => e.id === Number(estacion))?.esTanquePropio ?? false);
   // Migración 246: que la foto del chofer salga en el mail aunque se haya cargado antes del cambio 232
   useAsegurarFotoMail(sinChofer ? null : chofer ? Number(chofer) : (p?.choferId ?? null));
 
@@ -434,16 +436,23 @@ export function NuevaOrden({
           <Campo label="Estación de servicio">
             <select className="h-12 text-base" value={estacion} onChange={(e) => setEstacion(e.target.value)}>
               <option value="">Elegí…</option>
-              {estaciones.data
-                ?.filter((e) => !e.esTanquePropio)
+              {/* Migración 500: la bomba del transporte también se elige acá (va primero) */}
+              {[...(estaciones.data ?? [])]
+                .sort((a, b) => Number(b.esTanquePropio) - Number(a.esTanquePropio))
                 .map((e) => (
                   <option key={e.id} value={e.id}>
-                    {e.nombre}
+                    {e.esTanquePropio ? `${e.nombre} · bomba del transporte (sin QR)` : e.nombre}
                   </option>
                 ))}
             </select>
           </Campo>
         </div>
+        {esBomba && (
+          <p className="rounded-md bg-hover p-2 text-sm text-tinta">
+            Bomba del transporte: sin QR, sin mail y sin ticket. Se habilita la carga, al chofer le llega el aviso y la registra el encargado de la base con
+            la foto de la bomba. Para una descarga usá el botón «Bomba del transporte».
+          </p>
+        )}
         {camion && prep.isFetching && !p && <p className="text-sm text-tinta-suave">Leyendo el camión…</p>}
         {p && (
           <div className="space-y-2 rounded-lg bg-hover p-3 text-sm text-tinta">
@@ -495,7 +504,7 @@ export function NuevaOrden({
                 tarjeta de flota o por transferencia a la estación. Al autorizarse, a Finanzas le llega qué tiene que hacer.
               </p>
             )}
-            {estacion && !p.correo && !p.tarjeta && (
+            {estacion && !p.correo && !p.tarjeta && !esBomba && (
               <div className="space-y-2 pt-1">
                 <Campo label="Correo de la estación (no tiene)" ayuda="Sin correo no se puede generar la orden. Para varios, separalos con coma.">
                   <input type="email" className="h-12 text-base" value={correo} onChange={(e) => setCorreo(e.target.value)} />
@@ -650,7 +659,16 @@ export function NuevaOrden({
             }
           }}
         >
-          <QrCode className="size-5" /> {crear.isPending || enviando ? 'Generando…' : generar ? 'Aprobar y generar la orden' : 'Generar la orden'}
+          {esBomba ? <Fuel className="size-5" /> : <QrCode className="size-5" />}{' '}
+          {crear.isPending || enviando
+            ? 'Generando…'
+            : esBomba
+              ? generar
+                ? 'Aprobar y habilitar en la bomba'
+                : 'Habilitar en la bomba'
+              : generar
+                ? 'Aprobar y generar la orden'
+                : 'Generar la orden'}
         </button>
       )}
     </div>
@@ -856,6 +874,23 @@ function NuevaOrdenGenset({ onCerrar, onTipo }: { onCerrar: () => void; onTipo: 
 
 /** La orden recién creada: la palabra de seguridad se muestra una sola vez. */
 function OrdenCreada({ creada, onCerrar }: { creada: CreadaOrden; onCerrar: () => void }) {
+  // Migración 500: la bomba del transporte (sin QR ni palabra)
+  if (creada.mail === 'bomba')
+    return (
+      <div className={cn(TARJETA, 'space-y-3 border-exito/40 p-4')}>
+        <p className="flex items-center gap-2 font-semibold text-tinta">
+          <BadgeCheck className="size-5 text-exito" /> Orden {creada.numero} habilitada en la bomba del transporte
+        </p>
+        <p className="text-sm text-tinta">
+          Autorizado: <strong>{creada.autorizado ?? '—'}</strong>.{' '}
+          {creada.choferAvisado ? 'Al chofer le llegó el aviso y lo ve en «Mi viaje».' : 'El chofer no tiene usuario con avisos: avisale por otro medio.'} El
+          encargado de la base la registra con la foto de la bomba (Combustible › Base Mendoza).
+        </p>
+        <button type="button" className={BOTON_SECUNDARIO} onClick={onCerrar}>
+          Listo
+        </button>
+      </div>
+    );
   // Migración 284: Chile, tarjeta de flota (sin palabra ni QR)
   if (creada.mail === 'tarjeta')
     return (

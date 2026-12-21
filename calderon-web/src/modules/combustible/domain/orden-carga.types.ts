@@ -132,7 +132,7 @@ export interface CreadaOrden {
   palabra: string;
   litrosCalculados: number | null;
   /** Migración 284: «tarjeta» = Chile, la orden quedó autorizada y se le avisó al chofer. */
-  mail: 'en_cola' | 'sin_configurar' | 'sin_correo' | 'tarjeta';
+  mail: 'en_cola' | 'sin_configurar' | 'sin_correo' | 'tarjeta' | 'bomba';
   correo: string | null;
   autorizado: string | null;
   choferAvisado: boolean;
@@ -386,7 +386,8 @@ export const parsearCreada = (d: unknown): CreadaOrden => {
     numero: t(x.numero) ?? '',
     palabra: t(x.palabra) ?? '',
     litrosCalculados: n(x.litros_calculados),
-    mail: x.mail === 'en_cola' || x.mail === 'sin_correo' || x.mail === 'tarjeta' ? x.mail : 'sin_configurar',
+    // Migración 500: «bomba» = la bomba del transporte (orden OB-…, sin QR ni palabra)
+    mail: x.mail === 'en_cola' || x.mail === 'sin_correo' || x.mail === 'tarjeta' || x.mail === 'bomba' ? x.mail : 'sin_configurar',
     correo: t(x.correo),
     autorizado: t(x.autorizado),
     choferAvisado: x.chofer_avisado === true,
