@@ -123,6 +123,9 @@ export interface MovimientoBase {
   motivoResolucion: string | null;
   anulaId: number | null;
   creadoPor: number | null;
+  /** Migración 497: quién lo registró y quién lo autorizó (null si la base todavía no lo tiene). */
+  registradoPor: string | null;
+  autorizo: { nombre: string | null; como: 'orden' | 'validacion' | 'aprobacion' | 'sin'; ref: string | null } | null;
 }
 
 export interface ResponsableBase {

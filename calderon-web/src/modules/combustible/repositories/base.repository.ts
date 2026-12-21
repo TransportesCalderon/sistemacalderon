@@ -98,6 +98,15 @@ export const baseRepository = (db: Db) => {
         .range(desde, hasta);
       if (error) throw new RepoError(error);
       const nombres = await nombresDe(db, { camiones: data.map((m) => m.camion_id ?? NaN) });
+      // Migración 497: quién lo registró y quién lo autorizó (si la base todavía no lo tiene, queda vacío)
+      const quien = new Map<number, { registro: string | null; autorizo: string | null; como: string | null; ref: string | null }>();
+      if (data.length > 0) {
+        const r = await fue().rpc('fn_libro_base_quien', { p_ids: data.map((m) => m.id) });
+        if (!r.error && Array.isArray(r.data)) {
+          for (const q of r.data as { id: number; registro: string | null; autorizo: string | null; como: string | null; ref: string | null }[]) quien.set(Number(q.id), q);
+        }
+      }
+      const COMOS = ['orden', 'validacion', 'aprobacion', 'sin'] as const;
       return {
         total: count,
         filas: data.map((m) => ({
@@ -119,6 +128,12 @@ export const baseRepository = (db: Db) => {
           motivoResolucion: m.motivo_resolucion,
           anulaId: m.anula_id,
           creadoPor: m.creado_por,
+          registradoPor: quien.get(m.id)?.registro ?? null,
+          autorizo: (() => {
+            const q = quien.get(m.id);
+            const como = COMOS.find((c) => c === q?.como);
+            return q && como ? { nombre: q.autorizo, como, ref: q.ref } : null;
+          })(),
         })),
       };
     },

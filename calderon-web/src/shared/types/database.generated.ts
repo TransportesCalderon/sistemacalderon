@@ -2553,6 +2553,8 @@ export type Database = {
       };
       fn_ordenes_bomba: { Args: { p_dias?: number }; Returns: Json };
       fn_puedo_operar_bomba: { Args: Record<string, never>; Returns: boolean };
+      // Migración 497: libro del tanque, quién registró y quién autorizó
+      fn_libro_base_quien: { Args: { p_ids: number[] }; Returns: Json };
       fn_revisar_orden_carga: { Args: { p_id: number }; Returns: undefined };
       fn_mis_ordenes_carga: { Args: Record<string, never>; Returns: Json };
       fn_terminar_orden_carga: { Args: { p_id: number; p_fotos: Json; p_lecturas?: number[]; p_litros?: number | null; p_horometro?: number | null }; Returns: Json };
