@@ -101,14 +101,14 @@ export function RutaDelChofer({ ruta }: { ruta: RutaParaChofer }) {
           }}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-4 text-base font-semibold text-white shadow-sm active:opacity-90"
         >
-          <MapaIcono className="size-5" /> Abrir la guía
+          <MapaIcono className="size-5" /> Abrir IronNav
         </button>
       )}
       {ubicadas >= 2 && (
         <p className="text-xs text-tinta-suave">
           Te muestra en el mapa la ruta que armó Telemetría (la línea azul) y dónde vas, y te dice en voz alta dónde doblar. Si te salís,
           te avisa y te marca por dónde volver. Abrila antes de salir, con señal: la ruta queda guardada y sigue andando aunque te
-          quedes sin señal. Dejá la guía abierta, con el volumen alto y el teléfono enchufado.
+          quedes sin señal. Dejá IronNav abierto, con el volumen alto y el teléfono enchufado.
         </p>
       )}
 

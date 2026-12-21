@@ -192,6 +192,15 @@ export const rutasRepository = (db: Db) => {
       }
       return parsearMiCamino(data);
     },
+    /** Migración 499: IronNav sin camino lo pide en el momento al servicio de mapas. Sin la migración, null. */
+    async calcularMiCamino(): Promise<MiCamino | null> {
+      const { data, error } = await ops().rpc('fn_calcular_mi_camino');
+      if (error) {
+        if (error.code === 'PGRST202' || error.code === '42883') return null;
+        throw new RepoError(error);
+      }
+      return parsearMiCamino(data);
+    },
     /** Migración 177: con la ubicación del celular (la base controla que esté en el destino). */
     async llegueMiDestino(pos?: { lat: number; lng: number } | null): Promise<void> {
       const { error } = await ops().rpc('fn_llegue_mi_destino', pos ? { p_lat: pos.lat, p_lng: pos.lng } : {});

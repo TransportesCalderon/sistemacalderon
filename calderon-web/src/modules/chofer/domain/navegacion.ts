@@ -10,6 +10,8 @@ export type LatLng = [number, number];
 /** Se sale de la ruta a más de 300 m; vuelve a estar en ruta a menos de 150 m (para que no titile). */
 export const FUERA_DE_RUTA_M = 300;
 export const DE_VUELTA_M = 150;
+/** Migración 499: con el GPS más impreciso que esto (metros) no se avisa «Te saliste de la ruta». */
+export const PRECISION_MAX_M = 100;
 /** Una parada cuenta como pasada a 150 m (medido sobre la ruta). */
 export const PARADA_PASADA_M = 150;
 /** Se busca la posición desde 1 km atrás hasta 40 km adelante de lo último recorrido. */

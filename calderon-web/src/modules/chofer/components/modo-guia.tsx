@@ -39,6 +39,7 @@ import {
   paradasSegurasEnRuta,
   pasosEnRuta,
   PARADA_PASADA_M,
+  PRECISION_MAX_M,
   proximaSegura,
   proximoPaso,
   rumbo,
@@ -86,7 +87,7 @@ const ICONO: Record<IconoPaso, LucideIcon> = {
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /**
- * Modo guía (etapa 1, migración 489): la ruta que armó Telemetría en el teléfono del chofer, como el GPS de los buses.
+ * IronNav, el GPS del chofer (antes «modo guía»; etapa 1, migración 489): la ruta que armó Telemetría en el teléfono del chofer, como el GPS de los buses.
  * La línea azul es el camino por las rutas (o los puntos en recta si la base todavía no lo calculó); el camión se
  * mueve con el GPS del teléfono. Siguiendo, el mapa gira con el sentido de la marcha; «Ver todo» lo deja con el
  * norte arriba para mirar la ruta entera. Si se sale más de 300 m, una línea naranja lo devuelve a la ruta hacia
@@ -135,6 +136,9 @@ export function ModoGuia({
   const iniciado = useRef(false);
   const fueraAntes = useRef(false);
   const kmh = fix?.velocidad !== null && fix?.velocidad !== undefined && fix.velocidad >= 0 ? Math.round(fix.velocidad * 3.6) : null;
+  // Migración 499: «Te saliste de la ruta» solo con el camino real por las rutas (no la línea en recta) y un GPS preciso
+  const gpsPreciso = fix !== null && fix.precision <= PRECISION_MAX_M;
+  const fuera = !!seg?.fuera && porCamino && gpsPreciso;
 
   // GPS del teléfono, seguido
   useEffect(() => {
@@ -234,7 +238,7 @@ export function ModoGuia({
     const hablar = !mudo && hayVoz();
     if (!iniciado.current) {
       iniciado.current = true;
-      fueraAntes.current = seg.fuera;
+      fueraAntes.current = fuera;
       const p = proximoPaso(pasosRuta, seg.avance);
       // Lo que ya dijo al empezar no se repite enseguida
       if (p) {
@@ -245,20 +249,20 @@ export function ModoGuia({
       }
       if (hablar)
         decir(
-          seg.fuera
-            ? 'Guía iniciada. Estás fuera de la ruta: volvé por la línea naranja.'
+          fuera
+            ? 'IronNav iniciado. Estás fuera de la ruta: volvé por la línea naranja.'
             : p
-              ? `Guía iniciada. ${enDistancia(p.a - seg.avance)}, ${minuscula(p.texto)}.`
-              : 'Guía iniciada. Seguí por la ruta.',
+              ? `IronNav iniciado. ${enDistancia(p.a - seg.avance)}, ${minuscula(p.texto)}.`
+              : 'IronNav iniciado. Seguí por la ruta.',
         );
       return;
     }
-    if (seg.fuera !== fueraAntes.current) {
-      fueraAntes.current = seg.fuera;
-      if (hablar) decir(seg.fuera ? 'Te saliste de la ruta. Volvé por la línea naranja.' : 'Volviste a la ruta.');
+    if (fuera !== fueraAntes.current) {
+      fueraAntes.current = fuera;
+      if (hablar) decir(fuera ? 'Te saliste de la ruta. Volvé por la línea naranja.' : 'Volviste a la ruta.');
       return;
     }
-    if (seg.fuera) return;
+    if (fuera) return;
     const v = avisoDeVoz(pasosRuta, seg.avance, kmh, dichos.current);
     if (!v) return;
     v.claves.forEach((c) => dichos.current.add(c));
@@ -385,7 +389,7 @@ export function ModoGuia({
     const el = camion.current?.getElement()?.querySelector<HTMLElement>('.guia-camion');
     if (el) el.style.transform = `rotate(${giro}deg)`;
     hecha.current?.setLatLngs(seg ? tramoHasta(linea, seg.avance) : []);
-    volver.current?.setLatLngs(seg?.fuera && seg.volverA ? [fix.pos, seg.volverA] : []);
+    volver.current?.setLatLngs(fuera && seg?.volverA ? [fix.pos, seg.volverA] : []);
     if (siguiendo) {
       // El camión queda abajo de la pantalla: el centro va unos píxeles por delante, en el sentido de la marcha
       const z = Math.max(m.getZoom(), 15);
@@ -395,7 +399,7 @@ export function ModoGuia({
       const c = m.unproject([p.x + Math.sin(r) * adelante, p.y - Math.cos(r) * adelante], z);
       m.setView(c, z, { animate: true, duration: 0.8 });
     }
-  }, [listo, fix, seg, siguiendo, giro, linea, tam.h]);
+  }, [listo, fix, seg, fuera, siguiendo, giro, linea, tam.h]);
 
   const verTodo = () => {
     setSiguiendo(false);
@@ -415,16 +419,16 @@ export function ModoGuia({
   const avance = seg?.avance ?? 0;
   const ultima = destino;
   const falta = Math.max(0, linea.total - avance);
-  const llego = !!seg && !seg.fuera && ultima !== null && falta <= PARADA_PASADA_M;
+  const llego = !!seg && !fuera && ultima !== null && falta <= PARADA_PASADA_M;
   // Migración 493: la próxima parada segura por delante
   const segura = proximaSegura(seguras, avance);
   // Migración 490: la indicación que viene y, si está cerca, la de después
-  const paso = seg && !seg.fuera && !llego ? proximoPaso(pasosRuta, avance) : null;
+  const paso = seg && !fuera && !llego ? proximoPaso(pasosRuta, avance) : null;
   const pasoDespues = paso ? pasosRuta.find((x) => x.a > paso.a + 1) ?? null : null;
   const IconoPasoActual = paso ? ICONO[paso.icono] : null;
 
   return (
-    <div className="fixed inset-0 z-[1100] flex flex-col bg-slate-900 text-white" role="dialog" aria-modal="true" aria-label={`Guía · ${nombre}`}>
+    <div className="fixed inset-0 z-[1100] flex flex-col bg-slate-900 text-white" role="dialog" aria-modal="true" aria-label={`IronNav · ${nombre}`}>
       <style>{`.guia-etiqueta{transform:rotate(var(--guia-giro,0deg))}.guia-camion{transition:transform .6s ease}`}</style>
 
       {/* Mapa (se gira entero siguiendo la marcha) */}
@@ -449,7 +453,7 @@ export function ModoGuia({
               type="button"
               onClick={onCerrar}
               className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 shadow-md"
-              aria-label="Salir de la guía"
+              aria-label="Salir de IronNav"
             >
               <X className="size-6" />
             </button>
@@ -484,7 +488,7 @@ export function ModoGuia({
               )}
             </div>
           )}
-          {seg?.fuera && (
+          {fuera && (
             <div className="pointer-events-auto flex items-start gap-2 rounded-xl bg-red-600 px-4 py-3 text-base font-semibold shadow-lg">
               <TriangleAlert className="mt-0.5 size-5 shrink-0" />
               <span>
@@ -494,15 +498,17 @@ export function ModoGuia({
           )}
           {!enLinea && (
             <div className="pointer-events-auto rounded-xl bg-slate-800/95 px-3 py-2 text-sm text-white shadow">
-              Sin señal: la guía sigue con la ruta guardada. El mapa de fondo se ve solo donde ya pasaste con la guía.
+              Sin señal: IronNav sigue con la ruta guardada. El mapa de fondo se ve solo donde ya pasaste con IronNav.
             </div>
           )}
-          {notas && !seg?.fuera && (
+          {notas && !fuera && (
             <div className="pointer-events-auto rounded-xl bg-amber-100 px-4 py-2 text-sm text-amber-900 shadow">{notas}</div>
           )}
           {!porCamino && linea.puntos.length >= 2 && (
             <div className="pointer-events-auto rounded-xl bg-white/95 px-3 py-1.5 text-xs text-slate-700 shadow">
-              {rutaId && camino.isPending ? 'Cargando el camino…' : 'El camino todavía no está calculado: la línea une los puntos de la ruta en recta.'}
+              {rutaId && (camino.isPending || camino.isFetching)
+                ? 'Calculando el camino por las rutas…'
+                : 'Todavía no se pudo calcular el camino: la línea une los puntos en recta. Se vuelve a intentar solo.'}
             </div>
           )}
         </div>
@@ -553,7 +559,7 @@ export function ModoGuia({
       <div className="space-y-2 border-t border-white/10 bg-slate-900 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {estado === 'sin_permiso' ? (
           <p className="flex items-center gap-2 text-base">
-            <LocateOff className="size-5 shrink-0 text-amber-400" /> El teléfono no deja usar la ubicación. Activala para la app en los ajustes del teléfono y volvé a abrir la guía.
+            <LocateOff className="size-5 shrink-0 text-amber-400" /> El teléfono no deja usar la ubicación. Activala para la app en los ajustes del teléfono y volvé a abrir IronNav.
           </p>
         ) : estado === 'sin_gps' ? (
           <p className="flex items-center gap-2 text-base">
@@ -566,7 +572,7 @@ export function ModoGuia({
             <Flag className="size-7 shrink-0 text-green-400" />
             <div>
               <p className="text-lg font-bold">Llegaste: {ultima?.nombre}</p>
-              <p className="text-sm text-slate-300">Salí de la guía y tocá «Llegué al destino».</p>
+              <p className="text-sm text-slate-300">Salí de IronNav y tocá «Llegué al destino».</p>
             </div>
           </div>
         ) : (
@@ -595,11 +601,15 @@ export function ModoGuia({
                   <span className="text-slate-400">Sin paradas seguras por delante en esta ruta</span>
                 )}
               </span>
-              <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', seg?.fuera ? 'bg-red-600 text-white' : 'bg-green-600/20 text-green-300')}>
-                {seg?.fuera ? 'Fuera de ruta' : 'En ruta'}
+              <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', fuera ? 'bg-red-600 text-white' : 'bg-green-600/20 text-green-300')}>
+                {fuera ? 'Fuera de ruta' : 'En ruta'}
               </span>
             </div>
-            {fix.precision > 100 && <p className="text-xs text-amber-300">Señal de GPS débil (± {Math.round(fix.precision)} m).</p>}
+            {!gpsPreciso && (
+              <p className="text-xs text-amber-300">
+                Buscando señal de GPS precisa (± {Math.round(fix.precision)} m): hasta tenerla no se avisa si te salís de la ruta.
+              </p>
+            )}
           </>
         )}
         {pantallaFija === false && (

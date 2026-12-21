@@ -1403,6 +1403,8 @@ export type Database = {
       fn_mi_ruta: { Args: Record<string, never>; Returns: Json };
       /** Migración 489: el camino de la ruta en curso, para el modo guía */
       fn_mi_camino: { Args: Record<string, never>; Returns: Json };
+      // Migración 499: IronNav pide el camino en el momento
+      fn_calcular_mi_camino: { Args: Record<string, never>; Returns: Json };
       /** Migración 493: las paradas seguras para la guía del chofer */
       fn_paradas_seguras_chofer: { Args: Record<string, never>; Returns: Json };
       fn_desenganchar_semi: { Args: { p_semi: number; p_lugar: number; p_ts?: string | null }; Returns: number };

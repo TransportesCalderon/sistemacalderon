@@ -41,14 +41,27 @@ export const useMiRuta = (activo: boolean) =>
     enabled: activo,
     refetchInterval: 120_000,
   });
-/** Migración 489: el camino de la ruta en curso para el modo guía (se vuelve a leer cada 5 minutos, por si cambió). */
+/**
+ * Migración 489: el camino de la ruta en curso para IronNav (se vuelve a leer cada 5 minutos, por si cambió).
+ * Migración 499: si todavía no está calculado, lo pide en el momento y vuelve a probar cada 20 segundos.
+ */
 export const useMiCamino = (rutaId: number | null) =>
   useQuery({
     queryKey: [...CLAVE, 'mi-camino', rutaId],
-    queryFn: () => conRespaldo('mi_camino', () => rutasRepository(browserDb()).miCamino()),
+    queryFn: () =>
+      conRespaldo('mi_camino', async () => {
+        const repo = rutasRepository(browserDb());
+        const c = await repo.miCamino();
+        if (!c || c.camino) return c;
+        try {
+          return (await repo.calcularMiCamino()) ?? c;
+        } catch {
+          return c;
+        }
+      }),
     enabled: rutaId !== null,
     staleTime: 60_000,
-    refetchInterval: 300_000,
+    refetchInterval: (q) => (q.state.data && !q.state.data.camino ? 20_000 : 300_000),
   });
 /** Migración 493: las paradas seguras para el mapa de la guía (guardadas en el teléfono para cuando no haya señal). */
 export const useParadasSegurasChofer = (activo: boolean) =>
