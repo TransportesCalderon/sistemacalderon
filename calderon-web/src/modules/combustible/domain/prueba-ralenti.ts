@@ -25,6 +25,8 @@ export type PruebaRalenti = {
   vigente: boolean;
   motivoAnulacion: string | null;
   cargadaPor: string | null;
+  /** Migración 504: quién hizo la prueba (no es quien la cargó en el sistema). null en las anteriores. */
+  realizadaPor: string | null;
 };
 /** Un cierre ya aprobado de un camión con prueba: cuánto se habría descontado de menos (no se toca). */
 export type CierreQueCambiaria = {
@@ -83,6 +85,7 @@ export function parsearPruebasRalenti(raw: unknown): PruebasRalenti {
       vigente: p.estado === 'vigente',
       motivoAnulacion: txt(p.motivo_anulacion),
       cargadaPor: txt(p.cargada_por),
+      realizadaPor: txt(p.realizada_por),
     })),
     cierresAprobados: arr(j.cierres_aprobados).map((c) => ({
       cierreId: num(c.cierre_id),
@@ -117,6 +120,7 @@ export const pruebaRalentiSchema = z.object({
   litrosMedidos: numero,
   litrosTelemetria: numero,
   aplicaDesde: fecha,
+  realizadaPor: z.string().trim().min(3, 'Escribí el nombre de quien hizo la prueba.').max(120),
   instrumento: z.string().trim().max(200).nullable(),
   observacion: z.string().trim().max(500).nullable(),
 });

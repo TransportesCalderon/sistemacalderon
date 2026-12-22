@@ -27,6 +27,8 @@ export function PruebasRalenti() {
   if (isError || !data)
     return <ErrorLectura texto="No se pudieron leer las pruebas de ralentí. Si dice que la función no existe, falta correr la migración 455." onReintentar={() => refetch()} />;
   const probados = data.camiones.filter((c) => c.prueba);
+  // Migración 504: quién hizo cada prueba (viene en el historial)
+  const quienLaHizo = new Map(data.pruebas.filter((p) => p.realizadaPor).map((p) => [p.id, p.realizadaPor as string]));
   const totalDeMenos = data.cierresAprobados.reduce((a, c) => a + c.deMenosL, 0);
   return (
     <div className="space-y-5">
@@ -68,7 +70,8 @@ export function PruebasRalenti() {
               <th className={cn(TH, 'text-right')}>Medido</th>
               <th className={cn(TH, 'text-right')}>Telemetría</th>
               <th className={cn(TH, 'text-right')}>Diferencia</th>
-              <th className={TH}>Prueba</th>
+              <th className={TH}>Fecha de la prueba</th>
+              <th className={TH}>La hizo</th>
               <th className={TH}>Se aplica desde</th>
             </tr>
           </thead>
@@ -82,10 +85,11 @@ export function PruebasRalenti() {
                     <td className={cn(TD, 'text-right tabular-nums')}>{lh(c.prueba.telemetriaLH)}</td>
                     <td className={cn(TD, 'text-right font-semibold tabular-nums', c.prueba.diferenciaLH > 0 ? 'text-error' : 'text-tinta')}>{lh(c.prueba.diferenciaLH)}</td>
                     <td className={TD}>{formatearFechaDia(c.prueba.fecha)}</td>
+                    <td className={TD}>{quienLaHizo.get(c.prueba.id) ?? <span className="text-tinta-suave">sin registrar</span>}</td>
                     <td className={TD}>{formatearFechaDia(c.prueba.aplicaDesde)}</td>
                   </>
                 ) : (
-                  <td className={cn(TD, 'text-tinta-suave')} colSpan={5}>
+                  <td className={cn(TD, 'text-tinta-suave')} colSpan={6}>
                     Sin prueba: no se ajusta
                   </td>
                 )}
@@ -155,7 +159,7 @@ function FormPrueba({ camiones }: { camiones: { id: number; patente: string }[] 
   const hoy = hoyEnZona(zonaHoraria) as string;
   const guardar = useGuardarPruebaRalenti();
   const envio = useEnvio();
-  const vacio = { camionId: '', fecha: hoy, minutos: '60', litrosMedidos: '', litrosTelemetria: '', aplicaDesde: hoy, instrumento: '', observacion: '' };
+  const vacio = { camionId: '', fecha: hoy, minutos: '60', litrosMedidos: '', litrosTelemetria: '', aplicaDesde: hoy, realizadaPor: '', instrumento: '', observacion: '' };
   const [v, setV] = useState(vacio);
   const dif = diferenciaPorHora(v.minutos, v.litrosMedidos, v.litrosTelemetria);
   return (
@@ -176,6 +180,9 @@ function FormPrueba({ camiones }: { camiones: { id: number; patente: string }[] 
         </Campo>
         <Campo label="Fecha de la prueba" error={envio.campo('fecha')}>
           <input type="date" value={v.fecha} onChange={(e) => setV({ ...v, fecha: e.target.value })} />
+        </Campo>
+        <Campo label="Quién hizo la prueba" error={envio.campo('realizadaPor')}>
+          <input value={v.realizadaPor} maxLength={120} placeholder="Nombre y apellido" onChange={(e) => setV({ ...v, realizadaPor: e.target.value })} />
         </Campo>
         <Campo label="Minutos en ralentí" error={envio.campo('minutos')}>
           <input inputMode="decimal" value={v.minutos} onChange={(e) => setV({ ...v, minutos: e.target.value })} />
@@ -238,7 +245,7 @@ function Historial() {
               {formatearNumero(p.minutos, 0)} min · medido {formatearNumero(p.litrosMedidos, 2)} L · telemetría {formatearNumero(p.litrosTelemetria, 2)} L · diferencia {lh(p.diferenciaLH)}
             </span>
             <span className="text-xs text-tinta-suave no-underline">
-              {[p.instrumento, p.observacion, p.cargadaPor && `la cargó ${p.cargadaPor}`, p.motivoAnulacion && `anulada: ${p.motivoAnulacion}`].filter(Boolean).join(' · ')}
+              {[p.realizadaPor && `la hizo ${p.realizadaPor}`, p.instrumento, p.observacion, p.cargadaPor && `la cargó ${p.cargadaPor}`, p.motivoAnulacion && `anulada: ${p.motivoAnulacion}`].filter(Boolean).join(' · ')}
             </span>
             {p.vigente && data.puedeCargar && (
               <span className="ml-auto">
