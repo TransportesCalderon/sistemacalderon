@@ -32,6 +32,7 @@ import {
 import { useCamionesCombustible, useChoferesCombustible, useEstaciones } from '../../queries/hooks';
 import { TicketPorElChofer } from './ticket-por-el-chofer';
 import { NuevaOrdenBomba, OrdenesBomba } from './ordenes-bomba';
+import { SolicitarCarga, usePuedePedirCarga } from './solicitar-carga';
 import {
   useAnularOrdenCarga,
   useAprobarSolicitudCarga,
@@ -78,19 +79,29 @@ export function OrdenesCarga() {
   const [nueva, setNueva] = useState(false);
   // Migración 496: la bomba del transporte (sin QR ni ticket)
   const [bomba, setBomba] = useState(false);
+  // Migración 503: solicitar la carga de cualquier camión (también llega desde la Pizarra y el Mapa: ?solicitar=<camión>)
+  const puedePedir = usePuedePedirCarga();
+  const pedirCamion = Number(useSearchParams().get('solicitar')) || null;
+  const [solicitar, setSolicitar] = useState<{ camionId: number | null } | null>(pedirCamion ? { camionId: pedirCamion } : null);
+  const abierto = nueva || bomba || solicitar !== null;
   if (!puedeVer) return <Vacio icono={<QrCode className="size-6" />} texto="Las órdenes de carga no se pueden ver con tu rol." />;
 
   return (
     <div className="space-y-4">
       {/* Migración 259: solicitudes de carga pedidas desde Seguimiento de viaje, arriba de todo */}
-      {!nueva && !bomba && <SolicitudesPendientes puede={puede} zona={zonaHoraria} />}
-      {!nueva && !bomba && (
+      {!abierto && <SolicitudesPendientes puede={puede} zona={zonaHoraria} />}
+      {!abierto && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-tinta-suave">
             La estación recibe un mail con la palabra de seguridad; el chofer, un QR. El playero escanea el QR, escribe la palabra y confirma la carga.
             En Chile se paga con la tarjeta de flota: la orden queda autorizada al crearla, sin QR, y la carga se registra sola con Enex.
             En la bomba del transporte no hay QR ni ticket: se habilita la carga o la descarga y la registra el encargado de la base.
           </p>
+          {puedePedir && (
+            <button type="button" className={cn(BOTON_SECUNDARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setSolicitar({ camionId: null })}>
+              <Send className="size-5" /> Solicitar carga
+            </button>
+          )}
           {puede && (
             <div className="flex w-full flex-wrap gap-2 sm:w-auto">
               <button type="button" className={cn(BOTON_PRIMARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setNueva(true)}>
@@ -103,10 +114,11 @@ export function OrdenesCarga() {
           )}
         </div>
       )}
-      {configuraMail && !nueva && !bomba && <CuentaMail />}
+      {configuraMail && !abierto && <CuentaMail />}
+      {solicitar && <SolicitarCarga {...(solicitar.camionId ? { camionFijo: solicitar.camionId } : {})} onCerrar={() => setSolicitar(null)} />}
       {nueva && <NuevaOrden onCerrar={() => setNueva(false)} />}
       {bomba && <NuevaOrdenBomba onCerrar={() => setBomba(false)} />}
-      {!nueva && !bomba && <OrdenesBomba />}
+      {!abierto && <OrdenesBomba />}
       {isPending ? (
         <Cargando texto="Leyendo las órdenes…" />
       ) : isError ? (
@@ -1142,7 +1154,7 @@ function TarjetaSolicitud({
         <div>
           <p className="text-base font-semibold text-tinta">
             <span className="font-mono">{s.patente}</span>
-            {s.chofer && <span className="font-normal text-tinta-suave"> · {s.chofer}</span>}
+            {s.chofer ? <span className="font-normal text-tinta-suave"> · {s.chofer}</span> : <span className="font-normal text-alerta"> · sin chofer</span>}
           </p>
           <p className="text-xs text-tinta-suave">
             Pidió {s.por ?? '—'} · {formatearFechaHora(s.en, zona)}
@@ -1194,7 +1206,10 @@ function TarjetaSolicitud({
         </div>
       )}
       {puede && !rechazando && (
-        <p className="text-xs text-tinta-suave">Aprobar genera la orden tal como se pidió. Con Editar decidís otra cosa antes de generarla.</p>
+        <p className="text-xs text-tinta-suave">
+          Aprobar genera la orden tal como se pidió. Con Editar decidís otra cosa antes de generarla.
+          {!s.chofer && <span className="text-alerta"> Este camión no tiene chofer: tocá «Editar» y elegí a quién le llega.</span>}
+        </p>
       )}
       {!puede && <p className="text-xs text-tinta-suave">La aprueba quien tiene «Autoriza cargas».</p>}
       {rechazando && (

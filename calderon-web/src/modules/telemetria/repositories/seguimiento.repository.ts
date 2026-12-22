@@ -101,6 +101,19 @@ export const seguimientoRepository = (db: Db) => ({
     const x = (data ?? {}) as { mensaje?: unknown; estado?: unknown };
     return { mensaje: typeof x.mensaje === 'string' ? x.mensaje : '', pendiente: x.estado === 'pendiente' };
   },
+  /** Migración 503: pedir la carga de un camión sin exigir viaje ni chofer (el chofer lo elige quien aprueba). */
+  async pedirCargaCamion(d: { camionId: number; estacionId: number; litros: number; detalle: unknown; observacion: string | null }): Promise<{ sinChofer: boolean; sinViaje: boolean }> {
+    const { data, error } = await db.schema('tel').rpc('fn_pedir_carga_camion', {
+      p_camion: d.camionId,
+      p_estacion: d.estacionId,
+      p_litros: d.litros,
+      p_detalle: d.detalle as Json,
+      p_observacion: d.observacion,
+    });
+    if (error) throw new RepoError(error);
+    const x = (data ?? {}) as { sin_chofer?: unknown; sin_viaje?: unknown };
+    return { sinChofer: x.sin_chofer === true, sinViaje: x.sin_viaje === true };
+  },
   async pedidos(viajeId: number): Promise<PedidoCarga[]> {
     const { data, error } = await db.schema('tel').rpc('fn_pedidos_carga_viaje', { p_viaje: viajeId });
     if (error) throw new RepoError(error);

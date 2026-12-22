@@ -18,6 +18,9 @@ export const ETIQUETA_ESTADO_BOMBA: Record<EstadoOrdenBomba, string> = {
 };
 
 /** Carpeta de la foto de la bomba en Storage (bucket «documentos-carga»): la base exige bomba/<orden>/. */
+/** Migración 502: cuántas fotos se pueden subir por orden (la de la bomba y hasta 9 más). */
+export const MAX_FOTOS_BOMBA = 10;
+
 export const rutaFotoBomba = (ordenId: number, extension: string, aleatorio: string): string =>
   `bomba/${ordenId}/${aleatorio}.${extension.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'}`;
 
@@ -70,6 +73,8 @@ export interface OrdenBomba {
   litrosHechos: number | null;
   tanqueLleno: boolean | null;
   foto: string | null;
+  /** Migración 502: las fotos de más (además de la foto de la bomba). */
+  fotosExtra: string[];
   cargaId: number | null;
   observacionBase: string | null;
   motivoAnulacion: string | null;
@@ -158,6 +163,10 @@ const parsearOrden = (v: unknown): OrdenBomba => {
     litrosHechos: n(x.litros_hechos),
     tanqueLleno: typeof x.tanque_lleno === 'boolean' ? x.tanque_lleno : null,
     foto: t(x.foto),
+    fotosExtra: (Array.isArray(x.fotos_extra) ? x.fotos_extra : []).flatMap((f) => {
+      const uri = f && typeof f === 'object' ? (f as { uri?: unknown }).uri : null;
+      return typeof uri === 'string' && uri ? [uri] : [];
+    }),
     cargaId: n(x.carga_id),
     observacionBase: t(x.observacion_base),
     motivoAnulacion: t(x.motivo_anulacion),

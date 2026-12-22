@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { browserDb } from '@/shared/supabase/browser';
 import { invalidar } from '@/shared/query/invalidar';
-import { anularOrdenBomba, crearOrdenBomba, terminarOrdenBomba } from '../actions/orden-bomba.actions';
+import { agregarFotosOrdenBomba, anularOrdenBomba, crearOrdenBomba, terminarOrdenBomba } from '../actions/orden-bomba.actions';
 import { ordenBombaRepository } from '../repositories/orden-bomba.repository';
 
 /** Migración 496 · Órdenes de la bomba del transporte. */
@@ -32,3 +32,5 @@ function useAccion<A, R>(accion: (a: A) => Promise<R>) {
 export const useCrearOrdenBomba = () => useAccion(crearOrdenBomba);
 export const useAnularOrdenBomba = () => useAccion(anularOrdenBomba);
 export const useTerminarOrdenBomba = () => useAccion(terminarOrdenBomba);
+/** Migración 502: más fotos para una orden ya registrada. */
+export const useAgregarFotosOrdenBomba = () => useAccion(agregarFotosOrdenBomba);

@@ -2303,6 +2303,8 @@ export type Database = {
       fn_preparar_pedido_carga: { Args: { p_viaje: number; p_estacion?: number | null }; Returns: Json };
       // Migración 309: cuánto cargar para llegar (recorrido con paradas)
       fn_cuanto_cargar: { Args: { p_camion: number; p_datos?: Json }; Returns: Json };
+      // Migración 503: solicitud de carga de un camión sin viaje o sin chofer
+      fn_pedir_carga_camion: { Args: { p_camion: number; p_estacion: number; p_litros: number; p_detalle: Json; p_observacion?: string | null }; Returns: Json };
       fn_pedir_carga: {
         Args: {
           p_viaje: number;
@@ -2554,6 +2556,8 @@ export type Database = {
         Returns: Json;
       };
       fn_ordenes_bomba: { Args: { p_dias?: number }; Returns: Json };
+      // Migración 502: más de una foto en la orden de la bomba
+      fn_agregar_fotos_orden_bomba: { Args: { p_id: number; p_fotos: Json }; Returns: Json };
       fn_puedo_operar_bomba: { Args: Record<string, never>; Returns: boolean };
       // Migración 497: libro del tanque, quién registró y quién autorizó
       fn_libro_base_quien: { Args: { p_ids: number[] }; Returns: Json };

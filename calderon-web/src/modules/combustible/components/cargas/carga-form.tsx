@@ -253,7 +253,8 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
   // 17/11/2026: la carga queda con la hora del ticket; si Iris no la encuentra, no se inventa: la escribe la persona
   const [sinHora, setSinHora] = useState(false);
   // Migración 496: en la bomba del transporte no hay ticket; se adjunta la foto de la bomba
-  const [fotoBomba, setFotoBomba] = useState<File | null>(null);
+  // 22/12/2026: más de una foto de la bomba (se adjuntan todas al guardar)
+  const [fotosBomba, setFotosBomba] = useState<File[]>([]);
   const emisor = useEmisorTicket(Number(watch('estacionId')) || null);
   const conIA = !carga && lector.disponible;
   const leerTicket = async (archivo: File, sumar = false) => {
@@ -370,11 +371,13 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
       }
       return;
     }
-    if (surtidorPropio && fotoBomba) {
-      try {
-        await subirFotoBomba(r.data, fotoBomba, d.fechaHoraLocal.slice(0, 10), (x) => adjuntar.mutateAsync(x));
-      } catch {
-        // si no se pudo, se adjunta después desde la ficha de la carga
+    if (surtidorPropio) {
+      for (const foto of fotosBomba) {
+        try {
+          await subirFotoBomba(r.data, foto, d.fechaHoraLocal.slice(0, 10), (x) => adjuntar.mutateAsync(x));
+        } catch {
+          // si no se pudo, se adjunta después desde la ficha de la carga
+        }
       }
     }
     if (conIA && !surtidorPropio) {
@@ -586,19 +589,30 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
 
       {!carga && surtidorPropio && (
         <section className={cn(TARJETA, 'space-y-2 p-5')} aria-label="Foto de la bomba">
-          <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer', fotoBomba && 'border-exito text-exito')}>
-            <Camera className="size-4" /> {fotoBomba ? `Foto de la bomba: ${fotoBomba.name}` : 'Foto de la bomba (que se vean los litros)'}
+          <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer', fotosBomba.length > 0 && 'border-exito text-exito')}>
+            <Camera className="size-4" />{' '}
+            {fotosBomba.length === 0
+              ? 'Fotos de la bomba (que se vean los litros)'
+              : fotosBomba.length === 1
+                ? `1 foto: ${fotosBomba[0]?.name ?? ''} · agregar más`
+                : `${fotosBomba.length} fotos · agregar más`}
             <input
               type="file"
               accept="image/*"
-              capture="environment"
+              multiple
               className="sr-only"
               onChange={(ev) => {
-                setFotoBomba(ev.target.files?.[0] ?? null);
+                const nuevas = Array.from(ev.target.files ?? []);
+                setFotosBomba((f) => [...f, ...nuevas.filter((n) => !f.some((x) => x.name === n.name && x.size === n.size && x.lastModified === n.lastModified))].slice(0, 10));
                 ev.target.value = '';
               }}
             />
           </label>
+          {fotosBomba.length > 0 && (
+            <button type="button" className="ml-3 text-sm text-tinta-suave hover:underline" onClick={() => setFotosBomba([])}>
+              Quitar las fotos
+            </button>
+          )}
           <p className="text-xs text-tinta-suave">
             En la bomba del transporte no hay ticket: la carga se valida con la foto de la bomba. Si no la tenés ahora, la adjuntás después desde la ficha.
           </p>

@@ -46,3 +46,17 @@ export const terminarOrdenBomba = createAction({
   handler: (d, { db }) => ordenBombaRepository(db).terminar(d),
   invalida: () => ({ paths: ['/combustible/base', '/combustible/cargas'] }),
 });
+
+/** Migración 502: más de una foto. La primera va con «terminar»; las demás se suman después. */
+export const agregarFotosOrdenBomba = createAction({
+  permiso: ['combustible.depositos:editar', 'combustible.cargas:ver'],
+  schema: z.object({
+    id,
+    fotos: z
+      .array(z.object({ uri: z.string().regex(/^bomba\/\d+\//, 'No se pudo leer la foto.'), hash: z.string().regex(/^[0-9a-f]{64}$/).nullable() }))
+      .min(1)
+      .max(9),
+  }),
+  handler: (d, { db }) => ordenBombaRepository(db).agregarFotos(d.id, d.fotos),
+  invalida: () => ({ paths: ['/combustible/base', '/combustible/cargas'] }),
+});

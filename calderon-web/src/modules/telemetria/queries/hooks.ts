@@ -11,7 +11,7 @@ import { flotaRepository } from '../repositories/flota.repository';
 import { tableroRepository } from '../repositories/tablero.repository';
 import { trackerwayRepository } from '../repositories/trackerway.repository';
 import { seguimientoRepository } from '../repositories/seguimiento.repository';
-import { pedirCarga, registrarSeguimiento, registrarSeguimientoFoto } from '../actions/seguimiento.actions';
+import { pedirCarga, pedirCargaCamion, registrarSeguimiento, registrarSeguimientoFoto } from '../actions/seguimiento.actions';
 import { telemetriaQueries as q } from './keys';
 import type { DatosCuantoCargar } from '../domain/cuanto-cargar';
 import { invalidar } from '@/shared/query/invalidar';
@@ -170,6 +170,11 @@ export const usePedidosCarga = (viajeId: number | null) =>
     // Migración 259: si hay una solicitud pendiente, se vuelve a leer para ver si la aprobaron o rechazaron
     refetchInterval: (q) => (q.state.data?.some((p) => p.estado === 'pendiente') ? 30_000 : false),
   });
+/** Migración 503: pedir la carga de un camión sin viaje o sin chofer (recarga también las solicitudes de Órdenes de carga). */
+export function usePedirCargaCamion() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: pedirCargaCamion, onSuccess: (r) => (r.ok ? invalidar(qc, 'telemetria', 'combustible') : undefined) });
+}
 export function usePedirCarga() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: pedirCarga, onSuccess: (r) => (r.ok ? invalidar(qc, 'telemetria') : undefined) });
