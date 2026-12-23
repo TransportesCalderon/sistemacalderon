@@ -2630,6 +2630,9 @@ export type Database = {
       fn_retirar_solicitud: { Args: { p_id: number }; Returns: SolicitudRow };
       /** Migración 481: costo promedio de la bomba de la base (CLP) y el precio en la moneda pedida. */
       fn_precio_bomba: { Args: { p_fecha?: string; p_moneda?: string }; Returns: Json };
+      /** Migración 506: fotos de una descarga cargada a mano. */
+      fn_agregar_fotos_descarga: { Args: { p_operacion: string; p_fotos: Json }; Returns: number };
+      fn_fotos_descarga: { Args: { p_operaciones: string[] }; Returns: Json };
       fn_descargar_combustible: {
         Args: {
           p_camion: number;

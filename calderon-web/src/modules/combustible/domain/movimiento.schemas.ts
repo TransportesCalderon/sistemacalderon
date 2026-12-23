@@ -52,3 +52,13 @@ export const solicitarReversoSchema = z.object({
   movimientoId: id(),
   motivo: textoObligatorio(500, 'Escribí el motivo del reverso.'),
 });
+
+/** Migración 506: fotos de una descarga ya registrada (por su operación). */
+export const fotosDescargaSchema = z.object({
+  operacion: z.string().trim().min(1).max(80),
+  fotos: z
+    .array(z.object({ uri: z.string().regex(/^bomba\/descarga\/[A-Za-z0-9._-]{6,120}$/), hash: z.string().max(128).nullable() }))
+    .min(1)
+    .max(10),
+});
+export type FotosDescarga = z.output<typeof fotosDescargaSchema>;
