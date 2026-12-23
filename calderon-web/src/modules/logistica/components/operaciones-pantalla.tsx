@@ -585,16 +585,31 @@ export function Detalle({ o, zona, puede, abierto, onAbrir }: { o: Operacion; zo
               …con otra fecha u hora
             </button>
           )}
-          {o.estado === 'planificado' && o.tramoId && (
-            <button
-              type="button"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-borde bg-panel px-2.5 text-xs font-medium text-tinta hover:bg-hover"
-              title="Cambiar el chofer, el tractor, el semi o el genset antes de que salga"
-              onClick={() => onAbrir({ tipo: 'equipo', o })}
-            >
-              <Repeat className="size-3.5" /> Cambiar equipo
-            </button>
-          )}
+        </div>
+      )}
+      {/*
+        23/12/2026 · Cambiar el equipo (chofer, tractor, semi y genset) antes de que la operación salga. Va fuera de los
+        botones de pasos para que se vea siempre; cuando no se puede, dice por qué y qué usar en su lugar.
+      */}
+      {puede && !cerrada && tipo !== 'equipo' && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {o.transportistaId ? (
+            <span className="text-tinta-suave">La lleva un fletero: el equipo se cambia en «Asignar a un tercero».</span>
+          ) : esAbierta(o) && (o.tramoId || (o.estado === 'planificado' && !pasosVisibles.includes('equipo'))) ? (
+            <>
+              <button
+                type="button"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-marca bg-panel px-3 text-sm font-medium text-marca hover:bg-marca-suave"
+                title="Chofer, tractor, semi y genset: todo junto o una sola cosa"
+                onClick={() => onAbrir({ tipo: 'equipo', o })}
+              >
+                <Repeat className="size-4" /> {o.tramoId ? 'Cambiar equipo' : 'Asignar equipo'}
+              </button>
+              <span className="text-tinta-suave">Chofer, tractor, semi y genset.</span>
+            </>
+          ) : o.estado === 'en_curso' ? (
+            <span className="text-tinta-suave">La operación ya salió: el chofer o el tractor se cambian con «Relevo»; el genset, en el renglón de abajo.</span>
+          ) : null}
         </div>
       )}
 
