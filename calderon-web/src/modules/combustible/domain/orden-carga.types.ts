@@ -121,6 +121,8 @@ export interface OrdenCarga {
   mailError: string | null;
   /** Migración 284: orden con tarjeta de flota (Chile) y los litros que informó Enex. */
   tarjeta: boolean;
+  /** Migración 505: en Chile, la orden se paga por transferencia a la estación (no con la tarjeta de flota). */
+  transferencia: boolean;
   enexLitros: number | null;
   /** Cambio 360: orden de un genset (la vencida sin ticket del genset no se resuelve desde la lista). */
   gensetId?: number | null;
@@ -375,6 +377,7 @@ export const parsearOrdenes = (d: unknown): OrdenCarga[] =>
     mailEstado: x.mail_estado === 'pendiente' || x.mail_estado === 'enviado' || x.mail_estado === 'error' ? x.mail_estado : null,
     mailError: t(x.mail_error),
     tarjeta: x.tarjeta === true,
+    transferencia: x.transferencia === true,
     enexLitros: n(x.enex_litros),
     gensetId: n(x.genset_id),
   }));

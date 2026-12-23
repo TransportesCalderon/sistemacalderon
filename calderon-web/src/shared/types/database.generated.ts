@@ -2026,6 +2026,7 @@ export type Database = {
       fn_cargos_chofer: { Args: { p_chofer: number }; Returns: Json };
       fn_pagos_carga: { Args: { p_todos?: boolean }; Returns: Json };
       fn_pago_carga_tarjeta: { Args: { p_id: number; p_nota?: string | null }; Returns: undefined };
+      fn_pago_carga_era_tarjeta: { Args: { p_id: number }; Returns: undefined };
       fn_pago_carga_transferir: {
         Args: { p_id: number; p_cuenta: number; p_fecha: string; p_monto: number; p_monto_deuda?: number | null; p_observacion?: string | null };
         Returns: Json;

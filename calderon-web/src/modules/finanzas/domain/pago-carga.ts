@@ -80,4 +80,6 @@ export const pagoCargaTransferirSchema = z.object({
   montoDeuda: z.number().positive().nullable(),
   observacion: z.string().trim().max(500),
 });
+/** Migración 505: la orden decía transferencia pero se pagó con la tarjeta de flota. */
+export const pagoCargaEraTarjetaSchema = z.object({ id });
 export const pagoCargaAnularSchema = z.object({ id, motivo: z.string().trim().min(5, 'Escribí el motivo.').max(500) });

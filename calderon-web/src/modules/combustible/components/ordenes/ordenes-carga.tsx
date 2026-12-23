@@ -181,9 +181,14 @@ function FilaOrden({ o, zona, puede }: { o: OrdenCarga; zona: string; puede: boo
         </td>
         <td className={TD}>
           {o.estacion}
-          <span className={cn('block text-xs', o.mailEstado === 'enviado' ? 'text-exito' : o.mailEstado ? 'text-alerta' : 'text-tinta-suave')} title={o.mailError ?? undefined}>
+          <span
+            className={cn('block text-xs', o.transferencia ? 'font-medium text-alerta' : o.mailEstado === 'enviado' ? 'text-exito' : o.mailEstado ? 'text-alerta' : 'text-tinta-suave')}
+            title={o.transferencia ? 'La paga la oficina por transferencia a la estación: el chofer no usa la tarjeta de flota' : (o.mailError ?? undefined)}
+          >
             <Mail className="mr-1 inline size-3" />
-            {o.tarjeta
+            {o.transferencia
+              ? 'Transferencia a la estación'
+              : o.tarjeta
               ? `Tarjeta de flota${o.enexLitros !== null ? ` · Enex: ${formatearNumero(o.enexLitros, 2)} L` : ''}`
               : o.mailEstado === 'enviado'
                 ? 'Mail enviado'
