@@ -545,11 +545,14 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
   const [subiendo, setSubiendo] = useState(false);
   const [hecho, setHecho] = useState<{ cargaId: number | null; litros: number } | null>(null);
   const ocupado = subiendo || terminar.isPending || agregarFotos.isPending;
-  const sumarFotos = (nuevas: FileList | null) => {
-    if (!nuevas || nuevas.length === 0) return;
+  const sumarFotos = (lista: FileList | null) => {
+    // Se copian YA: después se vacía el campo (e.target.value = '') y la FileList queda vacía antes de que React
+    // aplique el cambio. Por eso «no tomaba» la foto.
+    const nuevas = lista ? Array.from(lista) : [];
+    if (nuevas.length === 0) return;
     setFotos((f) => {
       const todas = [...f];
-      for (const n of Array.from(nuevas)) {
+      for (const n of nuevas) {
         if (!todas.some((x) => x.name === n.name && x.size === n.size && x.lastModified === n.lastModified)) todas.push(n);
       }
       return todas.slice(0, MAX_FOTOS_BOMBA);

@@ -45,9 +45,12 @@ export function MovimientoForm({ camionInicial }: { camionInicial: number | null
   const [fotos, setFotos] = useState<File[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const [registrada, setRegistrada] = useState<{ camionId: number; aviso: string } | null>(null);
-  const sumarFotos = (nuevas: FileList | null) => {
-    if (!nuevas) return;
-    setFotos((f) => [...f, ...Array.from(nuevas)].slice(0, MAX_FOTOS_DESCARGA));
+  const sumarFotos = (lista: FileList | null) => {
+    // Se copian YA: después de leerlas se vacía el campo (ev.target.value = '') y la FileList queda vacía antes de que
+    // React aplique el cambio. Por eso «no tomaba» la foto.
+    const nuevas = lista ? Array.from(lista) : [];
+    if (nuevas.length === 0) return;
+    setFotos((f) => [...f, ...nuevas].slice(0, MAX_FOTOS_DESCARGA));
   };
   const { data: camiones } = useCamionesCombustible();
   const { data: choferes } = useChoferesCombustible();
