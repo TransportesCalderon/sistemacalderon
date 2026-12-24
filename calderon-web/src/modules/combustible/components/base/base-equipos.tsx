@@ -22,9 +22,9 @@ import { aDecimal, VerFoto } from '../ordenes/ordenes-bomba';
 type Abierto = { que: 'nuevo' } | { que: 'editar'; e: EquipoBase } | { que: 'camion'; e: EquipoBase | null } | { que: 'cargas'; e: EquipoBase } | null;
 
 /**
- * Migración 507 · Equipos de la base que usan gasoil (autoelevador, grupo electrógeno…). Desde la bomba se cargan con
- * una orden de la bomba (Órdenes › Bomba del transporte › Equipo de la base); si se cargan con gasoil de un camión, se
- * registra acá y sale del camión. Todo va a la cuenta «Combustible de equipos de la base».
+ * Migración 507 · Equipos de la base que usan gasoil (autoelevador, grupo electrógeno…). Se cargan SIEMPRE en la bomba,
+ * con una orden de la bomba (Órdenes › Bomba del transporte › Equipo de la base). Migración 510: cargarlo con gasoil de
+ * un camión queda como excepción, con el motivo obligatorio. Todo va a la cuenta «Combustible de equipos de la base».
  */
 export function EquiposBase() {
   const { data, isPending } = useEquiposBase();
@@ -38,11 +38,6 @@ export function EquiposBase() {
       titulo="Equipos de la base"
       acciones={
         <div className="flex flex-wrap gap-2">
-          {activos.length > 0 && (
-            <button type="button" className={BOTON_SECUNDARIO} onClick={() => setAbierto({ que: 'camion', e: null })}>
-              <Truck className="size-4" /> Cargó desde un camión
-            </button>
-          )}
           {data.puedoEditar && (
             <button type="button" className={BOTON_SECUNDARIO} onClick={() => setAbierto({ que: 'nuevo' })}>
               <Plus className="size-4" /> Agregar equipo
@@ -54,6 +49,14 @@ export function EquiposBase() {
       {abierto?.que === 'nuevo' && <FormEquipo equipo={null} onCerrar={() => setAbierto(null)} />}
       {abierto?.que === 'editar' && <FormEquipo equipo={abierto.e} onCerrar={() => setAbierto(null)} />}
       {abierto?.que === 'camion' && <CargaDesdeCamion equipos={activos} inicial={abierto.e} zona={zona} onCerrar={() => setAbierto(null)} />}
+      {activos.length > 0 && (
+        <p className="text-xs text-tinta-suave">
+          Se cargan en la bomba: Órdenes › Bomba del transporte › «Equipo de la base».{' '}
+          <button type="button" className="inline-flex items-center gap-1 underline" onClick={() => setAbierto({ que: 'camion', e: null })}>
+            <Truck className="size-3" /> Excepción: se cargó desde un camión
+          </button>
+        </p>
+      )}
       {data.equipos.length === 0 ? (
         <p className="text-sm text-tinta-suave">
           Dá de alta el autoelevador (y cualquier otro equipo que use gasoil de la base). Después, quien autoriza cargas lo habilita en la bomba
@@ -288,6 +291,7 @@ function CargaDesdeCamion({ equipos, inicial, zona, onCerrar }: { equipos: Equip
     if (litrosNum === null || litrosNum <= 0) return setError({ codigo: 'validacion', mensaje: 'Escribí los litros.' });
     if (e.conHorometro && horometroNum === null) return setError({ codigo: 'validacion', mensaje: 'Escribí el horómetro del equipo.' });
     if (!fechaHora) return setError({ codigo: 'validacion', mensaje: 'Indicá la hora.' });
+    if (obs.trim().length < 5) return setError({ codigo: 'validacion', mensaje: 'Escribí por qué no se cargó en la bomba.' });
     setSubiendo(true);
     try {
       const subidas: { uri: string; hash: string }[] = [];
@@ -309,7 +313,7 @@ function CargaDesdeCamion({ equipos, inicial, zona, onCerrar }: { equipos: Equip
         fechaHora,
         horometro: horometroNum,
         choferId: null,
-        motivo: obs.trim() || null,
+        motivo: obs.trim(),
         fotos: subidas,
       });
       if (!r.ok) return setError(r.error);
@@ -324,7 +328,7 @@ function CargaDesdeCamion({ equipos, inicial, zona, onCerrar }: { equipos: Equip
   return (
     <div className="space-y-4 rounded-lg border border-borde bg-fondo/40 p-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-tinta">Equipo cargado con gasoil de un camión</p>
+        <p className="text-sm font-semibold text-tinta">Excepción: equipo cargado con gasoil de un camión</p>
         <button type="button" aria-label="Cerrar" className="rounded-full p-1 text-tinta-suave hover:bg-hover" onClick={onCerrar}>
           <X className="size-4" />
         </button>
@@ -359,8 +363,8 @@ function CargaDesdeCamion({ equipos, inicial, zona, onCerrar }: { equipos: Equip
         <Campo label="Fecha y hora *" ayuda={`Hora de ${zona}.`}>
           <input type="datetime-local" className="h-12 text-base" value={hora} onChange={(x) => setHora(x.target.value)} />
         </Campo>
-        <Campo label="Observación (opcional)">
-          <input maxLength={500} value={obs} onChange={(x) => setObs(x.target.value)} />
+        <Campo label="Por qué no se cargó en la bomba *">
+          <input maxLength={500} value={obs} onChange={(x) => setObs(x.target.value)} placeholder="Ej.: la bomba estaba sin gasoil" />
         </Campo>
       </div>
       <div className="space-y-1">

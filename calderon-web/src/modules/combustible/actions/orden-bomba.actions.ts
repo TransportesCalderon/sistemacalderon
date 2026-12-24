@@ -85,7 +85,8 @@ export const cargarEquipoDesdeCamion = createAction({
     fechaHora: z.string().min(10, 'Indicá la hora.'),
     horometro: z.number().nonnegative().nullable(),
     choferId: id.nullable(),
-    motivo: z.string().max(500).nullable(),
+    // Migración 510: es una excepción (lo normal es la bomba): el motivo es obligatorio
+    motivo: z.string().trim().min(5, 'Escribí por qué no se cargó en la bomba.').max(500),
     fotos: z
       .array(z.object({ uri: z.string().regex(/^bomba\/descarga\//, 'No se pudo leer la foto.'), hash: z.string().regex(/^[0-9a-f]{64}$/).nullable() }))
       .max(10),
