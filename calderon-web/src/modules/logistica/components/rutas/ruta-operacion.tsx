@@ -440,7 +440,7 @@ export function EditorRuta({
             <span className="text-xs text-tinta-suave">(queda en «Rutas guardadas»)</span>
           </label>
           {guardarla && (
-            <input className={INPUT} value={nombreGuardada} maxLength={80} onChange={(e) => setNombreGuardada(e.target.value)} placeholder="Nombre: por ejemplo «Mendoza → Golden Fruit»" />
+            <input className={INPUT} value={nombreGuardada} maxLength={80} onChange={(e) => setNombreGuardada(e.target.value)} placeholder="Nombre: por ejemplo «Mendoza - Golden Fruit»" />
           )}
         </div>
       )}

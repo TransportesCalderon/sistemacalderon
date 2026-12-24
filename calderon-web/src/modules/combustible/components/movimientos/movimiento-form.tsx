@@ -5,16 +5,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, Camera, Images, LoaderCircle, X } from 'lucide-react';
 import { useSesion } from '@/modules/core/session/session-provider';
 import type { ErrorAccion } from '@/server/actions/result';
+import { idAleatorio, prepararArchivo, sha256Hex, TAMANO_MAXIMO_BYTES } from '@/shared/lib/archivo';
 import { cn } from '@/shared/lib/cn';
 import { horaLocalAIso, isoAHoraLocal } from '@/shared/lib/fechas';
+import { browserDb } from '@/shared/supabase/browser';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
 import { CLASES_MOVIMIENTO, movimientoFormSchema, type ClaseMovimiento, type MovimientoFormEntrada } from '../../domain/movimiento.schemas';
-import { CATEGORIAS_ENTRADA, CATEGORIAS_SALIDA, ETIQUETA_CATEGORIA, type CategoriaMovimiento } from '../../domain/movimiento.types';
-import { useCamionesCombustible, useChoferesCombustible, useRegistrarDescarga, useRegistrarMovimientoConMotivo, useTanquesBase } from '../../queries/hooks';
+import { BUCKET_DOCUMENTOS } from '../../domain/documento.types';
+import { CATEGORIAS_ENTRADA, CATEGORIAS_SALIDA, ETIQUETA_CATEGORIA, MAX_FOTOS_DESCARGA, rutaFotoDescarga, type CategoriaMovimiento } from '../../domain/movimiento.types';
+import { useAgregarFotosDescarga, useCamionesCombustible, useChoferesCombustible, useRegistrarDescarga, useRegistrarMovimientoConMotivo, useTanquesBase } from '../../queries/hooks';
 import { CLASE_TEXTAREA, ErrorBase } from '../comun/ui';
 
 type Salida = ReturnType<typeof movimientoFormSchema.parse>;
@@ -37,6 +40,15 @@ export function MovimientoForm({ camionInicial }: { camionInicial: number | null
   const descargar = useRegistrarDescarga();
   const conMotivo = useRegistrarMovimientoConMotivo();
   const [error, setError] = useState<ErrorAccion | null>(null);
+  // Migración 506: fotos de la descarga (opcionales). Se suben antes de registrar y se guardan después.
+  const agregarFotos = useAgregarFotosDescarga();
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const [registrada, setRegistrada] = useState<{ camionId: number; aviso: string } | null>(null);
+  const sumarFotos = (nuevas: FileList | null) => {
+    if (!nuevas) return;
+    setFotos((f) => [...f, ...Array.from(nuevas)].slice(0, MAX_FOTOS_DESCARGA));
+  };
   const { data: camiones } = useCamionesCombustible();
   const { data: choferes } = useChoferesCombustible();
   const { data: tanques } = useTanquesBase();
@@ -61,7 +73,8 @@ export function MovimientoForm({ camionInicial }: { camionInicial: number | null
   const e = formState.errors;
   const clase = watch('clase');
   const categorias: readonly CategoriaMovimiento[] = clase === 'entrada_motivo' ? CATEGORIAS_ENTRADA : CATEGORIAS_SALIDA;
-  const ocupado = descargar.isPending || conMotivo.isPending;
+  const esDescarga = clase === 'descarga_base' || clase === 'descarga_camion';
+  const ocupado = descargar.isPending || conMotivo.isPending || subiendo || agregarFotos.isPending;
 
   const enviar = handleSubmit(async (d) => {
     setError(null);
@@ -69,6 +82,29 @@ export function MovimientoForm({ camionInicial }: { camionInicial: number | null
     if (!fechaHora) {
       setError({ codigo: 'validacion', mensaje: 'Revisá la fecha y la hora.' });
       return;
+    }
+    // Las fotos se suben primero: si una falla, no queda la descarga registrada sin ellas
+    const conFotos = d.clase === 'descarga_base' || d.clase === 'descarga_camion' ? fotos : [];
+    const subidas: { uri: string; hash: string }[] = [];
+    if (conFotos.length > 0) {
+      setSubiendo(true);
+      try {
+        for (const [i, foto] of conFotos.entries()) {
+          const { blob, extension, tipo } = await prepararArchivo(foto);
+          if (blob.size > TAMANO_MAXIMO_BYTES) throw new Error(`La foto ${i + 1} supera los 10 MB.`);
+          const hash = await sha256Hex(blob);
+          if (subidas.some((x) => x.hash === hash)) continue; // la misma foto elegida dos veces
+          const ruta = rutaFotoDescarga(extension, idAleatorio());
+          const subida = await browserDb().storage.from(BUCKET_DOCUMENTOS).upload(ruta, blob, { contentType: tipo, upsert: false });
+          if (subida.error) throw new Error(`No se pudo subir la foto ${i + 1}: ${subida.error.message}`);
+          subidas.push({ uri: ruta, hash });
+        }
+      } catch (err) {
+        setSubiendo(false);
+        setError({ codigo: 'desconocido', mensaje: `${err instanceof Error ? err.message : 'No se pudo leer una foto.'} No se registró la descarga.` });
+        return;
+      }
+      setSubiendo(false);
     }
     const r =
       d.clase === 'descarga_base' || d.clase === 'descarga_camion'
@@ -97,8 +133,28 @@ export function MovimientoForm({ camionInicial }: { camionInicial: number | null
       }
       return;
     }
+    if (subidas.length > 0) {
+      const mas = await agregarFotos.mutateAsync({ operacion: String(r.data), fotos: subidas });
+      if (!mas.ok) {
+        // La descarga ya quedó: no se vuelve a registrar. Se avisa y se sigue a la lista con un botón.
+        setRegistrada({ camionId: d.camionId, aviso: `La descarga quedó registrada, pero las fotos no se guardaron: ${mas.error.mensaje}` });
+        return;
+      }
+    }
     router.push(`/combustible/movimientos?camion=${d.camionId}`);
   });
+
+  if (registrada) {
+    return (
+      <div className={cn(TARJETA, 'space-y-3 p-5')}>
+        <p className="text-sm text-alerta">{registrada.aviso}</p>
+        <p className="text-sm text-tinta-suave">No la registres de nuevo. Si hace falta, avisale a TI para que revise las fotos.</p>
+        <Link href={`/combustible/movimientos?camion=${registrada.camionId}`} className={BOTON_PRIMARIO}>
+          Ver los movimientos del camión
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-5">
@@ -206,9 +262,62 @@ export function MovimientoForm({ camionInicial }: { camionInicial: number | null
         )}
       </section>
 
+      {esDescarga && (
+        <section className={cn(TARJETA, 'space-y-3 p-5')} aria-label="Fotos de la descarga">
+          <div>
+            <p className="text-sm font-medium text-tinta">Fotos de la descarga</p>
+            <p className="text-xs text-tinta-suave">Opcional. Por ejemplo, el contador de la bomba o la regla del tanque. Hasta {MAX_FOTOS_DESCARGA} fotos.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer', (ocupado || fotos.length >= MAX_FOTOS_DESCARGA) && 'pointer-events-none opacity-50')}>
+              <Camera className="size-4" /> {fotos.length === 0 ? 'Sacar foto' : 'Sacar otra foto'}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                disabled={ocupado || fotos.length >= MAX_FOTOS_DESCARGA}
+                onChange={(ev) => {
+                  sumarFotos(ev.target.files);
+                  ev.target.value = '';
+                }}
+              />
+            </label>
+            <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer', (ocupado || fotos.length >= MAX_FOTOS_DESCARGA) && 'pointer-events-none opacity-50')}>
+              <Images className="size-4" /> Elegir varias de la galería
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                disabled={ocupado || fotos.length >= MAX_FOTOS_DESCARGA}
+                onChange={(ev) => {
+                  sumarFotos(ev.target.files);
+                  ev.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+          {fotos.length > 0 && (
+            <ul className="space-y-1 text-sm">
+              {fotos.map((f, i) => (
+                <li key={`${f.name}-${f.size}-${i}`} className="flex items-center justify-between gap-2 rounded-md border border-borde px-2 py-1">
+                  <span className="truncate">
+                    Foto {i + 1} · {f.name}
+                  </span>
+                  <button type="button" disabled={ocupado} onClick={() => setFotos((x) => x.filter((_, k) => k !== i))} className="rounded p-1 text-tinta-suave hover:bg-hover" aria-label={`Quitar la foto ${i + 1}`}>
+                    <X className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={BOTON_PRIMARIO} disabled={ocupado}>
-          {ocupado && <LoaderCircle className="size-4 animate-spin" />} Registrar movimiento
+          {ocupado && <LoaderCircle className="size-4 animate-spin" />} {subiendo ? 'Subiendo las fotos…' : 'Registrar movimiento'}
         </button>
         <Link href="/combustible/movimientos" className={BOTON_SECUNDARIO}>
           Cancelar

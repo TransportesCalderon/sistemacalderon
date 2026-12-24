@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Map as MapaLeaflet, LayerGroup } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { EnlaceSolicitarCarga } from '@/modules/combustible/components/ordenes/solicitar-carga';
 import { CloudSun, Group, Maximize2, Minimize2, Route, Smartphone, Ungroup } from 'lucide-react';
 import { formatearFechaHora } from '@/shared/lib/fechas';
 import { formatearNumero } from '@/shared/lib/numeros';
@@ -778,6 +779,10 @@ export function MapaFlota({
             >
               Ver la estela de todos
             </button>
+          )}
+          {/* Migración 503: pedir la carga del tractor elegido, tenga o no viaje y chofer */}
+          {seleccionado !== null && (
+            <EnlaceSolicitarCarga camionId={seleccionado} conTexto className="pointer-events-auto rounded-md bg-white/95 px-2 py-1 text-xs font-medium shadow hover:bg-white" />
           )}
           {/* Migración 385: la ruta asignada al chofer del tractor elegido */}
           {seleccionado !== null && rutaQ.data !== null && (

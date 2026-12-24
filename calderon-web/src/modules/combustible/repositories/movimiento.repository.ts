@@ -1,6 +1,6 @@
 import { RepoError, rangoPagina, type Db, type Pagina } from '@/shared/repository/types';
 import type { CamionId, ChoferId, DepositoId, FechaISO, MovimientoCamionId, SolicitudId } from '@/shared/types/dominio';
-import type { Descarga, MovimientoConMotivo } from '../domain/movimiento.schemas';
+import type { Descarga, FotosDescarga, MovimientoConMotivo } from '../domain/movimiento.schemas';
 import {
   TAMANO_PAGINA_MOVIMIENTOS,
   esEstadoAprobacion,
@@ -56,6 +56,17 @@ export const movimientoRepository = (db: Db) => ({
       choferes: filas.map((f) => f.chofer_id ?? NaN),
       depositos: filas.map((f) => f.deposito_destino_id ?? NaN),
     });
+    // Migración 506: fotos de las descargas. Si la base todavía no la tiene, la lista sale igual, sin fotos.
+    const operaciones = [...new Set(filas.filter((f) => f.tipo === 'descarga_base' || f.tipo === 'descarga_camion').map((f) => f.operacion ?? ''))].filter(Boolean);
+    let fotos: Record<string, unknown> = {};
+    if (operaciones.length > 0) {
+      const r = await db.schema('fue').rpc('fn_fotos_descarga', { p_operaciones: operaciones });
+      if (!r.error && r.data && typeof r.data === 'object' && !Array.isArray(r.data)) fotos = r.data as Record<string, unknown>;
+    }
+    const fotosDe = (op: string | null): string[] => {
+      const v = op ? fotos[op] : null;
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+    };
     return {
       total: count,
       filas: filas.map((f) => ({
@@ -82,6 +93,7 @@ export const movimientoRepository = (db: Db) => ({
         solicitudPendienteId: f.solicitud_pendiente_id as SolicitudId | null,
         creadoPor: f.creado_por,
         creadoEn: f.creado_en as FechaISO,
+        fotos: fotosDe(f.operacion),
       })),
     };
   },
@@ -112,6 +124,13 @@ export const movimientoRepository = (db: Db) => ({
     });
     if (error) throw new RepoError(error);
     return data as string;
+  },
+
+  /** Migración 506: guarda las fotos de una descarga. Devuelve cuántas sumó. */
+  async agregarFotos(d: FotosDescarga): Promise<number> {
+    const { data, error } = await db.schema('fue').rpc('fn_agregar_fotos_descarga', { p_operacion: d.operacion, p_fotos: d.fotos });
+    if (error) throw new RepoError(error);
+    return Number(data ?? 0);
   },
 
   async conMotivo(d: MovimientoConMotivo): Promise<MovimientoCamionId> {

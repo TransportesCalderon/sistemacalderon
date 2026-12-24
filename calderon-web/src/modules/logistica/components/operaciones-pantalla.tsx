@@ -4,7 +4,7 @@ import { useFaltaEnOperacion } from '@/modules/hoy/components/aviso-operaciones-
 import { QuienLaLlevo } from './historial/historial';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, ClipboardList, Copy, LoaderCircle, Plus, Search, Snowflake, Undo2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, ClipboardList, Copy, LoaderCircle, Plus, Repeat, Search, Snowflake, Undo2, X } from 'lucide-react';
 import { Panel, TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
 import { Cargando, Encabezado, ErrorBase, ErrorLectura, Vacio } from '@/modules/combustible/components/comun/ui';
 import { useCan } from '@/modules/core/permissions/can';
@@ -585,11 +585,31 @@ export function Detalle({ o, zona, puede, abierto, onAbrir }: { o: Operacion; zo
               …con otra fecha u hora
             </button>
           )}
-          {o.estado === 'planificado' && o.tramoId && (
-            <button type="button" className="text-xs text-marca hover:underline" onClick={() => onAbrir({ tipo: 'equipo', o })}>
-              Cambiar equipo
-            </button>
-          )}
+        </div>
+      )}
+      {/*
+        23/12/2026 · Cambiar el equipo (chofer, tractor, semi y genset) antes de que la operación salga. Va fuera de los
+        botones de pasos para que se vea siempre; cuando no se puede, dice por qué y qué usar en su lugar.
+      */}
+      {puede && !cerrada && tipo !== 'equipo' && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {o.transportistaId ? (
+            <span className="text-tinta-suave">La lleva un fletero: el equipo se cambia en «Asignar a un tercero».</span>
+          ) : esAbierta(o) && (o.tramoId || (o.estado === 'planificado' && !pasosVisibles.includes('equipo'))) ? (
+            <>
+              <button
+                type="button"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-marca bg-panel px-3 text-sm font-medium text-marca hover:bg-marca-suave"
+                title="Chofer, tractor, semi y genset: todo junto o una sola cosa"
+                onClick={() => onAbrir({ tipo: 'equipo', o })}
+              >
+                <Repeat className="size-4" /> {o.tramoId ? 'Cambiar equipo' : 'Asignar equipo'}
+              </button>
+              <span className="text-tinta-suave">Chofer, tractor, semi y genset.</span>
+            </>
+          ) : o.estado === 'en_curso' ? (
+            <span className="text-tinta-suave">La operación ya salió: el chofer o el tractor se cambian con «Relevo»; el genset, en el renglón de abajo.</span>
+          ) : null}
         </div>
       )}
 
@@ -1242,43 +1262,96 @@ export function FormOperacion({ base, duplicar, zona, onCerrar }: { base?: Opera
 
 // ------------------------------------------------------------------ paneles
 
+/**
+ * Asignar o cambiar el equipo de una operación que todavía no salió. 23/12/2026: chofer, tractor, semi y genset en el
+ * mismo panel. Se puede cambiar todo junto o una sola cosa: lo que no se toca queda igual y solo se guarda lo que cambió
+ * (el equipo con fn_asignar_equipo; el genset con fn_asignar_genset). La base valida todo.
+ */
 function PanelEquipo({ o, onCerrar }: { o: Operacion; onCerrar: () => void }) {
   const asignar = useAsignarEquipo();
   const quitar = useQuitarEquipo();
+  const asignarGenset = useAsignarGenset();
   const { data: op } = useOpcionesViaje();
-  const { error, enviar, campo } = useEnvio();
-  const [f, setF] = useState({
+  const { data: gensets } = useGensetsOperacion(o.servicioId, true);
+  const { error, setError, enviar, campo } = useEnvio();
+  const inicial = {
     semiId: o.semiId ? String(o.semiId) : '',
     camionId: o.camionId ? String(o.camionId) : '',
     choferId: o.choferId ? String(o.choferId) : '',
-    observacion: '',
-  });
+    gensetId: o.gensetId ? String(o.gensetId) : '',
+  };
+  const [f, setF] = useState({ ...inicial, observacion: '' });
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const cambioEquipo = !o.tramoId || f.semiId !== inicial.semiId || f.camionId !== inicial.camionId || f.choferId !== inicial.choferId;
+  const cambioGenset = f.gensetId !== inicial.gensetId;
+  const cambios = [
+    f.choferId !== inicial.choferId && 'chofer',
+    f.camionId !== inicial.camionId && 'tractor',
+    f.semiId !== inicial.semiId && 'semi',
+    cambioGenset && 'genset',
+  ].filter(Boolean) as string[];
+  const ocupado = asignar.isPending || quitar.isPending || asignarGenset.isPending;
+
+  const guardar = async () => {
+    setError(null);
+    if (!cambioEquipo && !cambioGenset) return onCerrar();
+    if (cambioEquipo) {
+      const r = await asignar.mutateAsync({ servicioId: o.servicioId, semiId: f.semiId, camionId: f.camionId, choferId: f.choferId, observacion: f.observacion });
+      if (!r.ok) return setError(r.error);
+    }
+    if (cambioGenset) {
+      const g = await asignarGenset.mutateAsync({ servicioId: o.servicioId, gensetId: f.gensetId ? Number(f.gensetId) : null });
+      if (!g.ok) {
+        return setError(cambioEquipo ? { ...g.error, mensaje: `El chofer, el tractor y el semi se guardaron. El genset no: ${g.error.mensaje}` } : g.error);
+      }
+    }
+    onCerrar();
+  };
+
   return (
     <Panel
       titulo={o.tramoId ? `Cambiar equipo · Op. ${o.numero}` : `Asignar equipo · Op. ${o.numero}`}
-      explicacion="En la Pizarra el semi pasa a «Asignado»."
+      explicacion={
+        o.tramoId
+          ? 'Cambiá lo que haga falta: una sola cosa o todo junto. Lo que no toques queda igual. En la Pizarra el semi pasa a «Asignado».'
+          : 'En la Pizarra el semi pasa a «Asignado». El genset es opcional.'
+      }
       error={error}
-      ocupado={asignar.isPending || quitar.isPending}
-      textoBoton={o.tramoId ? 'Guardar' : 'Asignar'}
+      ocupado={ocupado}
+      textoBoton={o.tramoId ? (cambios.length > 0 ? `Guardar (${cambios.join(', ')})` : 'Guardar') : 'Asignar'}
       onCerrar={onCerrar}
-      onConfirmar={() => enviar(asignar.mutateAsync({ servicioId: o.servicioId, ...f }), onCerrar)}
+      onConfirmar={() => void guardar()}
     >
-      <Campo label="Semi *" error={campo('semiId')}>
-        <Lista valor={f.semiId} opciones={op?.semis} onCambiar={set('semiId')} />
+      <Campo label="Chofer *" error={campo('choferId')}>
+        <Lista valor={f.choferId} opciones={op?.choferes} onCambiar={set('choferId')} />
       </Campo>
       <Campo label="Tractor *" error={campo('camionId')}>
         <Lista valor={f.camionId} opciones={op?.tractores} onCambiar={set('camionId')} />
       </Campo>
-      <Campo label="Chofer *" error={campo('choferId')}>
-        <Lista valor={f.choferId} opciones={op?.choferes} onCambiar={set('choferId')} />
+      <Campo label="Semi *" error={campo('semiId')}>
+        <Lista valor={f.semiId} opciones={op?.semis} onCambiar={set('semiId')} />
+      </Campo>
+      <Campo label="Genset (si lleva frío)" error={campo('gensetId')}>
+        <select value={f.gensetId} onChange={(e) => set('gensetId')(e.target.value)}>
+          <option value="">Sin genset</option>
+          {/* El que ya tiene la operación, aunque todavía no haya llegado la lista */}
+          {o.gensetId && !(gensets ?? []).some((g) => g.id === o.gensetId) && <option value={o.gensetId}>{o.genset ?? `Genset ${o.gensetId}`}</option>}
+          {(gensets ?? []).map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.codigo}
+              {g.detalle ? ` · ${g.detalle}` : ''}
+              {g.enSemi ? ' ★ instalado en el semi de este viaje' : g.semi ? ` (en el semi ${g.semi})` : ''}
+              {g.enOperacion ? ` · en la Op. ${g.enOperacion}` : ''}
+            </option>
+          ))}
+        </select>
       </Campo>
       {o.tramoId && (
         <div className="self-end pb-1">
           <button
             type="button"
             className="text-sm text-marca hover:underline"
-            disabled={quitar.isPending}
+            disabled={ocupado}
             onClick={() => void enviar(quitar.mutateAsync({ servicioId: o.servicioId, motivo: '' }), onCerrar)}
           >
             Quitar equipo

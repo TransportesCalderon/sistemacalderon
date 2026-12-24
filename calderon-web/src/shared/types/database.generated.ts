@@ -2026,6 +2026,7 @@ export type Database = {
       fn_cargos_chofer: { Args: { p_chofer: number }; Returns: Json };
       fn_pagos_carga: { Args: { p_todos?: boolean }; Returns: Json };
       fn_pago_carga_tarjeta: { Args: { p_id: number; p_nota?: string | null }; Returns: undefined };
+      fn_pago_carga_era_tarjeta: { Args: { p_id: number }; Returns: undefined };
       fn_pago_carga_transferir: {
         Args: { p_id: number; p_cuenta: number; p_fecha: string; p_monto: number; p_monto_deuda?: number | null; p_observacion?: string | null };
         Returns: Json;
@@ -2303,6 +2304,8 @@ export type Database = {
       fn_preparar_pedido_carga: { Args: { p_viaje: number; p_estacion?: number | null }; Returns: Json };
       // Migración 309: cuánto cargar para llegar (recorrido con paradas)
       fn_cuanto_cargar: { Args: { p_camion: number; p_datos?: Json }; Returns: Json };
+      // Migración 503: solicitud de carga de un camión sin viaje o sin chofer
+      fn_pedir_carga_camion: { Args: { p_camion: number; p_estacion: number; p_litros: number; p_detalle: Json; p_observacion?: string | null }; Returns: Json };
       fn_pedir_carga: {
         Args: {
           p_viaje: number;
@@ -2554,6 +2557,8 @@ export type Database = {
         Returns: Json;
       };
       fn_ordenes_bomba: { Args: { p_dias?: number }; Returns: Json };
+      // Migración 502: más de una foto en la orden de la bomba
+      fn_agregar_fotos_orden_bomba: { Args: { p_id: number; p_fotos: Json }; Returns: Json };
       fn_puedo_operar_bomba: { Args: Record<string, never>; Returns: boolean };
       // Migración 497: libro del tanque, quién registró y quién autorizó
       fn_libro_base_quien: { Args: { p_ids: number[] }; Returns: Json };
@@ -2625,6 +2630,9 @@ export type Database = {
       fn_retirar_solicitud: { Args: { p_id: number }; Returns: SolicitudRow };
       /** Migración 481: costo promedio de la bomba de la base (CLP) y el precio en la moneda pedida. */
       fn_precio_bomba: { Args: { p_fecha?: string; p_moneda?: string }; Returns: Json };
+      /** Migración 506: fotos de una descarga cargada a mano. */
+      fn_agregar_fotos_descarga: { Args: { p_operacion: string; p_fotos: Json }; Returns: number };
+      fn_fotos_descarga: { Args: { p_operaciones: string[] }; Returns: Json };
       fn_descargar_combustible: {
         Args: {
           p_camion: number;

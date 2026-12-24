@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Camera, CheckCircle2, ExternalLink, Fuel, LoaderCircle, PackageMinus, X } from 'lucide-react';
+import { Camera, CheckCircle2, ExternalLink, Fuel, Images, LoaderCircle, PackageMinus, X } from 'lucide-react';
 import type { ErrorAccion } from '@/server/actions/result';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { idAleatorio, prepararArchivo, sha256Hex, TAMANO_MAXIMO_BYTES } from '@/shared/lib/archivo';
@@ -16,6 +16,7 @@ import { BUCKET_DOCUMENTOS } from '../../domain/documento.types';
 import {
   conMayuscula,
   ETIQUETA_ESTADO_BOMBA,
+  MAX_FOTOS_BOMBA,
   rutaFotoBomba,
   type CreadaBomba,
   type EstadoOrdenBomba,
@@ -24,7 +25,7 @@ import {
   type TipoOrdenBomba,
 } from '../../domain/orden-bomba.types';
 import { useCamionesCombustible, useChoferesCombustible } from '../../queries/hooks';
-import { useAnularOrdenBomba, useCrearOrdenBomba, useOrdenesBomba, usePrepararBomba, useTerminarOrdenBomba } from '../../queries/orden-bomba.hooks';
+import { useAgregarFotosOrdenBomba, useAnularOrdenBomba, useCrearOrdenBomba, useOrdenesBomba, usePrepararBomba, useTerminarOrdenBomba } from '../../queries/orden-bomba.hooks';
 import { AccionConMotivo, Chip, ErrorBase, Seccion, type Tono } from '../comun/ui';
 import { Litros, Opcion, Paso } from './ordenes-carga';
 
@@ -286,6 +287,9 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
                 </Link>
               )}
               {o.foto && <VerFoto ruta={o.foto} />}
+              {o.fotosExtra.map((f, i) => (
+                <VerFoto key={f} ruta={f} texto={`Foto ${i + 2}`} />
+              ))}
             </p>
           )}
           {o.estado === 'anulada' && o.motivoAnulacion && <p className="text-xs text-tinta-suave">Anulada: {o.motivoAnulacion}</p>}
@@ -319,7 +323,7 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
   );
 }
 
-function VerFoto({ ruta }: { ruta: string }) {
+function VerFoto({ ruta, texto = 'Foto de la bomba' }: { ruta: string; texto?: string }) {
   return (
     <button
       type="button"
@@ -331,23 +335,39 @@ function VerFoto({ ruta }: { ruta: string }) {
         else ventana?.close();
       }}
     >
-      <ExternalLink className="size-3.5" /> Foto de la bomba
+      <ExternalLink className="size-3.5" /> {texto}
     </button>
   );
 }
 
-/** El encargado de la base: litros que marcó la bomba, la hora y la foto. La carga o la descarga se registran solas. */
+/**
+ * El encargado de la base: litros que marcó la bomba, la hora y las fotos. La carga o la descarga se registran solas.
+ * Migración 502: se puede subir más de una foto (sacándolas de a una o eligiendo varias de la galería). La primera es
+ * «la foto de la bomba» que exige la base; las demás se suman después de registrar.
+ */
 function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onCerrar: () => void }) {
   const terminar = useTerminarOrdenBomba();
   const [litros, setLitros] = useState(o.modo === 'litros' && o.litrosPedidos !== null ? String(o.litrosPedidos).replace('.', ',') : '');
   const [hora, setHora] = useState(isoAHoraLocal(new Date().toISOString(), zona).slice(0, 16));
-  const [foto, setFoto] = useState<File | null>(null);
+  const agregarFotos = useAgregarFotosOrdenBomba();
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [avisoFotos, setAvisoFotos] = useState<string | null>(null);
   const [lleno, setLleno] = useState(o.modo === 'llenar');
   const [obs, setObs] = useState('');
   const [error, setError] = useState<ErrorAccion | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [hecho, setHecho] = useState<{ cargaId: number | null; litros: number } | null>(null);
-  const ocupado = subiendo || terminar.isPending;
+  const ocupado = subiendo || terminar.isPending || agregarFotos.isPending;
+  const sumarFotos = (nuevas: FileList | null) => {
+    if (!nuevas || nuevas.length === 0) return;
+    setFotos((f) => {
+      const todas = [...f];
+      for (const n of Array.from(nuevas)) {
+        if (!todas.some((x) => x.name === n.name && x.size === n.size && x.lastModified === n.lastModified)) todas.push(n);
+      }
+      return todas.slice(0, MAX_FOTOS_BOMBA);
+    });
+  };
   const litrosNum = aNumero(litros);
 
   if (hecho) {
@@ -361,6 +381,7 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
             Ver la carga #{hecho.cargaId}
           </Link>
         )}
+        {avisoFotos && <p className="text-alerta">{avisoFotos}</p>}
         <button type="button" className={BOTON_SECUNDARIO} onClick={onCerrar}>
           Cerrar
         </button>
@@ -371,29 +392,42 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
   const enviar = async () => {
     setError(null);
     const fechaHora = horaLocalAIso(hora, zona);
-    if (!foto) return setError({ codigo: 'validacion', mensaje: 'Sacale una foto a la bomba (que se vean los litros).' });
+    if (fotos.length === 0) return setError({ codigo: 'validacion', mensaje: 'Sacale una foto a la bomba (que se vean los litros).' });
     if (litrosNum === null || litrosNum <= 0) return setError({ codigo: 'validacion', mensaje: 'Escribí los litros que marcó la bomba.' });
     if (!fechaHora) return setError({ codigo: 'validacion', mensaje: 'Indicá la hora.' });
     setSubiendo(true);
     try {
-      const { blob, extension, tipo } = await prepararArchivo(foto);
-      if (blob.size > TAMANO_MAXIMO_BYTES) throw new Error('La foto supera los 10 MB.');
-      const hash = await sha256Hex(blob);
-      const ruta = rutaFotoBomba(o.id, extension, idAleatorio());
-      const subida = await browserDb().storage.from(BUCKET_DOCUMENTOS).upload(ruta, blob, { contentType: tipo, upsert: false });
-      if (subida.error) throw new Error(`No se pudo subir la foto: ${subida.error.message}`);
+      // Se suben todas primero: si una falla, no queda la orden registrada a medias
+      const subidas: { uri: string; hash: string }[] = [];
+      for (const [i, foto] of fotos.entries()) {
+        const { blob, extension, tipo } = await prepararArchivo(foto);
+        if (blob.size > TAMANO_MAXIMO_BYTES) throw new Error(`La foto ${i + 1} supera los 10 MB.`);
+        const hash = await sha256Hex(blob);
+        if (subidas.some((x) => x.hash === hash)) continue; // la misma foto elegida dos veces
+        const ruta = rutaFotoBomba(o.id, extension, idAleatorio());
+        const subida = await browserDb().storage.from(BUCKET_DOCUMENTOS).upload(ruta, blob, { contentType: tipo, upsert: false });
+        if (subida.error) throw new Error(`No se pudo subir la foto ${i + 1}: ${subida.error.message}`);
+        subidas.push({ uri: ruta, hash });
+      }
+      const [primera, ...demas] = subidas;
+      if (!primera) throw new Error('No se pudo leer la foto.');
       setSubiendo(false);
       const r = await terminar.mutateAsync({
         id: o.id,
         litros: litrosNum,
         fechaHora,
-        foto: ruta,
-        hash,
+        foto: primera.uri,
+        hash: primera.hash,
         lleno: o.tipo === 'carga' ? lleno : null,
         odometroKm: null,
         observacion: obs.trim() || null,
       });
       if (!r.ok) return setError(r.error);
+      if (demas.length > 0) {
+        const mas = await agregarFotos.mutateAsync({ id: o.id, fotos: demas });
+        if (!mas.ok) setAvisoFotos(`Quedó registrada con la primera foto. Las otras ${demas.length} no se guardaron: ${mas.error.mensaje}`);
+        else if (mas.data === null) setAvisoFotos(`Quedó registrada con la primera foto. Para guardar las demás falta actualizar la base (migración 502).`);
+      }
       setHecho({ cargaId: r.data.carga_id, litros: litrosNum });
     } catch (e) {
       setError({ codigo: 'desconocido', mensaje: e instanceof Error ? e.message : 'No se pudo leer la foto.' });
@@ -410,19 +444,54 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
           <span className="font-normal text-tinta-suave"> (el sistema calcula ≈ {formatearNumero(o.litrosEstimados, 0)} L)</span>
         )}
       </p>
-      <label className={cn(BOTON_SECUNDARIO, 'h-12 w-full cursor-pointer justify-center text-base sm:w-auto', foto && 'border-exito text-exito')}>
-        <Camera className="size-5" /> {foto ? `Foto lista: ${foto.name}` : 'Foto de la bomba (que se vean los litros)'}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="sr-only"
-          onChange={(e) => {
-            setFoto(e.target.files?.[0] ?? null);
-            e.target.value = '';
-          }}
-        />
-      </label>
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <label className={cn(BOTON_SECUNDARIO, 'h-12 flex-1 cursor-pointer justify-center text-base sm:flex-none', fotos.length > 0 && 'border-exito text-exito')}>
+            <Camera className="size-5" /> {fotos.length === 0 ? 'Sacar foto de la bomba' : 'Sacar otra foto'}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              disabled={ocupado || fotos.length >= MAX_FOTOS_BOMBA}
+              onChange={(e) => {
+                sumarFotos(e.target.files);
+                e.target.value = '';
+              }}
+            />
+          </label>
+          <label className={cn(BOTON_SECUNDARIO, 'h-12 flex-1 cursor-pointer justify-center text-base sm:flex-none')}>
+            <Images className="size-5" /> Elegir varias de la galería
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              disabled={ocupado || fotos.length >= MAX_FOTOS_BOMBA}
+              onChange={(e) => {
+                sumarFotos(e.target.files);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+        {fotos.length === 0 ? (
+          <p className="text-xs text-tinta-suave">Que en una se vean los litros de la bomba. Podés subir hasta {MAX_FOTOS_BOMBA} fotos.</p>
+        ) : (
+          <ul className="space-y-1">
+            {fotos.map((f, i) => (
+              <li key={`${f.name}-${f.lastModified}-${f.size}`} className="flex items-center gap-2 rounded-md border border-borde bg-panel px-2 py-1 text-sm">
+                <span className="w-5 shrink-0 text-right text-xs font-semibold text-tinta-suave tabular-nums">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-tinta">{f.name}</span>
+                {i === 0 && <span className="shrink-0 text-xs text-exito">la de la bomba</span>}
+                <button type="button" disabled={ocupado} onClick={() => setFotos((x) => x.filter((_, k) => k !== i))} className="rounded p-1 text-tinta-suave hover:bg-hover" aria-label={`Quitar la foto ${i + 1}`}>
+                  <X className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo label="Litros que marcó la bomba *">
           <Litros valor={litros} onCambiar={setLitros} etiqueta="Litros" ejemplo="300" />

@@ -61,6 +61,8 @@ export interface MovimientoCamion {
   solicitudPendienteId: SolicitudId | null;
   creadoPor: number | null;
   creadoEn: FechaISO;
+  /** Migración 506: fotos de la descarga (rutas en el depósito de documentos). */
+  fotos: string[];
 }
 
 export interface MovimientoListaParams {
@@ -95,3 +97,8 @@ export interface TanqueBaseOpcion {
   nombre: string;
   tipoCombustibleId: number;
 }
+
+/** Migración 506 · Fotos de una descarga cargada a mano: hasta 10, en «bomba/descarga/…» del depósito de documentos. */
+export const MAX_FOTOS_DESCARGA = 10;
+export const rutaFotoDescarga = (extension: string, aleatorio: string): string =>
+  `bomba/descarga/${aleatorio.replace(/[^A-Za-z0-9_-]/g, '')}.${extension.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'}`;

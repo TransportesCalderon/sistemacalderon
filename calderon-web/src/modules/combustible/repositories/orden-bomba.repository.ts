@@ -1,4 +1,5 @@
 import { RepoError, type Db } from '@/shared/repository/types';
+import type { Json } from '@/shared/types/database.generated';
 import {
   parsearCreadaBomba,
   parsearListaBomba,
@@ -75,6 +76,13 @@ export const ordenBombaRepository = (db: Db) => {
           p_observacion: d.observacion,
         }),
       ) as { numero: string; carga_id: number | null; litros: number },
+    /** Migración 502: más fotos para una orden ya registrada. null si la base todavía no tiene la migración. */
+    agregarFotos: async (id: number, fotos: { uri: string; hash: string | null }[]): Promise<{ sumadas: number } | null> => {
+      const r = await fue().rpc('fn_agregar_fotos_orden_bomba', { p_id: id, p_fotos: fotos as unknown as Json });
+      if (r.error && FUNCION_INEXISTENTE.has(r.error.code)) return null;
+      const x = (ok(r) ?? {}) as { sumadas?: unknown };
+      return { sumadas: Number(x.sumadas ?? 0) };
+    },
     /** El chofer (va por «ops»). Vacío si la base todavía no tiene la migración 496. */
     misOrdenes: async (): Promise<MiOrdenBomba[]> => {
       const r = await db.schema('ops').rpc('fn_mis_ordenes_bomba');

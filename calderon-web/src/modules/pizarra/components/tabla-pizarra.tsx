@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { StickyNote } from 'lucide-react';
 import { Panel, useEnvio } from '@/modules/catalogos/components/comun';
 import { useCan } from '@/modules/core/permissions/can';
+import { EnlaceSolicitarCarga } from '@/modules/combustible/components/ordenes/solicitar-carga';
 import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
 import { Campo } from '@/shared/ui/campo';
@@ -322,6 +323,8 @@ const Fila = memo(function Fila({
               : edicion.asignar({ servicioId: f.servicioId, semiId: f.semiId, camionId: id, choferId: f.choferId })
           }
         />
+        {/* Migración 503: pedir la carga de este tractor, tenga o no viaje y chofer */}
+        {f.camionId !== null && <EnlaceSolicitarCarga camionId={f.camionId} className="ml-1 align-middle" />}
       </td>
       <td className={cn(TD, claseAlerta(aChofer))} title={aChofer?.texto}>
         <CeldaEditable

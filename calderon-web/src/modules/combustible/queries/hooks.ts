@@ -34,6 +34,7 @@ import {
 } from '../actions/cierre.actions';
 import { cierreRepository } from '../repositories/cierre.repository';
 import {
+  agregarFotosDescarga,
   registrarDescarga,
   registrarMovimientoConMotivo,
   resolverMovimiento,
@@ -163,6 +164,7 @@ export const useResolverSolicitud = () => useEscritura(resolverSolicitudCarga);
 export const useRetirarSolicitud = () => useEscritura(retirarSolicitudCarga);
 
 export const useRegistrarDescarga = () => useEscritura(registrarDescarga);
+export const useAgregarFotosDescarga = () => useEscritura(agregarFotosDescarga);
 export const useRegistrarMovimientoConMotivo = () => useEscritura(registrarMovimientoConMotivo);
 export const useResolverMovimiento = () => useEscritura(resolverMovimiento);
 export const useSolicitarReversoMovimiento = () => useEscritura(solicitarReversoMovimiento);
