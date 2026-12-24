@@ -2563,6 +2563,9 @@ export type Database = {
       // Migración 507: equipos de la base (autoelevador…)
       fn_crear_orden_bomba_equipo: { Args: { p_equipo: number; p_modo: string; p_litros?: number | null; p_observacion?: string | null }; Returns: Json };
       fn_equipos_base: { Args: Record<string, never>; Returns: Json };
+      // Migración 511: Telemetría pide la carga de un equipo; quien autoriza la habilita
+      fn_solicitar_orden_bomba_equipo: { Args: { p_equipo: number; p_modo: string; p_litros?: number | null; p_observacion?: string | null }; Returns: Json };
+      fn_autorizar_orden_bomba: { Args: { p_id: number }; Returns: Json };
       fn_cargas_equipo: { Args: { p_equipo?: number | null; p_dias?: number }; Returns: Json };
       fn_guardar_equipo_base: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
       fn_cargar_equipo_desde_camion: {

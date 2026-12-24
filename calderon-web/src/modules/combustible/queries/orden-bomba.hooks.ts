@@ -6,10 +6,12 @@ import { invalidar } from '@/shared/query/invalidar';
 import {
   agregarFotosOrdenBomba,
   anularOrdenBomba,
+  autorizarOrdenBomba,
   cargarEquipoDesdeCamion,
   crearOrdenBomba,
   crearOrdenBombaEquipo,
   guardarEquipoBase,
+  solicitarOrdenBombaEquipo,
   terminarOrdenBomba,
 } from '../actions/orden-bomba.actions';
 import { ordenBombaRepository } from '../repositories/orden-bomba.repository';
@@ -51,3 +53,6 @@ export const useCargasEquipo = (equipoId: number | null) =>
 export const useCrearOrdenBombaEquipo = () => useAccion(crearOrdenBombaEquipo);
 export const useGuardarEquipoBase = () => useAccion(guardarEquipoBase);
 export const useCargarEquipoDesdeCamion = () => useAccion(cargarEquipoDesdeCamion);
+/** Migración 511 · Telemetría pide la carga de un equipo; quien autoriza cargas la habilita. */
+export const useSolicitarOrdenBombaEquipo = () => useAccion(solicitarOrdenBombaEquipo);
+export const useAutorizarOrdenBomba = () => useAccion(autorizarOrdenBomba);

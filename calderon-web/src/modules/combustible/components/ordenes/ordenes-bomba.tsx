@@ -28,6 +28,7 @@ import { useCamionesCombustible, useChoferesCombustible } from '../../queries/ho
 import {
   useAgregarFotosOrdenBomba,
   useAnularOrdenBomba,
+  useAutorizarOrdenBomba,
   useCrearOrdenBomba,
   useCrearOrdenBombaEquipo,
   useEquiposBase,
@@ -38,7 +39,7 @@ import {
 import { AccionConMotivo, Chip, ErrorBase, Seccion, type Tono } from '../comun/ui';
 import { Litros, Opcion, Paso } from './ordenes-carga';
 
-const TONO: Record<EstadoOrdenBomba, Tono> = { autorizada: 'alerta', vencida: 'neutro', hecha: 'exito', anulada: 'neutro' };
+const TONO: Record<EstadoOrdenBomba, Tono> = { solicitada: 'alerta', autorizada: 'alerta', vencida: 'neutro', hecha: 'exito', anulada: 'neutro' };
 const aNumero = (s: string): number | null => {
   const v = s.trim() === '' ? null : Number(s.replace(/\./g, '').replace(',', '.'));
   return v !== null && Number.isFinite(v) ? v : null;
@@ -373,21 +374,44 @@ export function OrdenesBomba({ titulo = 'Bomba del transporte', soloAbiertas = f
   const { data, isPending } = useOrdenesBomba(true);
   const zona = useSesionZona();
   if (isPending || !data) return null;
-  const ordenes = soloAbiertas ? data.ordenes.filter((o) => o.estado === 'autorizada') : data.ordenes;
+  const ordenes = soloAbiertas ? data.ordenes.filter((o) => o.estado === 'autorizada' || o.estado === 'solicitada') : data.ordenes;
   if (ordenes.length === 0) return null;
   return (
     <Seccion titulo={titulo}>
       <ul className="divide-y divide-borde">
         {ordenes.map((o) => (
-          <FilaBomba key={o.id} o={o} zona={zona} puedoTerminar={data.puedoTerminar} puedoAnular={data.puedoAutorizar || data.puedoTerminar} />
+          <FilaBomba
+            key={o.id}
+            o={o}
+            zona={zona}
+            puedoTerminar={data.puedoTerminar}
+            puedoAnular={data.puedoAutorizar || data.puedoTerminar}
+            puedoAutorizar={data.puedoAutorizar}
+          />
         ))}
       </ul>
     </Seccion>
   );
 }
 
-function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zona: string; puedoTerminar: boolean; puedoAnular: boolean }) {
+function FilaBomba({
+  o,
+  zona,
+  puedoTerminar,
+  puedoAnular,
+  puedoAutorizar,
+}: {
+  o: OrdenBomba;
+  zona: string;
+  puedoTerminar: boolean;
+  puedoAnular: boolean;
+  puedoAutorizar: boolean;
+}) {
   const [terminando, setTerminando] = useState(false);
+  // Migración 511: la pidió Telemetría y falta que la autoricen
+  const autorizar = useAutorizarOrdenBomba();
+  const [errorAutorizar, setErrorAutorizar] = useState<ErrorAccion | null>(null);
+  const pedida = o.estado === 'solicitada';
   const anular = useAnularOrdenBomba();
   const [errorAnular, setErrorAnular] = useState<ErrorAccion | null>(null);
   const abierta = o.estado === 'autorizada';
@@ -403,7 +427,9 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
           </p>
           <p className="text-base font-medium text-tinta">{conMayuscula(o.texto)}</p>
           <p className="text-xs text-tinta-suave">
-            {o.tipo === 'equipo' ? 'Equipo de la base' : (o.chofer ?? 'Sin chofer')} · habilitó {o.autorizadaPor ?? '—'} el {formatearFechaHora(o.autorizadaEn, zona)}
+            {o.tipo === 'equipo' ? 'Equipo de la base' : (o.chofer ?? 'Sin chofer')}
+            {o.solicitadaPor && ` · pidió ${o.solicitadaPor}`}
+            {pedida ? ' · falta que la autorice quien autoriza cargas' : ` · habilitó ${o.autorizadaPor ?? '—'} el ${formatearFechaHora(o.autorizadaEn, zona)}`}
             {abierta && ` · vence el ${formatearFechaHora(o.venceEn, zona)}`}
           </p>
           {o.observacion && <p className="text-xs text-tinta-suave">«{o.observacion}»</p>}
@@ -424,6 +450,34 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
           )}
           {o.estado === 'anulada' && o.motivoAnulacion && <p className="text-xs text-tinta-suave">Anulada: {o.motivoAnulacion}</p>}
         </div>
+        {pedida && puedoAutorizar && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={BOTON_PRIMARIO}
+              disabled={autorizar.isPending}
+              onClick={async () => {
+                setErrorAutorizar(null);
+                const r = await autorizar.mutateAsync({ id: o.id });
+                if (!r.ok) setErrorAutorizar(r.error);
+              }}
+            >
+              {autorizar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />} Autorizar
+            </button>
+            <AccionConMotivo
+              etiqueta="Rechazar"
+              titulo={`Rechazar el pedido ${o.numero}`}
+              ocupado={anular.isPending}
+              error={errorAnular}
+              onConfirmar={async (motivo) => {
+                setErrorAnular(null);
+                const r = await anular.mutateAsync({ id: o.id, motivo });
+                if (!r.ok) setErrorAnular(r.error);
+                return r.ok;
+              }}
+            />
+          </div>
+        )}
         {abierta && !terminando && (
           <div className="flex flex-wrap gap-2">
             {puedoTerminar && (
@@ -448,6 +502,7 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
           </div>
         )}
       </div>
+      <ErrorBase error={errorAutorizar} />
       {terminando && <TerminarBomba o={o} zona={zona} onCerrar={() => setTerminando(false)} />}
     </li>
   );

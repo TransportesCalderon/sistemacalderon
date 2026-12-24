@@ -59,6 +59,26 @@ export const crearOrdenBombaEquipo = createAction({
   handler: (d, { db }) => ordenBombaRepository(db).crearEquipo(d),
 });
 
+/** Migración 511 · Telemetría (o TI) pide la carga de un equipo de la base. La base controla quién puede. */
+export const solicitarOrdenBombaEquipo = createAction({
+  permiso: ['telemetria.mapa:ver', 'combustible.cargas:ver', 'combustible.ordenes:editar'],
+  schema: z.object({
+    equipoId: id,
+    modo: z.enum(['llenar', 'litros'], 'Elegí cuánto.'),
+    litros: litros.nullable(),
+    observacion: z.string().max(500).nullable(),
+  }),
+  handler: (d, { db }) => ordenBombaRepository(db).solicitarEquipo(d),
+  invalida: () => ({ paths: ['/combustible/cargas'] }),
+});
+
+export const autorizarOrdenBomba = createAction({
+  permiso: ['combustible.ordenes:editar', 'combustible.cargas:ver'],
+  schema: z.object({ id }),
+  handler: ({ id: ordenId }, { db }) => ordenBombaRepository(db).autorizar(ordenId),
+  invalida: () => ({ paths: ['/combustible/cargas', '/combustible/base'] }),
+});
+
 export const guardarEquipoBase = createAction({
   permiso: ['combustible.ordenes:editar', 'combustible.depositos:editar', 'combustible.cargas:ver'],
   schema: z.object({

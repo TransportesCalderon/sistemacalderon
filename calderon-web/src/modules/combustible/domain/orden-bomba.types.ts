@@ -9,9 +9,11 @@ export type TipoOrdenBomba = 'carga' | 'descarga' | 'equipo';
 export type ModoCargaBomba = 'llenar' | 'litros';
 export type ModoDescargaBomba = 'tanques' | 'mochila' | 'todo' | 'litros';
 export type ModoOrdenBomba = ModoCargaBomba | ModoDescargaBomba;
-export type EstadoOrdenBomba = 'autorizada' | 'vencida' | 'hecha' | 'anulada';
+/** Migración 511: «solicitada» = la pidió Telemetría (equipos de la base) y falta que la autoricen. */
+export type EstadoOrdenBomba = 'solicitada' | 'autorizada' | 'vencida' | 'hecha' | 'anulada';
 
 export const ETIQUETA_ESTADO_BOMBA: Record<EstadoOrdenBomba, string> = {
+  solicitada: 'Pedida: falta autorizar',
   autorizada: 'Habilitada',
   vencida: 'Vencida',
   hecha: 'Hecha',
@@ -68,6 +70,8 @@ export interface OrdenBomba {
   texto: string;
   estado: EstadoOrdenBomba;
   observacion: string | null;
+  /** Migración 511: quién la pidió (Telemetría) */
+  solicitadaPor: string | null;
   autorizadaPor: string | null;
   autorizadaEn: FechaISO;
   venceEn: FechaISO;
@@ -103,7 +107,7 @@ const o = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ?
 const n = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const t = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const ESTADOS: readonly EstadoOrdenBomba[] = ['autorizada', 'vencida', 'hecha', 'anulada'];
+const ESTADOS: readonly EstadoOrdenBomba[] = ['solicitada', 'autorizada', 'vencida', 'hecha', 'anulada'];
 const MODOS: readonly ModoOrdenBomba[] = ['llenar', 'litros', 'tanques', 'mochila', 'todo'];
 
 export const parsearPreparadoBomba = (d: unknown): PreparadoBomba => {
@@ -160,6 +164,7 @@ const parsearOrden = (v: unknown): OrdenBomba => {
     texto: t(x.texto) ?? '',
     estado,
     observacion: t(x.observacion),
+    solicitadaPor: t(x.solicitada_por),
     autorizadaPor: t(x.autorizada_por),
     autorizadaEn: (t(x.autorizada_en) ?? '') as FechaISO,
     venceEn: (t(x.vence_en) ?? '') as FechaISO,

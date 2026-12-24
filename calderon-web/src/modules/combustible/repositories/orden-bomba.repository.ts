@@ -100,6 +100,12 @@ export const ordenBombaRepository = (db: Db) => {
           }),
         ),
       ),
+    /** Migración 511: Telemetría pide la carga de un equipo de la base; la autoriza quien tiene «Autoriza cargas». */
+    solicitarEquipo: async (d: { equipoId: number; modo: 'llenar' | 'litros'; litros: number | null; observacion: string | null }) =>
+      ok(
+        await fue().rpc('fn_solicitar_orden_bomba_equipo', { p_equipo: d.equipoId, p_modo: d.modo, p_litros: d.litros, p_observacion: d.observacion }),
+      ) as { id: number; numero: string; texto: string },
+    autorizar: async (id: number) => ok(await fue().rpc('fn_autorizar_orden_bomba', { p_id: id })) as { numero: string; texto: string },
     /** Migración 507: equipos de la base. null si la base todavía no tiene la migración. */
     equipos: async (): Promise<ListaEquipos | null> => {
       const r = await fue().rpc('fn_equipos_base');
