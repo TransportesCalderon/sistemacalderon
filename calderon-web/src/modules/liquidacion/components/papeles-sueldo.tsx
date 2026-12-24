@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { nombrePeriodo } from '@/modules/chofer/domain/chofer.types';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaDia } from '@/shared/lib/fechas';
-import { clp, ETIQUETA_CONTRATO, type Empresa, type Legal } from '../domain/legal.types';
+import { clp, ETIQUETA_CONTRATO, type Empresa } from '../domain/legal.types';
 import type { Liquidacion } from '../domain/liquidacion.types';
+import { BonoDelEstudioImpreso } from './bono-del-estudio-impreso';
 
 /**
  * Los tres papeles que firma el chofer (migración 66): liquidación de sueldo, planilla y
@@ -367,15 +368,14 @@ export function ComprobanteEgreso({ l }: { l: Liquidacion }) {
   );
 }
 
-/** Los tres papeles, uno por hoja. */
-export function PapelesSueldo({ l, legal }: { l: Liquidacion; legal: Legal | null }) {
+/**
+ * Los papeles, uno por hoja. Migración 509: el bono de sueldo es el PDF que mandó el estudio (lo sube Administración en
+ * el paso 2); el sistema ya no imprime uno propio.
+ */
+export function PapelesSueldo({ l }: { l: Liquidacion }) {
   return (
     <div className="space-y-10 print:space-y-0">
-      {legal && (
-        <section className="break-after-page">
-          <LiquidacionSueldo l={l} />
-        </section>
-      )}
+      <BonoDelEstudioImpreso ruta={l.colaboradores?.pdfRuta ?? null} />
       <section className="break-after-page">
         <PlanillaLiquidacion l={l} />
       </section>
