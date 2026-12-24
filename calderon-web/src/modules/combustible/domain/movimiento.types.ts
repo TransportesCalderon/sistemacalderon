@@ -6,7 +6,7 @@ import { esDe, idDe, leerParam, paginaDe, type EntradaUrl } from './comun';
  * del camión por otra vía que una carga con ticket. La base valida y calcula todo; acá solo
  * hay nombres para mostrar.
  */
-export const TIPOS_MOVIMIENTO = ['descarga_base', 'descarga_camion', 'recepcion_camion', 'salida_motivo', 'entrada_motivo'] as const;
+export const TIPOS_MOVIMIENTO = ['descarga_base', 'descarga_camion', 'recepcion_camion', 'salida_motivo', 'entrada_motivo', 'descarga_equipo'] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 export const esTipoMovimiento = esDe(TIPOS_MOVIMIENTO);
 export const ETIQUETA_TIPO_MOVIMIENTO: Record<TipoMovimiento, string> = {
@@ -15,6 +15,8 @@ export const ETIQUETA_TIPO_MOVIMIENTO: Record<TipoMovimiento, string> = {
   recepcion_camion: 'Recibido de otro camión',
   salida_motivo: 'Salida con motivo',
   entrada_motivo: 'Entrada con motivo',
+  /** Migración 507: cargó un equipo de la base (autoelevador…) con gasoil del camión. */
+  descarga_equipo: 'Carga a equipo de la base',
 };
 
 export const CATEGORIAS_SALIDA = ['derrame', 'robo_denunciado', 'drenaje_agua'] as const;

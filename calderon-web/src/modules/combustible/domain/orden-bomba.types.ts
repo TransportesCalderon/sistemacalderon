@@ -4,7 +4,8 @@ import type { FechaISO } from '@/shared/types/dominio';
  * Migración 496 · Órdenes de la bomba del transporte. Quien autoriza cargas habilita una carga o una descarga en la
  * bomba propia: sin QR, sin mail, sin ticket. La termina el encargado de la base con los litros y la foto de la bomba.
  */
-export type TipoOrdenBomba = 'carga' | 'descarga';
+/** Migración 507: «equipo» = carga a un equipo de la base (autoelevador…). */
+export type TipoOrdenBomba = 'carga' | 'descarga' | 'equipo';
 export type ModoCargaBomba = 'llenar' | 'litros';
 export type ModoDescargaBomba = 'tanques' | 'mochila' | 'todo' | 'litros';
 export type ModoOrdenBomba = ModoCargaBomba | ModoDescargaBomba;
@@ -55,7 +56,10 @@ export interface OrdenBomba {
   numero: string;
   tipo: TipoOrdenBomba;
   modo: ModoOrdenBomba;
-  camionId: number;
+  camionId: number | null;
+  /** Migración 507: la orden puede ser para un equipo de la base. «patente» trae su nombre. */
+  equipoBaseId: number | null;
+  conHorometro: boolean;
   patente: string;
   choferId: number | null;
   chofer: string | null;
@@ -143,9 +147,11 @@ const parsearOrden = (v: unknown): OrdenBomba => {
   return {
     id: Number(x.id),
     numero: t(x.numero) ?? '',
-    tipo: x.tipo === 'descarga' ? 'descarga' : 'carga',
+    tipo: x.tipo === 'descarga' ? 'descarga' : x.tipo === 'equipo' ? 'equipo' : 'carga',
     modo,
-    camionId: Number(x.camion_id),
+    camionId: n(x.camion_id),
+    equipoBaseId: n(x.equipo_base_id),
+    conHorometro: x.con_horometro === true,
     patente: t(x.patente) ?? '',
     choferId: n(x.chofer_id),
     chofer: t(x.chofer),
@@ -190,6 +196,84 @@ export const parsearMisOrdenesBomba = (d: unknown): MiOrdenBomba[] =>
       venceEn: (t(x.vence_en) ?? '') as FechaISO,
     };
   });
+
+/** Migración 507 · Equipos de la base que usan gasoil del tanque (autoelevador, grupo electrógeno…). */
+export type TipoEquipoBase = 'autoelevador' | 'grupo_electrogeno' | 'otro';
+export const ETIQUETA_TIPO_EQUIPO: Record<TipoEquipoBase, string> = { autoelevador: 'Autoelevador', grupo_electrogeno: 'Grupo electrógeno', otro: 'Otro' };
+
+export interface CargaEquipo {
+  fechaHora: FechaISO;
+  litros: number;
+  horometro: number | null;
+  desde: 'bomba' | 'camion';
+  camion: string | null;
+  foto: string | null;
+  registro: string | null;
+}
+
+export interface EquipoBase {
+  id: number;
+  codigo: string;
+  nombre: string;
+  tipo: TipoEquipoBase;
+  capacidadL: number | null;
+  conHorometro: boolean;
+  litrosHoraRef: number | null;
+  activo: boolean;
+  observacion: string | null;
+  ultima: CargaEquipo | null;
+  litros30d: number | null;
+  cargas30d: number;
+  litrosHora: number | null;
+  consumoAlto: boolean;
+}
+
+export interface ListaEquipos {
+  puedoEditar: boolean;
+  equipos: EquipoBase[];
+}
+
+const parsearCargaEquipo = (v: unknown): CargaEquipo => {
+  const x = o(v);
+  return {
+    fechaHora: (t(x.fecha_hora) ?? '') as FechaISO,
+    litros: n(x.litros) ?? 0,
+    horometro: n(x.horometro),
+    desde: x.desde === 'camion' ? 'camion' : 'bomba',
+    camion: t(x.camion),
+    foto: t(x.foto),
+    registro: t(x.registro),
+  };
+};
+
+export const parsearListaEquipos = (d: unknown): ListaEquipos => {
+  const x = o(d);
+  return {
+    puedoEditar: x.puedo_editar === true,
+    equipos: arr(x.equipos).map((v) => {
+      const e = o(v);
+      const tipo: TipoEquipoBase = e.tipo === 'grupo_electrogeno' || e.tipo === 'otro' ? e.tipo : 'autoelevador';
+      return {
+        id: Number(e.id),
+        codigo: t(e.codigo) ?? '',
+        nombre: t(e.nombre) ?? '',
+        tipo,
+        capacidadL: n(e.capacidad_l),
+        conHorometro: e.con_horometro === true,
+        litrosHoraRef: n(e.litros_hora_ref),
+        activo: e.activo !== false,
+        observacion: t(e.observacion),
+        ultima: e.ultima ? parsearCargaEquipo(e.ultima) : null,
+        litros30d: n(e.litros_30d),
+        cargas30d: n(e.cargas_30d) ?? 0,
+        litrosHora: n(e.litros_hora),
+        consumoAlto: e.consumo_alto === true,
+      };
+    }),
+  };
+};
+
+export const parsearCargasEquipo = (d: unknown): CargaEquipo[] => arr(d).map(parsearCargaEquipo);
 
 /** Primera letra en mayúscula («cargar hasta llenar» → «Cargar hasta llenar»). */
 export const conMayuscula = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);

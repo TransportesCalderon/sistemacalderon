@@ -289,6 +289,8 @@ export function ElegirCuenta({
   if (q.isPending) return <p className="text-sm text-tinta-suave">Buscando las cuentas…</p>;
   if (q.isError) return <p className="text-sm text-error">{q.error.message}</p>;
   const deLaMoneda = q.data.filter((c) => c.moneda === moneda && c.id !== null);
+  // Migración 508: también sus cuentas de otra moneda (se transfieren CLP desde Vita y le llegan ARS)
+  const deOtraMoneda = q.data.filter((c) => c.moneda !== moneda && c.id !== null);
   // Migración 304: se propone la recomendada (la más usada con este chofer); si no viene, la principal
   const propuesta = deLaMoneda.find((c) => c.recomendada) ?? deLaMoneda.find((c) => c.principal) ?? deLaMoneda[0] ?? null;
   const elegida = valor ?? propuesta?.id ?? null;
@@ -325,6 +327,28 @@ export function ElegirCuenta({
           ))}
         </ul>
       )}
+      {deOtraMoneda.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-xs text-tinta-suave">O a una cuenta en otra moneda: se transfieren {moneda} y le llega en la moneda de la cuenta.</p>
+          <ul className="space-y-1">
+            {deOtraMoneda.map((c) => (
+              <li key={c.id}>
+                <label className={cn('flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm', elegida === c.id ? 'border-marca bg-marca/5' : 'border-borde')}>
+                  <input type="radio" className="mt-1" name={`cuenta-${choferId ?? 'mia'}-${moneda}`} checked={elegida === c.id} onChange={() => onElegir(c.id)} />
+                  <span>
+                    <span className="font-medium text-tinta">{c.banco}</span> · <span className="font-mono">{c.numero}</span>
+                    <span className="ml-1 text-xs font-medium text-alerta">llega en {c.moneda}</span>
+                    <span className="block text-tinta-suave">
+                      {c.titular}
+                      {c.titularDocumento && ` · ${c.titularDocumento}`}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {agregando || deLaMoneda.length === 0 ? (
         <NuevaCuenta choferId={choferId} moneda={moneda} grande={grande} onListo={listo} onCancelar={deLaMoneda.length > 0 ? () => setAgregando(false) : undefined} />
       ) : (
@@ -341,7 +365,10 @@ export function CambiarCuentaPedido({ pedidoId, choferId, moneda, actual, onCamb
   const q = useCuentasTransferencia(choferId);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const otras = (q.data ?? []).filter((c) => c.moneda === moneda && c.id !== null && c.id !== actual);
+  // Migración 508: también las de otra moneda (se transfieren CLP desde Vita y le llegan ARS)
+  const otras = (q.data ?? [])
+    .filter((c) => c.id !== null && c.id !== actual)
+    .sort((a, b) => Number(b.moneda === moneda) - Number(a.moneda === moneda));
   if (otras.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-tinta-suave">
@@ -365,6 +392,7 @@ export function CambiarCuentaPedido({ pedidoId, choferId, moneda, actual, onCamb
         {otras.map((c) => (
           <option key={c.id} value={c.id!}>
             {c.banco} · {c.numero}
+            {c.moneda !== moneda ? ` (en ${c.moneda}: llega en ${c.moneda})` : ''}
             {c.recomendada && c.veces > 0 ? ' (la más usada)' : ''}
           </option>
         ))}

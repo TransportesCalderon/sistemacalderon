@@ -47,6 +47,53 @@ export const terminarOrdenBomba = createAction({
   invalida: () => ({ paths: ['/combustible/base', '/combustible/cargas'] }),
 });
 
+/** Migración 507 · Equipos de la base (autoelevador…). */
+export const crearOrdenBombaEquipo = createAction({
+  permiso: ['combustible.ordenes:editar', 'combustible.depositos:editar', 'combustible.cargas:ver'],
+  schema: z.object({
+    equipoId: id,
+    modo: z.enum(['llenar', 'litros'], 'Elegí cuánto.'),
+    litros: litros.nullable(),
+    observacion: z.string().max(500).nullable(),
+  }),
+  handler: (d, { db }) => ordenBombaRepository(db).crearEquipo(d),
+});
+
+export const guardarEquipoBase = createAction({
+  permiso: ['combustible.ordenes:editar', 'combustible.depositos:editar', 'combustible.cargas:ver'],
+  schema: z.object({
+    id: id.nullable(),
+    codigo: z.string().trim().min(1, 'Escribí un código corto (por ejemplo AE-01).').max(20),
+    nombre: z.string().trim().min(2, 'Escribí el nombre del equipo.').max(80),
+    tipo: z.enum(['autoelevador', 'grupo_electrogeno', 'otro']),
+    capacidadL: z.number().positive().max(5000).nullable(),
+    conHorometro: z.boolean(),
+    litrosHoraRef: z.number().positive().max(200).nullable(),
+    activo: z.boolean(),
+    observacion: z.string().max(500).nullable(),
+  }),
+  handler: ({ id: equipoId, ...d }, { db }) => ordenBombaRepository(db).guardarEquipo(equipoId, d),
+  invalida: () => ({ paths: ['/combustible/base'] }),
+});
+
+export const cargarEquipoDesdeCamion = createAction({
+  permiso: ['combustible.depositos:editar', 'combustible.cargas:ver'],
+  schema: z.object({
+    camionId: id,
+    equipoId: id,
+    litros,
+    fechaHora: z.string().min(10, 'Indicá la hora.'),
+    horometro: z.number().nonnegative().nullable(),
+    choferId: id.nullable(),
+    motivo: z.string().max(500).nullable(),
+    fotos: z
+      .array(z.object({ uri: z.string().regex(/^bomba\/descarga\//, 'No se pudo leer la foto.'), hash: z.string().regex(/^[0-9a-f]{64}$/).nullable() }))
+      .max(10),
+  }),
+  handler: (d, { db }) => ordenBombaRepository(db).cargarEquipoDesdeCamion(d),
+  invalida: () => ({ paths: ['/combustible/base', '/combustible/movimientos'] }),
+});
+
 /** Migración 502: más de una foto. La primera va con «terminar»; las demás se suman después. */
 export const agregarFotosOrdenBomba = createAction({
   permiso: ['combustible.depositos:editar', 'combustible.cargas:ver'],

@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Camera, CheckCircle2, ExternalLink, Fuel, Images, LoaderCircle, PackageMinus, X } from 'lucide-react';
+import { Camera, CheckCircle2, ExternalLink, Forklift, Fuel, Images, LoaderCircle, PackageMinus, X } from 'lucide-react';
 import type { ErrorAccion } from '@/server/actions/result';
 import { useSesion } from '@/modules/core/session/session-provider';
 import { idAleatorio, prepararArchivo, sha256Hex, TAMANO_MAXIMO_BYTES } from '@/shared/lib/archivo';
@@ -25,13 +25,27 @@ import {
   type TipoOrdenBomba,
 } from '../../domain/orden-bomba.types';
 import { useCamionesCombustible, useChoferesCombustible } from '../../queries/hooks';
-import { useAgregarFotosOrdenBomba, useAnularOrdenBomba, useCrearOrdenBomba, useOrdenesBomba, usePrepararBomba, useTerminarOrdenBomba } from '../../queries/orden-bomba.hooks';
+import {
+  useAgregarFotosOrdenBomba,
+  useAnularOrdenBomba,
+  useCrearOrdenBomba,
+  useCrearOrdenBombaEquipo,
+  useEquiposBase,
+  useOrdenesBomba,
+  usePrepararBomba,
+  useTerminarOrdenBomba,
+} from '../../queries/orden-bomba.hooks';
 import { AccionConMotivo, Chip, ErrorBase, Seccion, type Tono } from '../comun/ui';
 import { Litros, Opcion, Paso } from './ordenes-carga';
 
 const TONO: Record<EstadoOrdenBomba, Tono> = { autorizada: 'alerta', vencida: 'neutro', hecha: 'exito', anulada: 'neutro' };
 const aNumero = (s: string): number | null => {
   const v = s.trim() === '' ? null : Number(s.replace(/\./g, '').replace(',', '.'));
+  return v !== null && Number.isFinite(v) ? v : null;
+};
+/** Horómetro: la coma o el punto son decimales (no miles). */
+export const aDecimal = (s: string): number | null => {
+  const v = s.trim() === '' ? null : Number(s.trim().replace(',', '.'));
   return v !== null && Number.isFinite(v) ? v : null;
 };
 const aprox = (v: number | null) => (v === null ? 'sin dato' : `≈ ${formatearNumero(v, 0)} L`);
@@ -41,11 +55,23 @@ const aprox = (v: number | null) => (v === null ? 'sin dato' : `≈ ${formatearN
  * lo ve en «Mi viaje» y el encargado de la base la registra con la foto de la bomba.
  */
 export function NuevaOrdenBomba({ onCerrar }: { onCerrar: () => void }) {
+  // Migración 507: la bomba también carga equipos de la base (autoelevador…)
+  const [para, setPara] = useState<'camion' | 'equipo'>('camion');
+  const selector = (
+    <div className="grid grid-cols-2 gap-2">
+      <Opcion activa={para === 'camion'} onClick={() => setPara('camion')} titulo="Un camión" detalle="Carga o descarga" />
+      <Opcion activa={para === 'equipo'} onClick={() => setPara('equipo')} titulo="Equipo de la base" detalle="Autoelevador u otro" />
+    </div>
+  );
+  return para === 'camion' ? <NuevaOrdenCamion onCerrar={onCerrar} selector={selector} /> : <NuevaOrdenEquipo onCerrar={onCerrar} selector={selector} />;
+}
+
+function NuevaOrdenCamion({ onCerrar, selector }: { onCerrar: () => void; selector: ReactNode }) {
   const camiones = useCamionesCombustible();
   const choferes = useChoferesCombustible();
   const crear = useCrearOrdenBomba();
   const [camion, setCamion] = useState('');
-  const [tipo, setTipo] = useState<TipoOrdenBomba | null>(null);
+  const [tipo, setTipo] = useState<Exclude<TipoOrdenBomba, 'equipo'> | null>(null);
   const [modo, setModo] = useState<ModoOrdenBomba | null>(null);
   const [litros, setLitros] = useState('');
   const [chofer, setChofer] = useState('');
@@ -74,7 +100,7 @@ export function NuevaOrdenBomba({ onCerrar }: { onCerrar: () => void }) {
     );
   }
 
-  const elegir = (t: TipoOrdenBomba) => {
+  const elegir = (t: Exclude<TipoOrdenBomba, 'equipo'>) => {
     setTipo(t);
     setModo(null);
     setLitros('');
@@ -93,6 +119,7 @@ export function NuevaOrdenBomba({ onCerrar }: { onCerrar: () => void }) {
           <X className="size-5" />
         </button>
       </div>
+      {selector}
 
       <Paso numero={1} titulo="Camión">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -231,6 +258,109 @@ export function NuevaOrdenBomba({ onCerrar }: { onCerrar: () => void }) {
   );
 }
 
+/** Migración 507 · Habilitar una carga de la bomba a un equipo de la base (autoelevador…). */
+function NuevaOrdenEquipo({ onCerrar, selector }: { onCerrar: () => void; selector: ReactNode }) {
+  const lista = useEquiposBase();
+  const crear = useCrearOrdenBombaEquipo();
+  const zona = useSesionZona();
+  const [equipo, setEquipo] = useState('');
+  const [modo, setModo] = useState<'llenar' | 'litros' | null>(null);
+  const [litros, setLitros] = useState('');
+  const [obs, setObs] = useState('');
+  const [error, setError] = useState<ErrorAccion | null>(null);
+  const [creada, setCreada] = useState<CreadaBomba | null>(null);
+  const activos = lista.data?.equipos.filter((e) => e.activo) ?? [];
+  const e = activos.find((x) => String(x.id) === equipo) ?? null;
+  const litrosNum = aNumero(litros);
+  const listo = e !== null && modo !== null && (modo !== 'litros' || (litrosNum !== null && litrosNum > 0));
+
+  if (creada) {
+    return (
+      <div className={cn(TARJETA, 'space-y-3 border-2 border-exito p-5')}>
+        <p className="flex items-center gap-2 text-lg font-semibold text-exito">
+          <CheckCircle2 className="size-6" /> Orden {creada.numero} habilitada
+        </p>
+        <p className="text-sm text-tinta">{conMayuscula(creada.texto)}.</p>
+        <p className="text-sm text-tinta-suave">
+          El encargado de la base la registra con la foto de la bomba{e?.conHorometro ? ' y el horómetro' : ''}. Vence el {formatearFechaHora(creada.venceEn, zona)}.
+        </p>
+        <button type="button" className={BOTON_SECUNDARIO} onClick={onCerrar}>
+          Listo
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn(TARJETA, 'space-y-5 p-5')}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-tinta">Bomba del transporte</h2>
+          <p className="text-sm text-tinta-suave">Combustible de la bomba para un equipo de la base. Va a la cuenta «Combustible de equipos de la base».</p>
+        </div>
+        <button type="button" aria-label="Cerrar" className="rounded-full p-1.5 text-tinta-suave hover:bg-hover" onClick={onCerrar}>
+          <X className="size-5" />
+        </button>
+      </div>
+      {selector}
+      {lista.data === null && <p className="text-sm text-alerta">Falta actualizar la base (migración 507) para cargar equipos.</p>}
+      {lista.data && activos.length === 0 && (
+        <p className="text-sm text-tinta-suave">No hay equipos dados de alta. Agregalos en Base Mendoza › Equipos de la base.</p>
+      )}
+      {activos.length > 0 && (
+        <Paso numero={1} titulo="Equipo">
+          <Campo label="Equipo">
+            <select className="h-12 text-base" value={equipo} onChange={(ev) => setEquipo(ev.target.value)}>
+              <option value="">Elegí…</option>
+              {activos.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.nombre} ({x.codigo})
+                </option>
+              ))}
+            </select>
+          </Campo>
+          {e && (
+            <p className="text-xs text-tinta-suave">
+              {e.capacidadL !== null ? `Tanque de ${formatearNumero(e.capacidadL, 0)} L. ` : ''}
+              {e.ultima ? `Última carga: ${formatearNumero(e.ultima.litros)} L el ${formatearFechaHora(e.ultima.fechaHora, zona)}.` : 'Todavía no tiene cargas.'}
+            </p>
+          )}
+        </Paso>
+      )}
+      {e && (
+        <Paso numero={2} titulo="¿Cuánto?">
+          <div className="grid grid-cols-2 gap-2">
+            <Opcion activa={modo === 'llenar'} onClick={() => setModo('llenar')} titulo="Hasta llenar" detalle={aprox(e.capacidadL)} />
+            <Opcion activa={modo === 'litros'} onClick={() => setModo('litros')} titulo="Litros" detalle="Una cantidad fija" />
+          </div>
+          {modo === 'litros' && <Litros valor={litros} onCambiar={setLitros} etiqueta="Litros a cargar" ejemplo="40" />}
+        </Paso>
+      )}
+      {e && (
+        <Campo label="Observación (opcional)">
+          <input maxLength={500} value={obs} onChange={(ev) => setObs(ev.target.value)} />
+        </Campo>
+      )}
+      <ErrorBase error={error} />
+      {e && (
+        <button
+          type="button"
+          className={cn(BOTON_PRIMARIO, 'h-12 w-full justify-center text-base sm:w-auto')}
+          disabled={!listo || crear.isPending}
+          onClick={async () => {
+            setError(null);
+            const r = await crear.mutateAsync({ equipoId: e.id, modo: modo!, litros: modo === 'litros' ? litrosNum : null, observacion: obs.trim() || null });
+            if (!r.ok) setError(r.error);
+            else setCreada(r.data);
+          }}
+        >
+          {crear.isPending ? <LoaderCircle className="size-5 animate-spin" /> : <Forklift className="size-5" />} Habilitar en la bomba
+        </button>
+      )}
+    </div>
+  );
+}
+
 function useSesionZona(): string {
   return useSesion().zonaHoraria;
 }
@@ -269,17 +399,17 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
             <span className="font-mono font-semibold text-tinta">{o.numero}</span>
             <span className="font-mono text-base font-semibold text-tinta">{o.patente}</span>
             <Chip tono={TONO[o.estado]}>{ETIQUETA_ESTADO_BOMBA[o.estado]}</Chip>
-            <Chip tono={o.tipo === 'carga' ? 'marca' : 'neutro'}>{o.tipo === 'carga' ? 'Carga' : 'Descarga'}</Chip>
+            <Chip tono={o.tipo === 'descarga' ? 'neutro' : 'marca'}>{o.tipo === 'carga' ? 'Carga' : o.tipo === 'equipo' ? 'Equipo de la base' : 'Descarga'}</Chip>
           </p>
           <p className="text-base font-medium text-tinta">{conMayuscula(o.texto)}</p>
           <p className="text-xs text-tinta-suave">
-            {o.chofer ?? 'Sin chofer'} · habilitó {o.autorizadaPor ?? '—'} el {formatearFechaHora(o.autorizadaEn, zona)}
+            {o.tipo === 'equipo' ? 'Equipo de la base' : (o.chofer ?? 'Sin chofer')} · habilitó {o.autorizadaPor ?? '—'} el {formatearFechaHora(o.autorizadaEn, zona)}
             {abierta && ` · vence el ${formatearFechaHora(o.venceEn, zona)}`}
           </p>
           {o.observacion && <p className="text-xs text-tinta-suave">«{o.observacion}»</p>}
           {o.estado === 'hecha' && (
             <p className="text-sm text-tinta">
-              {o.tipo === 'carga' ? 'Cargó' : 'Descargó'} <strong>{formatearNumero(o.litrosHechos ?? 0)} L</strong>
+              {o.tipo === 'descarga' ? 'Descargó' : 'Cargó'} <strong>{formatearNumero(o.litrosHechos ?? 0)} L</strong>
               {o.fechaHora && ` el ${formatearFechaHora(o.fechaHora, zona)}`} · registró {o.hechaPor ?? '—'}
               {o.cargaId && (
                 <Link href={`/combustible/cargas/${o.cargaId}`} className="ml-2 text-marca hover:underline">
@@ -298,7 +428,7 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
           <div className="flex flex-wrap gap-2">
             {puedoTerminar && (
               <button type="button" className={BOTON_PRIMARIO} onClick={() => setTerminando(true)}>
-                {o.tipo === 'carga' ? <Fuel className="size-4" /> : <PackageMinus className="size-4" />} Registrar {o.tipo === 'carga' ? 'la carga' : 'la descarga'}
+                {o.tipo === 'descarga' ? <PackageMinus className="size-4" /> : <Fuel className="size-4" />} Registrar {o.tipo === 'descarga' ? 'la descarga' : 'la carga'}
               </button>
             )}
             {puedoAnular && (
@@ -323,7 +453,7 @@ function FilaBomba({ o, zona, puedoTerminar, puedoAnular }: { o: OrdenBomba; zon
   );
 }
 
-function VerFoto({ ruta, texto = 'Foto de la bomba' }: { ruta: string; texto?: string }) {
+export function VerFoto({ ruta, texto = 'Foto de la bomba' }: { ruta: string; texto?: string }) {
   return (
     <button
       type="button"
@@ -353,6 +483,8 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
   const [fotos, setFotos] = useState<File[]>([]);
   const [avisoFotos, setAvisoFotos] = useState<string | null>(null);
   const [lleno, setLleno] = useState(o.modo === 'llenar');
+  // Migración 507: el horómetro del equipo de la base (obligatorio si el equipo lo tiene)
+  const [horometro, setHorometro] = useState('');
   const [obs, setObs] = useState('');
   const [error, setError] = useState<ErrorAccion | null>(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -374,7 +506,7 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
     return (
       <div className="space-y-2 rounded-lg border-2 border-exito p-4 text-sm">
         <p className="flex items-center gap-2 font-semibold text-exito">
-          <CheckCircle2 className="size-5" /> Listo: {o.tipo === 'carga' ? 'carga' : 'descarga'} de {formatearNumero(hecho.litros)} L registrada
+          <CheckCircle2 className="size-5" /> Listo: {o.tipo === 'descarga' ? 'descarga' : 'carga'} de {formatearNumero(hecho.litros)} L registrada
         </p>
         {hecho.cargaId && (
           <Link href={`/combustible/cargas/${hecho.cargaId}`} className="text-marca hover:underline">
@@ -395,6 +527,8 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
     if (fotos.length === 0) return setError({ codigo: 'validacion', mensaje: 'Sacale una foto a la bomba (que se vean los litros).' });
     if (litrosNum === null || litrosNum <= 0) return setError({ codigo: 'validacion', mensaje: 'Escribí los litros que marcó la bomba.' });
     if (!fechaHora) return setError({ codigo: 'validacion', mensaje: 'Indicá la hora.' });
+    const horometroNum = aDecimal(horometro);
+    if (o.tipo === 'equipo' && o.conHorometro && horometroNum === null) return setError({ codigo: 'validacion', mensaje: 'Escribí el horómetro del equipo.' });
     setSubiendo(true);
     try {
       // Se suben todas primero: si una falla, no queda la orden registrada a medias
@@ -419,7 +553,7 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
         foto: primera.uri,
         hash: primera.hash,
         lleno: o.tipo === 'carga' ? lleno : null,
-        odometroKm: null,
+        odometroKm: o.tipo === 'equipo' ? horometroNum : null,
         observacion: obs.trim() || null,
       });
       if (!r.ok) return setError(r.error);
@@ -439,7 +573,7 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
   return (
     <div className="space-y-4 rounded-lg border border-borde bg-fondo/40 p-4">
       <p className="text-sm font-semibold text-tinta">
-        {o.tipo === 'carga' ? 'Registrar la carga' : 'Registrar la descarga'} · {o.patente}
+        {o.tipo === 'descarga' ? 'Registrar la descarga' : 'Registrar la carga'} · {o.patente}
         {o.litrosEstimados !== null && o.modo !== 'litros' && (
           <span className="font-normal text-tinta-suave"> (el sistema calcula ≈ {formatearNumero(o.litrosEstimados, 0)} L)</span>
         )}
@@ -500,6 +634,11 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
           <input type="datetime-local" className="h-12 text-base" value={hora} onChange={(e) => setHora(e.target.value)} />
         </Campo>
       </div>
+      {o.tipo === 'equipo' && (
+        <Campo label={`Horómetro del equipo${o.conHorometro ? ' *' : ' (si tiene)'}`} ayuda="Las horas que marca el equipo: con eso se calculan los litros por hora.">
+          <input inputMode="decimal" className="h-12 text-base" value={horometro} onChange={(e) => setHorometro(e.target.value)} placeholder="1234,5" />
+        </Campo>
+      )}
       {o.tipo === 'carga' && (
         <label className="flex items-center gap-2 text-sm text-tinta">
           <input type="checkbox" checked={lleno} onChange={(e) => setLleno(e.target.checked)} />
@@ -510,6 +649,7 @@ function TerminarBomba({ o, zona, onCerrar }: { o: OrdenBomba; zona: string; onC
         <input maxLength={500} value={obs} onChange={(e) => setObs(e.target.value)} />
       </Campo>
       {o.tipo === 'descarga' && <p className="text-xs text-tinta-suave">La descarga entra sola al libro de la bomba.</p>}
+      {o.tipo === 'equipo' && <p className="text-xs text-tinta-suave">Sale del libro de la bomba al costo promedio y va a «Combustible de equipos de la base».</p>}
       {o.tipo === 'carga' && <p className="text-xs text-tinta-suave">La carga queda registrada con la foto de la bomba (no lleva ticket); el precio es el costo promedio de la bomba.</p>}
       <ErrorBase error={error} />
       <div className="flex flex-wrap gap-2">

@@ -3,7 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { browserDb } from '@/shared/supabase/browser';
 import { invalidar } from '@/shared/query/invalidar';
-import { agregarFotosOrdenBomba, anularOrdenBomba, crearOrdenBomba, terminarOrdenBomba } from '../actions/orden-bomba.actions';
+import {
+  agregarFotosOrdenBomba,
+  anularOrdenBomba,
+  cargarEquipoDesdeCamion,
+  crearOrdenBomba,
+  crearOrdenBombaEquipo,
+  guardarEquipoBase,
+  terminarOrdenBomba,
+} from '../actions/orden-bomba.actions';
 import { ordenBombaRepository } from '../repositories/orden-bomba.repository';
 
 /** Migración 496 · Órdenes de la bomba del transporte. */
@@ -34,3 +42,12 @@ export const useAnularOrdenBomba = () => useAccion(anularOrdenBomba);
 export const useTerminarOrdenBomba = () => useAccion(terminarOrdenBomba);
 /** Migración 502: más fotos para una orden ya registrada. */
 export const useAgregarFotosOrdenBomba = () => useAccion(agregarFotosOrdenBomba);
+
+/** Migración 507 · Equipos de la base (autoelevador…). */
+export const useEquiposBase = (activo = true) =>
+  useQuery({ queryKey: ['combustible', 'bomba', 'equipos'] as const, queryFn: () => repo().equipos(), enabled: activo });
+export const useCargasEquipo = (equipoId: number | null) =>
+  useQuery({ queryKey: ['combustible', 'bomba', 'equipos', equipoId, 'cargas'] as const, queryFn: () => repo().cargasEquipo(equipoId!), enabled: equipoId !== null });
+export const useCrearOrdenBombaEquipo = () => useAccion(crearOrdenBombaEquipo);
+export const useGuardarEquipoBase = () => useAccion(guardarEquipoBase);
+export const useCargarEquipoDesdeCamion = () => useAccion(cargarEquipoDesdeCamion);

@@ -57,7 +57,7 @@ export const movimientoRepository = (db: Db) => ({
       depositos: filas.map((f) => f.deposito_destino_id ?? NaN),
     });
     // Migración 506: fotos de las descargas. Si la base todavía no la tiene, la lista sale igual, sin fotos.
-    const operaciones = [...new Set(filas.filter((f) => f.tipo === 'descarga_base' || f.tipo === 'descarga_camion').map((f) => f.operacion ?? ''))].filter(Boolean);
+    const operaciones = [...new Set(filas.filter((f) => f.tipo === 'descarga_base' || f.tipo === 'descarga_camion' || f.tipo === 'descarga_equipo').map((f) => f.operacion ?? ''))].filter(Boolean);
     let fotos: Record<string, unknown> = {};
     if (operaciones.length > 0) {
       const r = await db.schema('fue').rpc('fn_fotos_descarga', { p_operaciones: operaciones });

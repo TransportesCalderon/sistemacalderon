@@ -64,12 +64,15 @@ export function CuentaDestino({
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  // Migración 508: el pedido puede ir a una cuenta de otra moneda (se transfieren CLP desde Vita y llegan ARS)
+  const monedaCuenta = cuenta?.moneda || moneda;
+  const llegaEnOtra = monedaCuenta !== moneda;
 
   if (editando) {
     return (
       <div className="space-y-3 rounded-md border border-borde bg-fondo p-3">
-        <p className="text-sm font-medium text-tinta">Cuenta del chofer para transferir ({moneda})</p>
-        <CamposCuenta v={v} onCambiar={setV} moneda={moneda} />
+        <p className="text-sm font-medium text-tinta">Cuenta del chofer para transferir ({monedaCuenta})</p>
+        <CamposCuenta v={v} onCambiar={setV} moneda={monedaCuenta} />
         {error && <p className="text-sm text-error">{error}</p>}
         <div className="flex gap-2">
           <button
@@ -80,7 +83,7 @@ export function CuentaDestino({
               setOcupado(true);
               setError(null);
               // Migración 303: se cambia esa cuenta (o se agrega, si no había)
-              const r = await guardarCuentaTransferenciaChofer({ choferId, moneda, ...v, id: cuenta?.id ?? null, nueva: !cuenta });
+              const r = await guardarCuentaTransferenciaChofer({ choferId, moneda: monedaCuenta, ...v, id: cuenta?.id ?? null, nueva: !cuenta });
               setOcupado(false);
               if (!r.ok) return setError(r.error.mensaje);
               setEditando(false);
@@ -141,6 +144,11 @@ export function CuentaDestino({
           )}
         </span>
       </div>
+      {llegaEnOtra && (
+        <p className="mt-1 text-xs font-medium text-alerta">
+          Cuenta en {monedaCuenta}: se transfieren {moneda} y le llegan {monedaCuenta}. El chofer queda debiendo los {moneda}.
+        </p>
+      )}
       <p className="mt-1 text-tinta">
         {cuenta.banco}
         {cuenta.tipoCuenta && ` · ${cuenta.tipoCuenta}`} · <span className="font-mono">{cuenta.numero}</span>

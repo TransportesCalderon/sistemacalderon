@@ -31,6 +31,7 @@ const MOVIMIENTO: Record<string, string> = {
   salida_motivo: 'Salida con motivo',
   recepcion_camion: 'Recibió de otro camión',
   entrada_motivo: 'Entrada con motivo',
+  descarga_equipo: 'Cargó un equipo de la base',
 };
 const ENTRADA = new Set(['recepcion_camion', 'entrada_motivo']);
 const MARCA_ECO: Record<string, string> = { volvo: 'Volvo Connect', renault: 'Renault Optifleet', tablero: 'Tablero del camión (foto)' };

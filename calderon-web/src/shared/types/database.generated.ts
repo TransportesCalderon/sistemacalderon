@@ -2560,6 +2560,24 @@ export type Database = {
       // Migración 502: más de una foto en la orden de la bomba
       fn_agregar_fotos_orden_bomba: { Args: { p_id: number; p_fotos: Json }; Returns: Json };
       fn_puedo_operar_bomba: { Args: Record<string, never>; Returns: boolean };
+      // Migración 507: equipos de la base (autoelevador…)
+      fn_crear_orden_bomba_equipo: { Args: { p_equipo: number; p_modo: string; p_litros?: number | null; p_observacion?: string | null }; Returns: Json };
+      fn_equipos_base: { Args: Record<string, never>; Returns: Json };
+      fn_cargas_equipo: { Args: { p_equipo?: number | null; p_dias?: number }; Returns: Json };
+      fn_guardar_equipo_base: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
+      fn_cargar_equipo_desde_camion: {
+        Args: {
+          p_camion: number;
+          p_equipo: number;
+          p_litros: number;
+          p_fecha_hora: string;
+          p_horometro?: number | null;
+          p_chofer_id?: number | null;
+          p_motivo?: string | null;
+          p_fotos?: Json;
+        };
+        Returns: Json;
+      };
       // Migración 497: libro del tanque, quién registró y quién autorizó
       fn_libro_base_quien: { Args: { p_ids: number[] }; Returns: Json };
       fn_revisar_orden_carga: { Args: { p_id: number }; Returns: undefined };
