@@ -19,6 +19,9 @@ Write-Host 'Pega las dos direcciones de conexion (Supabase > boton Connect > Ses
 Write-Host 'cada una con su contrasena puesta en lugar de [YOUR-PASSWORD].' -ForegroundColor Cyan
 $origen  = Read-Host 'ORIGEN  (Sistema Calderon, solo se lee)'
 $destino = Read-Host 'DESTINO (IronTrack Demo, la base nueva)'
+# Si quedaron los corchetes de [YOUR-PASSWORD] alrededor de la contrasena, se sacan solos
+$origen  = ($origen.Trim())  -replace ':\[([^\]]*)\]@', ':$1@'
+$destino = ($destino.Trim()) -replace ':\[([^\]]*)\]@', ':$1@'
 if ($origen -eq $destino) { Write-Host 'Origen y destino son iguales: no sigo.' -ForegroundColor Red; exit 1 }
 if ($destino -match 'boldcmrudzkfbgzandut') { Write-Host 'El DESTINO es la base de Calderon: no sigo.' -ForegroundColor Red; exit 1 }
 
