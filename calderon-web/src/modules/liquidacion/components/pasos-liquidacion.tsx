@@ -437,7 +437,7 @@ export function CalendarioDias({
         ))}
       </div>
       <p className="text-xs text-tinta-suave">
-        Verde = trabajado (viaje, movimiento asignado o manejó ese día). Gris = descanso. Con borde naranja = corregido a mano.
+        Verde = trabajado (viaje, movimiento asignado o manejó ese día; los días del mes que todavía no pasaron se dan por trabajados). Gris = descanso. Con borde naranja = corregido a mano.
       </p>
       {dia && <CorregirDia key={dia.fecha} choferId={choferId} dia={dia} puedeEditar={puedeEditar} desdeFlota={desdeFlota} onListo={() => setElegido(null)} />}
     </div>
