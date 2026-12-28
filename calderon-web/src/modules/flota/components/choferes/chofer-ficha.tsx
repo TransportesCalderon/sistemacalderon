@@ -25,19 +25,15 @@ import { DiasTrabajadosChofer } from '@/modules/liquidacion/components/pasos-liq
 import { useBaseTiene } from '@/shared/hooks/use-version-base';
 import { SoloEnPagina, useFicha, useNombreFicha } from '@/modules/core/fichas/contexto';
 
-/** Pestañas de la ficha según la especificación (P-MAE-03). Solo Datos está disponible en esta etapa. */
+/** Pestañas de la ficha: cada una muestra una parte de lo que ya se sabe del chofer. */
 const PESTANAS = [
-  'Datos',
-  'Asignaciones',
-  'Tramos y relevos',
-  'Cargas',
-  'Sesiones de telemetría',
-  'Tramos liquidables',
-  'Liquidaciones',
-  'Consumo',
-  'Alertas',
-  'Auditoría',
+  { id: 'datos', etiqueta: 'Datos' },
+  { id: 'cuentas', etiqueta: 'Cuentas bancarias' },
+  { id: 'dias', etiqueta: 'Días trabajados' },
+  { id: 'historial', etiqueta: 'Viajes y equipos' },
+  { id: 'actas', etiqueta: 'Actas' },
 ] as const;
+type Pestana = (typeof PESTANAS)[number]['id'];
 
 /** P-MAE-03 · Ficha del chofer. */
 export function ChoferFicha({ id }: { id: ChoferId }) {
@@ -48,6 +44,7 @@ export function ChoferFicha({ id }: { id: ChoferId }) {
   const { data: bases } = useBases();
   useNombreFicha(chofer ? nombreCompleto(chofer) : null);
   const cuentasVarias = useBaseTiene(303);
+  const [pestana, setPestana] = useState<Pestana>('datos');
 
   if (isPending) {
     return (
@@ -80,6 +77,9 @@ export function ChoferFicha({ id }: { id: ChoferId }) {
   const base = chofer.baseUbicacionId === null ? null : (bases?.find((b) => b.id === chofer.baseUbicacionId)?.nombre ?? `Ubicación ${chofer.baseUbicacionId}`);
   const eliminado = chofer.eliminadoEn !== null;
   const puedeEditar = alcanceEditar === 'todo' || (alcanceEditar === 'propio' && sesion.choferId === chofer.id);
+  // Un chofer eliminado no tiene cuentas ni días para corregir: esas pestañas no se muestran
+  const pestanas = PESTANAS.filter((p) => (p.id === 'cuentas' ? !eliminado && cuentasVarias : p.id === 'dias' ? !eliminado : true));
+  const activa: Pestana = pestanas.some((p) => p.id === pestana) ? pestana : 'datos';
 
   return (
     <div className="space-y-5">
@@ -124,92 +124,92 @@ export function ChoferFicha({ id }: { id: ChoferId }) {
 
       <nav className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Secciones de la ficha">
         <ul className="flex min-w-max gap-1 border-b border-borde">
-          {PESTANAS.map((p, i) => (
-            <li key={p}>
-              <span
-                aria-current={i === 0 ? 'page' : undefined}
-                aria-disabled={i === 0 ? undefined : true}
-                title={i === 0 ? undefined : 'Disponible cuando se incorpore el módulo correspondiente'}
+          {pestanas.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                onClick={() => setPestana(p.id)}
+                aria-current={p.id === activa ? 'page' : undefined}
                 className={cn(
-                  'block border-b-2 px-3 py-2 text-sm whitespace-nowrap',
-                  i === 0 ? 'border-marca font-medium text-marca' : 'cursor-not-allowed border-transparent text-tinta-suave/60',
+                  '-mb-px block border-b-2 px-3 py-2 text-sm whitespace-nowrap',
+                  p.id === activa ? 'border-marca font-medium text-marca' : 'border-transparent text-tinta-suave hover:text-tinta',
                 )}
               >
-                {p}
-              </span>
+                {p.etiqueta}
+              </button>
             </li>
           ))}
         </ul>
       </nav>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Seccion titulo="Datos personales">
-          <Dato etiqueta="Legajo">{chofer.legajo}</Dato>
-          <Dato etiqueta="Apellido">{chofer.apellido}</Dato>
-          <Dato etiqueta="Nombre">{chofer.nombre}</Dato>
-          <Dato etiqueta="Documento, RUT, nacimiento y contacto de emergencia">
-            {eliminado ? null : <DocumentoChofer choferId={chofer.id} />}
-          </Dato>
-          <Dato etiqueta="País de residencia">{pais}</Dato>
-        </Seccion>
+      {activa === 'datos' && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Seccion titulo="Datos personales">
+            <Dato etiqueta="Apellido">{chofer.apellido}</Dato>
+            <Dato etiqueta="Nombre">{chofer.nombre}</Dato>
+            <Dato etiqueta="País de residencia">{pais}</Dato>
+            <Dato etiqueta="Documento, RUT, nacimiento y contacto de emergencia">
+              {eliminado ? null : <DocumentoChofer choferId={chofer.id} />}
+            </Dato>
+          </Seccion>
 
-        <Seccion titulo="Contacto, licencia y visa">
-          <Dato etiqueta="Teléfono">
-            {chofer.telefono && (
-              <a href={`tel:${chofer.telefono}`} className="font-mono text-marca hover:underline">
-                {chofer.telefono}
-              </a>
-            )}
-          </Dato>
-          <Dato etiqueta="Licencia de conducir">
-            {chofer.licenciaVencimiento && <LicenciaChip vence={chofer.licenciaVencimiento} hoy={hoyEnZona(sesion.zonaHoraria)} />}
-          </Dato>
-          <Dato etiqueta="Visa para Chile">{chofer.visaEstado ? ETIQUETA_VISA[chofer.visaEstado] : null}</Dato>
-        </Seccion>
+          <Seccion titulo="Contacto, licencia y visa">
+            <Dato etiqueta="Teléfono">
+              {chofer.telefono && (
+                <a href={`tel:${chofer.telefono}`} className="font-mono text-marca hover:underline">
+                  {chofer.telefono}
+                </a>
+              )}
+            </Dato>
+            <Dato etiqueta="Licencia de conducir">
+              {chofer.licenciaVencimiento && <LicenciaChip vence={chofer.licenciaVencimiento} hoy={hoyEnZona(sesion.zonaHoraria)} />}
+            </Dato>
+            <Dato etiqueta="Visa para Chile">{chofer.visaEstado ? ETIQUETA_VISA[chofer.visaEstado] : null}</Dato>
+          </Seccion>
 
-        <Seccion titulo="Datos laborales">
-          <Dato etiqueta="Base">{base}</Dato>
-          <Dato etiqueta="Categoría de liquidación">{chofer.categoriaLiquidacion}</Dato>
-          <Dato etiqueta="Identificador Optifleet">{chofer.idConductorOptifleet}</Dato>
-        </Seccion>
+          <Seccion titulo="Datos laborales">
+            <Dato etiqueta="Legajo">{chofer.legajo}</Dato>
+            <Dato etiqueta="Estado">
+              <EstadoChoferChip estado={chofer.estado} />
+            </Dato>
+            <Dato etiqueta="Fecha de ingreso">{formatearFechaDia(chofer.fechaIngreso)}</Dato>
+            <Dato etiqueta="Fecha de egreso">{chofer.fechaEgreso ? formatearFechaDia(chofer.fechaEgreso) : null}</Dato>
+            <Dato etiqueta="Base">{base}</Dato>
+            <Dato etiqueta="Categoría de liquidación">{chofer.categoriaLiquidacion}</Dato>
+            <Dato etiqueta="Identificador Optifleet">{chofer.idConductorOptifleet}</Dato>
+          </Seccion>
 
-        <Seccion titulo="Situación">
-          <Dato etiqueta="Estado">
-            <EstadoChoferChip estado={chofer.estado} />
-          </Dato>
-          <Dato etiqueta="Fecha de ingreso">{formatearFechaDia(chofer.fechaIngreso)}</Dato>
-          <Dato etiqueta="Fecha de egreso">{chofer.fechaEgreso ? formatearFechaDia(chofer.fechaEgreso) : null}</Dato>
-        </Seccion>
-        {!eliminado && <PendientesChofer id={chofer.id} estado={chofer.estado} />}
+          <Seccion titulo="Registro">
+            <Dato etiqueta="Creado">{formatearFechaHora(chofer.creadoEn, sesion.zonaHoraria)}</Dato>
+            <Dato etiqueta="Última modificación">{formatearFechaHora(chofer.actualizadoEn, sesion.zonaHoraria)}</Dato>
+            <Dato etiqueta="Versión">{chofer.versionFila}</Dato>
+          </Seccion>
 
-        {/* Migración 303: sus cuentas bancarias para transferirle el fondo fijo (varias; una principal por moneda) */}
-        {!eliminado && cuentasVarias && (
-          <section className={cn(TARJETA, 'p-5')}>
-            <h2 className="mb-3 text-sm font-semibold text-tinta">Cuentas bancarias (para transferirle el fondo fijo)</h2>
-            <ListaCuentas choferId={Number(chofer.id)} puedeEditar ocultarSinPermiso />
-          </section>
-        )}
+          {!eliminado && <PendientesChofer id={chofer.id} estado={chofer.estado} />}
+        </div>
+      )}
 
-        {/* Liquidación en 3 pasos: días trabajados (viáticos). Operaciones corrige los días que el sistema no ve. */}
-        {!eliminado && (
-          <section className={cn(TARJETA, 'p-5')}>
-            <h2 className="mb-3 text-sm font-semibold text-tinta">Días trabajados (viáticos)</h2>
-            <DiasTrabajadosChofer choferId={Number(chofer.id)} puedeEditar={alcanceEditar === 'todo'} />
-          </section>
-        )}
+      {/* Migración 303: sus cuentas bancarias para transferirle el fondo fijo (varias; una principal por moneda) */}
+      {activa === 'cuentas' && (
+        <section className={cn(TARJETA, 'p-5')}>
+          <h2 className="mb-3 text-sm font-semibold text-tinta">Cuentas bancarias (para transferirle el fondo fijo)</h2>
+          <ListaCuentas choferId={Number(chofer.id)} puedeEditar ocultarSinPermiso />
+        </section>
+      )}
 
-        <Seccion titulo="Registro">
-          <Dato etiqueta="Creado">{formatearFechaHora(chofer.creadoEn, sesion.zonaHoraria)}</Dato>
-          <Dato etiqueta="Última modificación">{formatearFechaHora(chofer.actualizadoEn, sesion.zonaHoraria)}</Dato>
-          <Dato etiqueta="Versión">{chofer.versionFila}</Dato>
-        </Seccion>
-      </div>
+      {/* Liquidación en 3 pasos: días trabajados (viáticos). Operaciones corrige los días que el sistema no ve. */}
+      {activa === 'dias' && (
+        <section className={cn(TARJETA, 'p-5')}>
+          <h2 className="mb-3 text-sm font-semibold text-tinta">Días trabajados (viáticos)</h2>
+          <DiasTrabajadosChofer choferId={Number(chofer.id)} puedeEditar={alcanceEditar === 'todo'} />
+        </section>
+      )}
 
       {/* Migración 153: qué llevó, con qué equipo y cuándo */}
-      <HistorialChofer choferId={chofer.id} />
+      {activa === 'historial' && <HistorialChofer choferId={chofer.id} />}
 
       {/* Migración 122: su historial de actas de infracción */}
-      <ActasDelChofer choferId={chofer.id} />
+      {activa === 'actas' && <ActasDelChofer choferId={chofer.id} />}
     </div>
   );
 }
