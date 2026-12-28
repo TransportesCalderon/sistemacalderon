@@ -144,7 +144,7 @@ export const cierreRepository = (db: Db) => ({
     if (p.desde) q = q.gte('salida_ts', `${p.desde}T00:00:00Z`);
     if (p.hasta) q = q.lt('salida_ts', `${diaSiguiente(p.hasta)}T00:00:00Z`);
     if (p.conImputable) q = q.gt('imputable_total_l', 0);
-    const { data, count, error } = await q.order('salida_ts', { ascending: false }).order('id', { ascending: false }).range(desde, hasta);
+    const { data, count, error } = await q.order('creado_en', { ascending: false }).order('id', { ascending: false }).range(desde, hasta);
     if (error) throw new RepoError(error);
     const filas = data as Pick<
       Fila,

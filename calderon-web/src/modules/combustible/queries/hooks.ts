@@ -103,7 +103,9 @@ export const useConsumoCamiones = (p: PeriodoParams) => useQuery({ ...q.consumo.
 
 export const useViajes = (p: ViajeListaParams) => useQuery({ ...q.viajes.lista(browserDb(), p), placeholderData: keepPreviousData });
 
-export const useCierres = (p: CierreListaParams) => useQuery({ ...q.cierres.lista(browserDb(), p), placeholderData: keepPreviousData });
+/** La lista se vuelve a leer sola cada minuto: los cierres nuevos aparecen arriba sin recargar la página. */
+export const useCierres = (p: CierreListaParams) =>
+  useQuery({ ...q.cierres.lista(browserDb(), p), placeholderData: keepPreviousData, refetchInterval: 60_000 });
 export const useCierre = (id: CierreViajeId) => useQuery(q.cierres.detalle(browserDb(), id));
 export const useResultadoCierre = (id: CierreViajeId, enabled: boolean) => useQuery({ ...q.cierres.resultado(browserDb(), id), enabled });
 /** Migración 206: balance del tanque del cierre (salió con, cargó, llegó con). */
