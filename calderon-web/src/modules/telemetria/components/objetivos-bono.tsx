@@ -1,15 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Target } from 'lucide-react';
-import { Cargando, Chip, ErrorLectura, Vacio, type Tono } from '@/modules/combustible/components/comun/ui';
-import { TD, TH } from '@/modules/catalogos/components/comun';
+import { ChevronLeft, ChevronRight, LoaderCircle, Target } from 'lucide-react';
+import { Cargando, Chip, ErrorBase, ErrorLectura, Vacio, type Tono } from '@/modules/combustible/components/comun/ui';
+import { TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
+import { useCan } from '@/modules/core/permissions/can';
+import { useGuardarBonoDesempeno } from '@/modules/liquidacion/queries/hooks';
 import { DetalleManejo } from '@/modules/chofer/components/mi-manejo';
 import { numero, parsearMiManejo, type MiManejo } from '@/modules/chofer/domain/mi-manejo';
 import { cn } from '@/shared/lib/cn';
 import { browserDb } from '@/shared/supabase/browser';
-import { BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
+import { Campo } from '@/shared/ui/campo';
 import { FilaDesplegable } from '@/shared/ui/fila-desplegable';
 
 /**
@@ -17,13 +20,44 @@ import { FilaDesplegable } from '@/shared/ui/fila-desplegable';
  * desempeño en el período de liquidación: lo mismo que él ve en su app («Cómo voy manejando», 387, con el objetivo
  * según sus viajes, 442). La base hace las cuentas; acá solo se muestran. Al abrir una fila, el detalle completo.
  * 28/12/2026: también los períodos anteriores (`tel.fn_objetivos_bono_periodo`), para revisar el que se está liquidando
- * cuando ya empezó el siguiente. Un período cerrado se mira como quedó en su último día.
+ * cuando ya empezó el siguiente. Un período cerrado se mira como quedó en su último día. Y desde ahí se decide si el
+ * bono se paga (la misma decisión de Liquidaciones, `fin.fn_guardar_bono_desempeno`): solo la ve y la cambia quien ve
+ * liquidaciones; la base no le manda ese dato a los demás.
  */
 interface FilaBono {
   choferId: number;
   chofer: string;
   tractor: string | null;
   manejo: MiManejo | null;
+  /** La liquidación del chofer en ese período y lo que ya se decidió del bono (null si no hay o si no la puede ver). */
+  liquidacion: LiquidacionBono | null;
+}
+interface LiquidacionBono {
+  id: number;
+  numero: string;
+  estado: string;
+  confirmado: boolean;
+  otorgar: boolean;
+  cuidadoUnidad: boolean | null;
+  limpieza: boolean | null;
+  motivo: string | null;
+}
+const boolONull = (v: unknown): boolean | null => (v === true ? true : v === false ? false : null);
+function aLiquidacion(v: unknown): LiquidacionBono | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const id = Number(o.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  return {
+    id,
+    numero: typeof o.numero === 'string' ? o.numero : '',
+    estado: typeof o.estado === 'string' ? o.estado : '',
+    confirmado: o.confirmado === true,
+    otorgar: o.otorgar === true,
+    cuidadoUnidad: boolONull(o.cuidado_unidad),
+    limpieza: boolONull(o.limpieza),
+    motivo: typeof o.motivo === 'string' && o.motivo !== '' ? o.motivo : null,
+  };
 }
 
 const FUNCION_INEXISTENTE = new Set(['PGRST202', '42883']);
@@ -36,11 +70,14 @@ const aFilas = (data: unknown): FilaBono[] =>
       chofer: typeof o.chofer === 'string' ? o.chofer : '',
       tractor: typeof o.tractor === 'string' && o.tractor ? o.tractor : null,
       manejo: parsearMiManejo(o.manejo),
+      liquidacion: aLiquidacion(o.liquidacion),
     };
   });
 
 interface Lectura {
   filas: FilaBono[];
+  /** La base mandó la decisión del bono de cada liquidación (quien mira puede ver liquidaciones). */
+  veLiquidaciones: boolean;
   /** Fechas del período pedido (solo las trae la lista por período). */
   desde: string | null;
   hasta: string | null;
@@ -54,7 +91,7 @@ async function leer(atras: number): Promise<Lectura | null> {
       if (FUNCION_INEXISTENTE.has(error.code ?? '')) return null;
       throw error;
     }
-    return { filas: aFilas(data), desde: null, hasta: null };
+    return { filas: aFilas(data), veLiquidaciones: false, desde: null, hasta: null };
   }
   const { data, error } = await browserDb().schema('tel').rpc('fn_objetivos_bono_periodo', { p_atras: atras });
   if (error) {
@@ -62,7 +99,7 @@ async function leer(atras: number): Promise<Lectura | null> {
     throw error;
   }
   const o = (data ?? {}) as Record<string, unknown>;
-  return { filas: aFilas(o.filas), desde: typeof o.desde === 'string' ? o.desde : null, hasta: typeof o.hasta === 'string' ? o.hasta : null };
+  return { filas: aFilas(o.filas), veLiquidaciones: o.ve_liquidaciones === true, desde: typeof o.desde === 'string' ? o.desde : null, hasta: typeof o.hasta === 'string' ? o.hasta : null };
 }
 
 const ESTADO: Record<MiManejo['estado'], { texto: string; tono: Tono; orden: number }> = {
@@ -134,6 +171,9 @@ export function ObjetivosBonoPantalla() {
   const conDato = filas.filter((f) => f.manejo);
   const cuenta = (e: MiManejo['estado']) => conDato.filter((f) => f.manejo?.estado === e).length;
   const periodo = conDato[0]?.manejo?.periodo;
+  const conBono = q.data.veLiquidaciones;
+  const sePaga = filas.filter((f) => f.liquidacion?.otorgar).length;
+  const sinDecidir = filas.filter((f) => f.liquidacion && !f.liquidacion.confirmado).length;
   const desde = q.data.desde ?? periodo?.desde ?? null;
   const hasta = q.data.hasta ?? periodo?.hasta ?? null;
   const importe = conDato.find((f) => f.manejo?.bono.aplica)?.manejo?.bono.importe ?? null;
@@ -160,6 +200,8 @@ export function ObjetivosBonoPantalla() {
           <Chip tono="alerta">Lejos: {cuenta('lejos')}</Chip>
           <Chip tono="error">Con faltante: {cuenta('faltante')}</Chip>
           <Chip tono="neutro">Sin datos: {cuenta('sin_datos') + filas.length - conDato.length}</Chip>
+          {conBono && <Chip tono="exito">Se paga: {sePaga}</Chip>}
+          {conBono && sinDecidir > 0 && <Chip tono="alerta">Sin decidir: {sinDecidir}</Chip>}
         </div>
       </section>
 
@@ -175,6 +217,7 @@ export function ObjetivosBonoPantalla() {
               <th className={cn(TH, 'text-right')}>Faltante</th>
               <th className={TH}>Cuidado · limpieza</th>
               <th className={cn(TH, 'text-right')}>Ralentí del mes</th>
+              {conBono && <th className={TH}>Bono</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-borde">
@@ -186,15 +229,12 @@ export function ObjetivosBonoPantalla() {
                   key={f.choferId}
                   abierta={abierta === f.choferId}
                   onAlternar={() => setAbierta(abierta === f.choferId ? null : f.choferId)}
-                  columnas={8}
+                  columnas={conBono ? 9 : 8}
                   detalle={
-                    m ? (
-                      <div className="mx-auto max-w-xl space-y-4 py-2">
-                        <DetalleManejo m={m} />
-                      </div>
-                    ) : (
-                      <p className="p-3 text-sm text-tinta-suave">No se pudo calcular para este chofer.</p>
-                    )
+                    <div className="mx-auto max-w-xl space-y-4 py-2">
+                      {conBono && <DecisionBono f={f} onGuardado={() => void q.refetch()} />}
+                      {m ? <DetalleManejo m={m} /> : <p className="text-sm text-tinta-suave">No se pudo calcular para este chofer.</p>}
+                    </div>
                   }
                 >
                   <td className={TD}>
@@ -218,6 +258,19 @@ export function ObjetivosBonoPantalla() {
                   <td className={cn(TD, 'text-right tabular-nums', m && m.ralenti.litros > m.ralenti.permitidoL ? 'font-semibold text-error' : '')}>
                     {m ? `${numero(m.ralenti.litros, 0)} de ${numero(m.ralenti.permitidoL, 0)} L` : '—'}
                   </td>
+                  {conBono && (
+                    <td className={TD}>
+                      {!f.liquidacion ? (
+                        <span className="text-xs text-tinta-suave">Sin liquidación</span>
+                      ) : f.liquidacion.otorgar ? (
+                        <Chip tono="exito">Se paga</Chip>
+                      ) : f.liquidacion.confirmado ? (
+                        <Chip tono="neutro">No se paga</Chip>
+                      ) : (
+                        <Chip tono="alerta">Sin decidir</Chip>
+                      )}
+                    </td>
+                  )}
                 </FilaDesplegable>
               );
             })}
@@ -235,4 +288,70 @@ export function ObjetivosBonoPantalla() {
 function fecha(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split('-');
   return a && m && d ? `${d}/${m}` : iso;
+}
+
+/**
+ * 28/12/2026 · Decidir si el bono se paga, desde el ranking. Es la misma decisión que en Liquidaciones (paso 1): tildar
+ * cuidado de la unidad y limpieza, y pagar o no. Si se paga sin cumplir todo, la base pide el motivo.
+ */
+function DecisionBono({ f, onGuardado }: { f: FilaBono; onGuardado: () => void }) {
+  const l = f.liquidacion;
+  const b = f.manejo?.bono ?? null;
+  const puede = useCan('liquidacion.liquidaciones:editar') && l?.estado === 'borrador';
+  const guardar = useGuardarBonoDesempeno();
+  const envio = useEnvio();
+  const [v, setV] = useState({ cuidado: l?.cuidadoUnidad ?? null, limpieza: l?.limpieza ?? null, motivo: l?.motivo ?? '' });
+  useEffect(() => setV({ cuidado: l?.cuidadoUnidad ?? null, limpieza: l?.limpieza ?? null, motivo: l?.motivo ?? '' }), [l?.cuidadoUnidad, l?.limpieza, l?.motivo]);
+
+  if (!l) return <p className="rounded-lg border border-borde p-3 text-sm text-tinta-suave">Este chofer no tiene liquidación preparada en este período: el bono se decide cuando esté.</p>;
+
+  const cumpleConsumo = !!b && b.consumoFuente === 'cierres' && b.consumo !== null && b.consumo <= b.consumoMax;
+  const cumple = cumpleConsumo && b?.sinFaltantes === true && v.cuidado === true && v.limpieza === true;
+  const enviar = (otorgar: boolean) =>
+    void envio.enviar(guardar.mutateAsync({ id: l.id, cuidado: v.cuidado, limpieza: v.limpieza, otorgar, motivo: v.motivo }), onGuardado);
+
+  return (
+    <div className="space-y-2 rounded-lg border border-borde p-3 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-medium text-tinta">
+          ¿Se paga el bono? <span className="font-normal text-tinta-suave">· {l.numero}</span>
+        </p>
+        <span className={cn('text-xs font-semibold', l.otorgar ? 'text-exito' : 'text-tinta-suave')}>
+          {l.otorgar ? 'Se paga' : l.confirmado ? 'No se paga' : 'Sin decidir'}
+        </span>
+      </div>
+      {puede ? (
+        <>
+          <div className="flex flex-wrap gap-4">
+            <label className="inline-flex items-center gap-2">
+              <input type="checkbox" checked={v.cuidado === true} onChange={(e) => setV({ ...v, cuidado: e.target.checked })} /> Cuidó la unidad
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input type="checkbox" checked={v.limpieza === true} onChange={(e) => setV({ ...v, limpieza: e.target.checked })} /> Limpieza e higiene
+            </label>
+          </div>
+          {!cumple && (
+            <Campo label="Si se lo das sin cumplir todo, por qué">
+              <input value={v.motivo} maxLength={300} onChange={(e) => setV({ ...v, motivo: e.target.value })} />
+            </Campo>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={BOTON_PRIMARIO} disabled={guardar.isPending} onClick={() => enviar(true)}>
+              {guardar.isPending && <LoaderCircle className="size-4 animate-spin" />} Pagar el bono
+            </button>
+            <button type="button" className={BOTON_SECUNDARIO} disabled={guardar.isPending} onClick={() => enviar(false)}>
+              No se paga
+            </button>
+          </div>
+          <ErrorBase error={envio.error} />
+        </>
+      ) : (
+        <p className="text-tinta-suave">
+          Cuidado de la unidad: {siNo(l.cuidadoUnidad)} · Limpieza: {siNo(l.limpieza)}
+          {l.motivo && ` · ${l.motivo}`}
+          {l.estado !== 'borrador' && ' · La liquidación ya no está en borrador: para cambiarlo hay que reabrirla.'}
+        </p>
+      )}
+    </div>
+  );
 }
