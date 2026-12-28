@@ -725,6 +725,18 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                                   {m.efecto > 0 ? '+' : m.efecto < 0 ? '−' : ''} {dinero(Math.abs(m.importe), m.moneda)}
                                 </span>
                                 <span className="text-xs text-tinta-suave">{ETIQUETA_ESTADO[m.estado]}</span>
+                                {/* La foto del gasto también se ve en un período cerrado */}
+                                {m.comprobante ? (
+                                  <button
+                                    type="button"
+                                    className="inline-flex w-16 items-center gap-1 text-xs text-marca hover:underline"
+                                    onClick={() => void abrirArchivo(m.comprobante!)}
+                                  >
+                                    <ExternalLink className="size-3.5" /> Foto
+                                  </button>
+                                ) : (
+                                  <span className="w-16 text-xs text-tinta-suave">{m.tipo === 'gasto' ? 'Sin foto' : ''}</span>
+                                )}
                               </li>
                             ))}
                           </ul>
