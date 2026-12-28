@@ -778,7 +778,7 @@ export function MapaFlota({
       {/* 26/11/2026: arriba a la izquierda, al lado del zoom, el buscador (y debajo «Ver la estela de todos»); a la
           derecha los botones, que en pantallas angostas bajan a otra fila (en el celular, sin el texto) en vez de quedar tapados */}
       <div className="pointer-events-none absolute top-3 right-3 left-[52px] z-[1000] flex flex-wrap items-start gap-2">
-        <div className="flex w-full flex-col items-start gap-2 sm:w-56">
+        <div className="w-full sm:w-56">
           <BuscadorMapa
             camiones={camiones}
             detalles={detalles}
@@ -788,51 +788,6 @@ export function MapaFlota({
             onElegir={irA}
             className="pointer-events-auto w-full"
           />
-          {seleccionado !== null && (
-            <button
-              type="button"
-              className="pointer-events-auto rounded-md bg-white/95 px-2 py-1 text-xs font-medium text-marca shadow"
-              onClick={() => {
-                centrado.current = null;
-                abierto.current = null;
-                mapa.current?.closePopup();
-                onSeleccionar(null);
-              }}
-            >
-              Ver la estela de todos
-            </button>
-          )}
-          {/* Migración 503: pedir la carga del tractor elegido, tenga o no viaje y chofer */}
-          {seleccionado !== null && (
-            <EnlaceSolicitarCarga camionId={seleccionado} conTexto className="pointer-events-auto rounded-md bg-white/95 px-2 py-1 text-xs font-medium shadow hover:bg-white" />
-          )}
-          {/* Migración 385: la ruta asignada al chofer del tractor elegido */}
-          {seleccionado !== null && rutaQ.data !== null && (
-            <div className="pointer-events-auto max-w-full rounded-md bg-white/95 px-2 py-1 text-xs text-tinta shadow">
-              {choferElegido === null ? (
-                <span className="text-tinta-suave">Sin chofer: no hay ruta asignada para mostrar</span>
-              ) : rutaQ.isPending ? (
-                <span className="text-tinta-suave">Buscando la ruta asignada…</span>
-              ) : rutaQ.isError ? (
-                <span className="text-error">No se pudo leer la ruta asignada</span>
-              ) : !principal ? (
-                <span className="text-tinta-suave">El chofer no tiene ruta asignada por hacer</span>
-              ) : (
-                <>
-                  <span className="mr-1 inline-block h-1 w-4 rounded-full align-middle" style={{ background: AZUL_RUTA }} />
-                  <b>Ruta asignada</b>
-                  {principal.numeroOperacion !== null && ` · Op. ${principal.numeroOperacion}`}
-                  {` · ${principal.puntos.length} puntos`}
-                  {principal.km !== null && ` · ${formatearNumero(principal.km, 0)} km`}
-                  {rutas.length > 1 && ` · después ${rutas.length - 1} más (punteadas)`}
-                  {!principal.camino && <span className="block text-tinta-suave">En línea recta entre los puntos: el camino por las rutas todavía no está calculado</span>}
-                  <button type="button" className="ml-1 font-medium text-marca hover:underline" onClick={verRutaEntera}>
-                    Ver entera
-                  </button>
-                </>
-              )}
-            </div>
-          )}
         </div>
         <div className="pointer-events-auto ml-auto flex flex-wrap items-center justify-end gap-2">
           <button
@@ -908,6 +863,54 @@ export function MapaFlota({
             {completa ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
             {completa ? 'Salir' : <span className="hidden sm:inline">Pantalla completa</span>}
           </button>
+        </div>
+        {/* 28/12/2026: lo del tractor elegido va en una fila propia, debajo: así los botones quedan siempre arriba y no tapan la ficha */}
+        <div className="flex w-full flex-col items-start gap-2">
+          {seleccionado !== null && (
+            <button
+              type="button"
+              className="pointer-events-auto rounded-md bg-white/95 px-2 py-1 text-xs font-medium text-marca shadow"
+              onClick={() => {
+                centrado.current = null;
+                abierto.current = null;
+                mapa.current?.closePopup();
+                onSeleccionar(null);
+              }}
+            >
+              Ver la estela de todos
+            </button>
+          )}
+          {/* Migración 503: pedir la carga del tractor elegido, tenga o no viaje y chofer */}
+          {seleccionado !== null && (
+            <EnlaceSolicitarCarga camionId={seleccionado} conTexto className="pointer-events-auto rounded-md bg-white/95 px-2 py-1 text-xs font-medium shadow hover:bg-white" />
+          )}
+          {/* Migración 385: la ruta asignada al chofer del tractor elegido */}
+          {seleccionado !== null && rutaQ.data !== null && (
+            <div className="pointer-events-auto max-w-full rounded-md bg-white/95 px-2 py-1 text-xs text-tinta shadow">
+              {choferElegido === null ? (
+                <span className="text-tinta-suave">Sin chofer: no hay ruta asignada para mostrar</span>
+              ) : rutaQ.isPending ? (
+                <span className="text-tinta-suave">Buscando la ruta asignada…</span>
+              ) : rutaQ.isError ? (
+                <span className="text-error">No se pudo leer la ruta asignada</span>
+              ) : !principal ? (
+                <span className="text-tinta-suave">El chofer no tiene ruta asignada por hacer</span>
+              ) : (
+                <>
+                  <span className="mr-1 inline-block h-1 w-4 rounded-full align-middle" style={{ background: AZUL_RUTA }} />
+                  <b>Ruta asignada</b>
+                  {principal.numeroOperacion !== null && ` · Op. ${principal.numeroOperacion}`}
+                  {` · ${principal.puntos.length} puntos`}
+                  {principal.km !== null && ` · ${formatearNumero(principal.km, 0)} km`}
+                  {rutas.length > 1 && ` · después ${rutas.length - 1} más (punteadas)`}
+                  {!principal.camino && <span className="block text-tinta-suave">En línea recta entre los puntos: el camino por las rutas todavía no está calculado</span>}
+                  <button type="button" className="ml-1 font-medium text-marca hover:underline" onClick={verRutaEntera}>
+                    Ver entera
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
       {capaClima && (
