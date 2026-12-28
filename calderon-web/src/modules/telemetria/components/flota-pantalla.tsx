@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { LoaderCircle, RadioTower, RefreshCw } from 'lucide-react';
+import { LoaderCircle, RadioTower, RefreshCw, Route } from 'lucide-react';
 import { TD, TH } from '@/modules/catalogos/components/comun';
 import { Cargando, Chip, Encabezado, ErrorBase, ErrorLectura, Seccion, Vacio } from '@/modules/combustible/components/comun/ui';
 import { useCan } from '@/modules/core/permissions/can';
@@ -18,6 +18,10 @@ import { MapaFlota } from './mapa-flota';
 import { ParadasDelDia } from './paradas-dia';
 import { useParadasDia } from '../queries/salud.hooks';
 import { useCelularesEnVivo } from '@/modules/chofer/queries/hooks';
+import dynamic from 'next/dynamic';
+
+// Migración 513: el recorrido del camión (pantalla completa con su propio mapa; se carga al abrirlo)
+const RecorridoCamion = dynamic(() => import('./recorrido-camion').then((m) => m.RecorridoCamion), { ssr: false });
 
 const SENAL: Record<Senal, { texto: string; tono: 'exito' | 'alerta' | 'neutro' }> = {
   vivo: { texto: 'En línea', tono: 'exito' },
@@ -37,6 +41,7 @@ export function FlotaPantalla({ enPizarra = false, pantallaCompleta = false }: {
   const { data: vehiculos } = useVehiculosApi();
   const [elegido, setElegido] = useState<number | null>(null);
   const [minutos, setMinutos] = useState(120);
+  const [verRecorrido, setVerRecorrido] = useState(false);
   const mapa = useMapaFlota(minutos);
   // Migración 486: las paradas de hoy del camión elegido (lista debajo del mapa y números en el mapa)
   const paradasQ = useParadasDia(elegido);
@@ -121,6 +126,25 @@ export function FlotaPantalla({ enPizarra = false, pantallaCompleta = false }: {
             paradas={paradasHoy}
           />
           </div>
+          {elegido !== null && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borde bg-panel px-3 py-2">
+              <p className="text-sm text-tinta">
+                <span className="font-mono font-semibold">{data.find((c) => c.camionId === elegido)?.patente ?? ''}</span>
+                <span className="text-tinta-suave"> · por dónde anduvo, el combustible que gastó y cuánto en ralentí</span>
+              </p>
+              <button type="button" className={BOTON_SECUNDARIO} onClick={() => setVerRecorrido(true)}>
+                <Route className="size-4" /> Ver recorrido
+              </button>
+            </div>
+          )}
+          {elegido !== null && verRecorrido && (
+            <RecorridoCamion
+              camionId={elegido}
+              patente={data.find((c) => c.camionId === elegido)?.patente ?? ''}
+              zonaHoraria={zonaHoraria}
+              onCerrar={() => setVerRecorrido(false)}
+            />
+          )}
           {elegido !== null && (
             <ParadasDelDia
               patente={data.find((c) => c.camionId === elegido)?.patente ?? ''}

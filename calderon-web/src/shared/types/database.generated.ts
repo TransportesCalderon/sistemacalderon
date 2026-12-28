@@ -2275,6 +2275,8 @@ export type Database = {
       // Migración 486: salud de los camiones (luces del tablero) y paradas del día
       fn_salud_flota: { Args: { p_dias?: number }; Returns: Json };
       fn_paradas_dia: { Args: { p_camion: number; p_dia?: string; p_minimo_min?: number }; Returns: Json };
+      // Migración 513: recorrido del camión entre dos fechas (como OptiFleet)
+      fn_recorrido: { Args: { p_camion: number; p_desde: string; p_hasta: string }; Returns: Json };
       fn_clima_mapa: { Args: { p_sur: number; p_oeste: number; p_norte: number; p_este: number }; Returns: Json };
       // Migración 194: seguimiento de los viajes en curso
       fn_seguimiento_viajes: { Args: Record<string, never>; Returns: Json };
