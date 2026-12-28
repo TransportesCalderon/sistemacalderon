@@ -20,7 +20,7 @@ export function CombustibleDeLiquidacion({ liquidacionId, periodo }: { liquidaci
   return (
     <DescuentosQueSePasan
       titulo="Combustible a descontar, por viaje"
-      ayuda="Si el viaje no se liquida en esta liquidación, pasá su descuento a la siguiente: va con el viaje."
+      ayuda="Cada faltante se descuenta al costo real: lo que la empresa pagó por las cargas de ese viaje. Si el viaje no se liquida en esta liquidación, pasá su descuento a la siguiente: va con el viaje."
       sinCambios="Los litros y el cierre de combustible no cambian."
       datos={q.data}
       error={q.isError ? q.error : null}
@@ -95,6 +95,7 @@ function DescuentosQueSePasan({
             <span className="font-medium text-tinta">{c.numero}</span>
             <span className="text-tinta-suave">{c.litros.toLocaleString('es-CL', { maximumFractionDigits: 2 })} L</span>
             <span className="tabular-nums text-error">{clp(c.importe)}</span>
+            {c.precioDetalle && <span className="w-full text-xs text-tinta-suave">{c.precioDetalle}</span>}
             {c.pasado && c.periodoOriginal && (
               <span className="text-xs text-marca" title={c.motivo ?? undefined}>
                 viene de {nombrePeriodo(c.periodoOriginal)}

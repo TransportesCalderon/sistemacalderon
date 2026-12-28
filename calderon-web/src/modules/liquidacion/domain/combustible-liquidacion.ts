@@ -9,6 +9,9 @@ export type CierreDeLiquidacion = {
   numero: string;
   litros: number;
   importe: number | null;
+  /** 28/12/2026: precio por litro con el que se valoriza (costo real de las cargas del viaje) y de dónde sale. */
+  precio: number | null;
+  precioDetalle: string | null;
   /** Período en el que caía por su fecha de aprobación */
   periodoOriginal: string | null;
   /** Vino de otra liquidación */
@@ -34,6 +37,8 @@ export function parsearCombustibleDeLiquidacion(j: Json | null): CombustibleDeLi
         numero: txt(y.numero) ?? '',
         litros: num(y.litros) ?? 0,
         importe: num(y.importe),
+        precio: num(y.precio),
+        precioDetalle: txt(obj(y.costo).texto),
         periodoOriginal: txt(y.periodo_original),
         pasado: y.pasado === true,
         motivo: txt(y.motivo),

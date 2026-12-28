@@ -12,6 +12,19 @@ describe('combustible a descontar por viaje (migración 452)', () => {
     expect(d.sePuedeCambiar).toBe(true);
     expect(d.cierres[0]).toMatchObject({ id: 63, numero: 'CV-000063', litros: 31.73, pasado: true, periodoOriginal: '2026-11-01' });
   });
+  it('cada cierre trae el precio real con el que se valoriza y de dónde sale (28/12/2026)', () => {
+    const d = parsearCombustibleDeLiquidacion({
+      periodo: '2026-12-01',
+      se_puede_cambiar: true,
+      cierres: [
+        { id: 797, numero: 'CV-000797', litros: 110.82, importe: 166882.73, precio: 1505.89, costo: { precio: 1505.89, fuente: 'cargas', texto: 'Costo real: 1.505,89 por litro · 3 cargas del viaje' } },
+        { id: 63, numero: 'CV-000063', litros: 31.73, importe: 48229.6 },
+      ],
+    });
+    expect(d.cierres[0]).toMatchObject({ importe: 166882.73, precio: 1505.89, precioDetalle: 'Costo real: 1.505,89 por litro · 3 cargas del viaje' });
+    expect(d.cierres[1]).toMatchObject({ precio: null, precioDetalle: null });
+    expect(readFileSync('src/modules/liquidacion/components/combustible-de-liquidacion.tsx', 'utf8')).toContain('c.precioDetalle');
+  });
   it('sin datos no inventa', () => {
     expect(parsearCombustibleDeLiquidacion(null)).toEqual({ periodo: '', sePuedeCambiar: false, cierres: [] });
   });
