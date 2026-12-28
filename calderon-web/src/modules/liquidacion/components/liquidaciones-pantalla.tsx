@@ -23,6 +23,7 @@ import {
   useAnularLiquidacion,
   useAprobarLiquidacion,
   useConceptos,
+  useFirmasLiquidaciones,
   useLiquidacion,
   useNovedades,
   usePeriodoLiquidaciones,
@@ -33,6 +34,7 @@ import {
 } from '../queries/hooks';
 import { BonosDelEstudio } from './bonos-del-estudio';
 import { CopiaFirmada } from './copia-firmada';
+import { FirmaEnLista } from './firma-en-lista';
 import { PasosLiquidacion } from './pasos-liquidacion';
 import { ValoresGerencia } from './valores-gerencia';
 import { SueldosAPagar } from './sueldos-a-pagar';
@@ -66,6 +68,9 @@ export function LiquidacionesPantalla() {
     elegido ??
     (actual.data && (previo.data || previo.isError) ? periodoInicial(actual.data, previo.data?.liquidaciones ?? []) : null);
   const { data, isLoading, isError, refetch } = usePeriodoLiquidaciones(periodo);
+  // 17/12/2026: el check de firmado al lado de cada chofer (migración 482)
+  const { data: listaFirmas } = useFirmasLiquidaciones((data?.liquidaciones ?? []).filter((l) => l.estado === 'aprobada' || l.estado === 'pagada').map((l) => l.id));
+  const firmas = new Map((listaFirmas ?? []).map((f) => [f.id, f]));
   const [abierta, setAbierta] = useState<number | null>(null);
   const [avance, setAvance] = useState<{ hechas: number; total: number } | null>(null);
   const todas = usePrepararLiquidaciones((hechas, total) => setAvance({ hechas, total }));
@@ -205,7 +210,10 @@ export function LiquidacionesPantalla() {
                   detalle={<FichaLiquidacion id={l.id} periodo={periodo} onCerrar={() => setAbierta(null)} />}
                 >
                   <td className={TD}>
-                    <span className="font-medium text-tinta">{l.chofer}</span>
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-tinta">{l.chofer}</span>
+                      <FirmaEnLista l={l} firma={firmas.get(l.id) ?? null} />
+                    </span>
                     <span className="block text-xs text-tinta-suave">{l.numero}</span>
                   </td>
                   <td className={TD}>

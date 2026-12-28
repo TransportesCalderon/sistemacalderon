@@ -1,7 +1,7 @@
 'use server';
 
 import { createAction } from '@/server/actions/create-action';
-import { pagoCargaAnularSchema, pagoCargaTarjetaSchema, pagoCargaTransferirSchema } from '../domain/pago-carga';
+import { pagoCargaAnularSchema, pagoCargaEraTarjetaSchema, pagoCargaTarjetaSchema, pagoCargaTransferirSchema } from '../domain/pago-carga';
 
 /** Migración 290 · Lo que hace Finanzas con las cargas de Chile. La base exige Finanzas o TI y valida todo. */
 const RUTAS = { paths: ['/analisis/cobros-pagos', '/finanzas'] };
@@ -31,6 +31,18 @@ export const pagoCargaTransferir = createAction({
     });
     if (error) throw error;
     return { numero: String((data as { numero?: string } | null)?.numero ?? '') };
+  },
+  invalida: () => RUTAS,
+});
+
+/** Migración 505 · La orden decía «transferencia» pero el chofer pagó con la tarjeta de flota: no se transfiere nada. */
+export const pagoCargaEraTarjeta = createAction({
+  permiso: 'finanzas.cobros_pagos:editar',
+  schema: pagoCargaEraTarjetaSchema,
+  handler: async (d, { db }) => {
+    const { error } = await db.schema('fin').rpc('fn_pago_carga_era_tarjeta', { p_id: d.id });
+    if (error) throw error;
+    return null;
   },
   invalida: () => RUTAS,
 });

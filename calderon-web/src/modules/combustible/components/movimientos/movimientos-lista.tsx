@@ -3,14 +3,16 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeftRight, Check, LoaderCircle, Plus, Undo2, X } from 'lucide-react';
+import { ArrowLeftRight, Check, ExternalLink, LoaderCircle, Plus, Undo2, X } from 'lucide-react';
 import { Can, useCan } from '@/modules/core/permissions/can';
 import { useSesion } from '@/modules/core/session/session-provider';
 import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaHora } from '@/shared/lib/fechas';
 import { conSigno } from '@/shared/lib/numeros';
+import { browserDb } from '@/shared/supabase/browser';
 import { BOTON_PRIMARIO, CONTROL_FILTRO, TARJETA } from '@/shared/ui/clases';
+import { BUCKET_DOCUMENTOS } from '../../domain/documento.types';
 import {
   ETIQUETA_CATEGORIA,
   ETIQUETA_ESTADO_APROBACION,
@@ -139,6 +141,13 @@ export function MovimientosLista() {
                       {m.motivo ?? <span className="text-tinta-suave">—</span>}
                       {m.evidencia && <span className="block text-xs text-tinta-suave">Evidencia: {m.evidencia}</span>}
                       {m.motivoResolucion && <span className="block text-xs text-tinta-suave">Resolución: {m.motivoResolucion}</span>}
+                      {m.fotos.length > 0 && (
+                        <span className="flex flex-wrap gap-x-3 text-xs">
+                          {m.fotos.map((f, i) => (
+                            <VerFotoDescarga key={f} ruta={f} texto={m.fotos.length === 1 ? 'Foto' : `Foto ${i + 1}`} />
+                          ))}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5">
                       <EstadoYAcciones m={m} onRecargar={() => refetch()} />
@@ -260,5 +269,23 @@ function EstadoYAcciones({ m, onRecargar }: { m: MovimientoCamion; onRecargar: (
         />
       )}
     </div>
+  );
+}
+
+/** Migración 506: abre la foto de la descarga en otra pestaña (enlace que dura 5 minutos). */
+function VerFotoDescarga({ ruta, texto }: { ruta: string; texto: string }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex items-center gap-1 text-marca hover:underline"
+      onClick={async () => {
+        const ventana = window.open('', '_blank');
+        const { data } = await browserDb().storage.from(BUCKET_DOCUMENTOS).createSignedUrl(ruta, 300);
+        if (data && ventana) ventana.location.href = data.signedUrl;
+        else ventana?.close();
+      }}
+    >
+      <ExternalLink className="size-3.5" /> {texto}
+    </button>
   );
 }

@@ -47,6 +47,7 @@ export function LibroBase({ depositoId }: { depositoId: number }) {
                   <th className={TH}>Tipo</th>
                   <th className={cn(TH, 'text-right')}>Litros</th>
                   <th className={TH}>Camión o detalle</th>
+                  <th className={TH}>Registró / autorizó</th>
                   <th className={TH}>Estado</th>
                 </tr>
               </thead>
@@ -73,6 +74,9 @@ export function LibroBase({ depositoId }: { depositoId: number }) {
                       {m.motivoResolucion && <span className="block text-xs text-tinta-suave">Resolución: {m.motivoResolucion}</span>}
                       {!m.camionPatente && !m.motivo && <span className="text-tinta-suave">—</span>}
                     </td>
+                    <td className={cn(TD, 'whitespace-nowrap')}>
+                      <Quien m={m} />
+                    </td>
                     <td className={TD}>
                       <Estado m={m} onRecargar={() => refetch()} />
                     </td>
@@ -85,6 +89,25 @@ export function LibroBase({ depositoId }: { depositoId: number }) {
         </>
       )}
     </Seccion>
+  );
+}
+
+/** Migración 497: quién lo registró y, abajo y en otro color, quién lo autorizó. */
+function Quien({ m }: { m: MovimientoBase }) {
+  const a = m.autorizo;
+  return (
+    <div className="text-sm">
+      <span className="block text-tinta">{m.registradoPor ?? '—'}</span>
+      {a &&
+        (a.como === 'sin' ? (
+          <span className="block text-xs font-medium text-alerta">Sin autorizar</span>
+        ) : (
+          <span className="block text-xs font-medium text-marca" title={a.ref ? `Orden ${a.ref}` : undefined}>
+            {a.como === 'validacion' ? 'Validó' : a.como === 'aprobacion' ? 'Aprobó' : 'Autorizó'}: {a.nombre ?? '—'}
+            {a.ref && <span className="font-normal text-tinta-suave"> · {a.ref}</span>}
+          </span>
+        ))}
+    </div>
   );
 }
 

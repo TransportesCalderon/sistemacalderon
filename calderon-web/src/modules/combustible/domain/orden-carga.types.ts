@@ -121,6 +121,8 @@ export interface OrdenCarga {
   mailError: string | null;
   /** Migración 284: orden con tarjeta de flota (Chile) y los litros que informó Enex. */
   tarjeta: boolean;
+  /** Migración 505: en Chile, la orden se paga por transferencia a la estación (no con la tarjeta de flota). */
+  transferencia: boolean;
   enexLitros: number | null;
   /** Cambio 360: orden de un genset (la vencida sin ticket del genset no se resuelve desde la lista). */
   gensetId?: number | null;
@@ -132,7 +134,7 @@ export interface CreadaOrden {
   palabra: string;
   litrosCalculados: number | null;
   /** Migración 284: «tarjeta» = Chile, la orden quedó autorizada y se le avisó al chofer. */
-  mail: 'en_cola' | 'sin_configurar' | 'sin_correo' | 'tarjeta';
+  mail: 'en_cola' | 'sin_configurar' | 'sin_correo' | 'tarjeta' | 'bomba';
   correo: string | null;
   autorizado: string | null;
   choferAvisado: boolean;
@@ -375,6 +377,7 @@ export const parsearOrdenes = (d: unknown): OrdenCarga[] =>
     mailEstado: x.mail_estado === 'pendiente' || x.mail_estado === 'enviado' || x.mail_estado === 'error' ? x.mail_estado : null,
     mailError: t(x.mail_error),
     tarjeta: x.tarjeta === true,
+    transferencia: x.transferencia === true,
     enexLitros: n(x.enex_litros),
     gensetId: n(x.genset_id),
   }));
@@ -386,7 +389,8 @@ export const parsearCreada = (d: unknown): CreadaOrden => {
     numero: t(x.numero) ?? '',
     palabra: t(x.palabra) ?? '',
     litrosCalculados: n(x.litros_calculados),
-    mail: x.mail === 'en_cola' || x.mail === 'sin_correo' || x.mail === 'tarjeta' ? x.mail : 'sin_configurar',
+    // Migración 500: «bomba» = la bomba del transporte (orden OB-…, sin QR ni palabra)
+    mail: x.mail === 'en_cola' || x.mail === 'sin_correo' || x.mail === 'tarjeta' || x.mail === 'bomba' ? x.mail : 'sin_configurar',
     correo: t(x.correo),
     autorizado: t(x.autorizado),
     choferAvisado: x.chofer_avisado === true,

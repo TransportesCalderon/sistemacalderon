@@ -47,12 +47,12 @@ export function buscarRutasGuardadas(rutas: readonly RutaGuardada[], texto: stri
   });
 }
 
-/** Nombre que se propone al guardar una ruta: «partida → destino». */
+/** Nombre que se propone al guardar una ruta: «partida - destino» (23/12/2026: con guion, como las ya guardadas). */
 export function nombreSugerido(puntos: readonly PuntoRuta[]): string {
   if (puntos.length < 2) return '';
   const a = puntos[0]?.nombre.trim() || 'Partida';
   const b = puntos[puntos.length - 1]?.nombre.trim() || 'Destino';
-  return `${a} → ${b}`.slice(0, 80);
+  return `${a} - ${b}`.slice(0, 80);
 }
 
 /** ¿Los puntos son los de esa ruta guardada? (mismo orden y misma ubicación, a unos 10 metros). */

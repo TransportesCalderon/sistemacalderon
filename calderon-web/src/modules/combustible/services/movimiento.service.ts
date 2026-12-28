@@ -1,5 +1,5 @@
 import type { Db } from '@/shared/repository/types';
-import type { Descarga, MovimientoConMotivo } from '../domain/movimiento.schemas';
+import type { Descarga, FotosDescarga, MovimientoConMotivo } from '../domain/movimiento.schemas';
 import { cargaRepository } from '../repositories/carga.repository';
 import { movimientoRepository } from '../repositories/movimiento.repository';
 
@@ -13,6 +13,7 @@ export function movimientoService(db: Db) {
   const solicitudes = cargaRepository(db);
   return {
     descargar: (d: Descarga) => repo.descargar(d),
+    agregarFotos: (d: FotosDescarga) => repo.agregarFotos(d),
     conMotivo: (d: MovimientoConMotivo) => repo.conMotivo(d),
     resolver: (movimientoId: number, aprobar: boolean, motivo: string | null) => repo.resolver(movimientoId, aprobar, motivo),
     solicitarReverso: (movimientoId: number, motivo: string) => repo.solicitarReverso(movimientoId, motivo),

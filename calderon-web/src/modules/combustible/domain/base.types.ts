@@ -66,6 +66,7 @@ export const TIPOS_MOVIMIENTO_BASE = [
   'entrada_camion',
   'entrada_genset',
   'salida_genset',
+  'salida_equipo',
   'entrada_otra',
   'salida_carga_propia',
   'salida_otra',
@@ -81,6 +82,7 @@ export const ETIQUETA_TIPO_MOVIMIENTO_BASE: Record<TipoMovimientoBase, string> =
   entrada_camion: 'Descarga de camión',
   entrada_genset: 'Descarga de genset',
   salida_genset: 'Carga a genset',
+  salida_equipo: 'Carga a equipo de la base',
   entrada_otra: 'Entrada con motivo',
   salida_carga_propia: 'Carga a camión',
   salida_otra: 'Salida con motivo',
@@ -123,6 +125,9 @@ export interface MovimientoBase {
   motivoResolucion: string | null;
   anulaId: number | null;
   creadoPor: number | null;
+  /** Migración 497: quién lo registró y quién lo autorizó (null si la base todavía no lo tiene). */
+  registradoPor: string | null;
+  autorizo: { nombre: string | null; como: 'orden' | 'validacion' | 'aprobacion' | 'sin'; ref: string | null } | null;
 }
 
 export interface ResponsableBase {

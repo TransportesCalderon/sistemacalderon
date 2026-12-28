@@ -4,6 +4,7 @@ import { Pestanas } from '@/shared/ui/pestanas';
 import { PESTANAS_RANKING } from '@/shared/ui/pestanas-secciones';
 import { RankingMensualPantalla } from '@/modules/telemetria/components/ranking-mensual';
 import { ConsumoChoferesPantalla } from '@/modules/combustible/components/consumo/consumo-choferes';
+import { ObjetivosBonoPantalla } from '@/modules/telemetria/components/objetivos-bono';
 
 export const metadata: Metadata = { title: 'Ranking de choferes' };
 
@@ -17,7 +18,7 @@ export default async function Pagina({ searchParams }: Props) {
   return (
     <>
       <Pestanas items={PESTANAS_RANKING} />
-      {sp.vista === 'consumo' ? <ConsumoChoferesPantalla /> : <RankingMensualPantalla />}
+      {sp.vista === 'consumo' ? <ConsumoChoferesPantalla /> : sp.vista === 'bono' ? <ObjetivosBonoPantalla /> : <RankingMensualPantalla />}
     </>
   );
 }

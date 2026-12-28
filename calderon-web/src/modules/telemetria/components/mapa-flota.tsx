@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Map as MapaLeaflet, LayerGroup } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { EnlaceSolicitarCarga } from '@/modules/combustible/components/ordenes/solicitar-carga';
 import { CloudSun, Group, Maximize2, Minimize2, Route, Smartphone, Ungroup } from 'lucide-react';
 import { formatearFechaHora } from '@/shared/lib/fechas';
 import { formatearNumero } from '@/shared/lib/numeros';
@@ -28,6 +29,7 @@ import { lineaDeRuta, rutaPrincipal, type RutaAsignada } from '../domain/ruta-as
 import type { ResultadoMapa } from '../domain/buscar-en-mapa';
 import { iniciarVientoAnimado } from './viento-animado';
 import { ubicarEtiquetas } from '../domain/ubicar-etiquetas';
+import { duracionTexto, type ParadaDia } from '../domain/salud.types';
 
 /** Migración 112: verde en marcha, rojo apagado, gris sin señal o sin dato del motor (el estado lo decide la base). */
 const COLOR: Record<EstadoMotor, string> = { en_marcha: '#16a34a', apagado: '#dc2626', sin_senal: '#94a3b8', sin_dato: '#94a3b8' };
@@ -109,6 +111,8 @@ export function MapaFlota({
   zonaHoraria,
   verCelulares,
   onVerCelulares,
+  paradas = [],
+  onVerRecorrido,
 }: {
   camiones: CamionEnVivo[];
   /** Migración 84: estela, chofer, viaje y operación de cada camión. */
@@ -123,6 +127,10 @@ export function MapaFlota({
   /** 17/11/2026: botón para mostrar u ocultar los celulares de los choferes (de entrada, ocultos). */
   verCelulares?: boolean;
   onVerCelulares?: (ver: boolean) => void;
+  /** Migración 486: las paradas de hoy del camión elegido (números violetas sobre el mapa). */
+  paradas?: ParadaDia[];
+  /** Migración 513: «Ver recorrido» desde la ficha del camión (elige las fechas y lo reproduce). */
+  onVerRecorrido?: (camionId: number) => void;
 }) {
   const marco = useRef<HTMLDivElement>(null);
   const div = useRef<HTMLDivElement>(null);
@@ -135,6 +143,8 @@ export function MapaFlota({
   const redibujando = useRef(false);
   const alElegir = useRef(onSeleccionar);
   alElegir.current = onSeleccionar;
+  const alRecorrido = useRef(onVerRecorrido);
+  alRecorrido.current = onVerRecorrido;
   // Para redibujar al hacer zoom con los datos de ahora (los camiones juntos se apilan según el zoom)
   const redibujar = useRef<(L: typeof import('leaflet')) => void>(() => undefined);
   const [completa, setCompleta] = useState(false);
@@ -178,6 +188,8 @@ export function MapaFlota({
       })
     : [];
   const firmaRutas = rutasDeTodos.map((x) => `${x.chofer}:${x.ruta.id}:${x.ruta.camino?.length ?? 0}`).join(',');
+  // Migración 486: se redibuja solo si cambian las paradas (no en cada render)
+  const firmaParadas = paradas.map((p) => `${p.n}:${p.desde}:${p.minutos}:${p.sigue}`).join(',');
 
   // Crea el mapa una sola vez
   useEffect(() => {
@@ -228,7 +240,7 @@ export function MapaFlota({
     if (!mapa.current) return;
     void import('leaflet').then((L) => dibujar(L));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camiones, detalles, celulares, seleccionado, agrupar, rutaQ.data, firmaRutas]);
+  }, [camiones, detalles, celulares, seleccionado, agrupar, rutaQ.data, firmaRutas, firmaParadas]);
 
   // Migración 182: al prender una capa se pide el clima de la zona que se ve
   useEffect(() => {
@@ -409,12 +421,28 @@ export function MapaFlota({
       );
     }
     if (d?.viaje) filas.push(fila('Viaje del chofer', `<a href="/operacion/viajes-chofer/${d.viaje.id}" style="color:#0f5fa8">${escapar(d.viaje.numero)}</a>`));
+    // 17/12/2026: abrir la última posición del camión en Google Maps (pestaña nueva; en el teléfono abre la app de Maps)
+    const googleMaps =
+      c.latitud !== null && c.longitud !== null
+        ? `<a href="https://www.google.com/maps/search/?api=1&query=${c.latitud},${c.longitud}" target="_blank" rel="noopener noreferrer"
+             style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:8px;background:#0f5fa8;color:#fff;font-weight:600;text-decoration:none">
+             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+             Abrir en Google Maps</a>`
+        : '';
+    // Migración 513: el recorrido del camión entre las fechas que se elijan (lo maneja el popupopen)
+    const recorrido = alRecorrido.current
+      ? `<button type="button" data-recorrido="${c.camionId}"
+             style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:8px;border:1px solid #0f5fa8;background:#fff;color:#0f5fa8;font-weight:600;cursor:pointer">
+             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+             Ver recorrido</button>`
+      : '';
     return `<div style="font:12px/1.35 system-ui;min-width:220px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;padding-right:16px">
                 <span style="font-weight:700;font-size:13px">${escapar(c.patente)} <span style="font-weight:400;color:#64748b">${escapar(c.codigoInterno)}</span></span>
                 <img src="/irontrack-nombre.png" alt="IronTrack · Gestión de flotas" width="123" height="24" style="display:block;flex-shrink:0;width:123px;height:24px" />
               </div>
               <table>${filas.join('')}</table>
+              <div style="display:flex;flex-wrap:wrap">${googleMaps}${recorrido}</div>
             </div>`;
   }
 
@@ -436,6 +464,7 @@ export function MapaFlota({
       ...celulares.map((c) => ({ lat: c.latitud, lng: c.longitud, celular: c })),
     ];
     dibujarRuta(L, g);
+    dibujarParadas(L, g);
     if (!agrupar) {
       dibujarEstelas(L, g, porCamion);
       dibujarDesagrupados(L, m, g, items, porCamion);
@@ -513,6 +542,26 @@ export function MapaFlota({
         .bindTooltip(`${i + 1} · ${escapar(p.nombre)}`, { direction: 'top', offset: [0, -10] })
         .addTo(g);
     });
+  }
+
+  /** Migración 486: las paradas de hoy del camión elegido, numeradas en violeta (las mismas de la lista de abajo). */
+  function dibujarParadas(L: typeof import('leaflet'), g: LayerGroup) {
+    if (seleccionado === null) return;
+    for (const p of paradas) {
+      const icono = L.divIcon({
+        className: '',
+        html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#7c3aed;color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);font:700 11px/1 system-ui,sans-serif">${p.n}</span>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+      const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { timeZone: zonaHoraria, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      L.marker([p.latitud, p.longitud], { icon: icono, zIndexOffset: 150, keyboard: false })
+        .bindTooltip(
+          `Parada ${p.n} · ${escapar(p.lugar ?? 'sin lugar conocido')}<br>${hora(p.desde)} a ${p.sigue ? 'ahora' : hora(p.hasta)} · ${duracionTexto(p.minutos)}${p.motorMin > 0 ? ` · ${duracionTexto(p.motorMin)} con el motor en marcha` : ''}`,
+          { direction: 'top', offset: [0, -10] },
+        )
+        .addTo(g);
+    }
   }
 
   /** Migración 385: encuadra la ruta asignada entera (del punto 1 al último). */
@@ -657,7 +706,17 @@ export function MapaFlota({
     const marcador = L.marker(lugar ? lugar.pos : [c.latitud, c.longitud], { icon: icono, zIndexOffset: elegido ? 1000 : 0 })
       .bindPopup(ficha(c, d), { maxWidth: 320, autoPan: false })
       .on('click', () => alElegir.current(c.camionId))
-      .on('popupopen', () => (abierto.current = c.camionId))
+      .on('popupopen', (e) => {
+        abierto.current = c.camionId;
+        // Migración 513: el botón «Ver recorrido» de la ficha (si el mapa está a pantalla completa, sale primero)
+        const boton = e.popup.getElement()?.querySelector<HTMLButtonElement>('[data-recorrido]');
+        if (boton)
+          boton.onclick = () => {
+            const abrir = () => alRecorrido.current?.(c.camionId);
+            if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined).then(abrir);
+            else abrir();
+          };
+      })
       .on('popupclose', () => {
         if (!redibujando.current && abierto.current === c.camionId) abierto.current = null;
       })
@@ -742,6 +801,10 @@ export function MapaFlota({
             >
               Ver la estela de todos
             </button>
+          )}
+          {/* Migración 503: pedir la carga del tractor elegido, tenga o no viaje y chofer */}
+          {seleccionado !== null && (
+            <EnlaceSolicitarCarga camionId={seleccionado} conTexto className="pointer-events-auto rounded-md bg-white/95 px-2 py-1 text-xs font-medium shadow hover:bg-white" />
           )}
           {/* Migración 385: la ruta asignada al chofer del tractor elegido */}
           {seleccionado !== null && rutaQ.data !== null && (

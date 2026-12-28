@@ -31,6 +31,8 @@ import {
 } from '../../domain/orden-carga.types';
 import { useCamionesCombustible, useChoferesCombustible, useEstaciones } from '../../queries/hooks';
 import { TicketPorElChofer } from './ticket-por-el-chofer';
+import { NuevaOrdenBomba, OrdenesBomba } from './ordenes-bomba';
+import { SolicitarCarga, usePuedePedirCarga } from './solicitar-carga';
 import {
   useAnularOrdenCarga,
   useAprobarSolicitudCarga,
@@ -75,27 +77,48 @@ export function OrdenesCarga() {
   const puedeVer = usePuedeEnBase('ordenesCarga');
   const { data, isPending, isError, error, refetch } = useOrdenesCarga(puedeVer);
   const [nueva, setNueva] = useState(false);
+  // Migración 496: la bomba del transporte (sin QR ni ticket)
+  const [bomba, setBomba] = useState(false);
+  // Migración 503: solicitar la carga de cualquier camión (también llega desde la Pizarra y el Mapa: ?solicitar=<camión>)
+  const puedePedir = usePuedePedirCarga();
+  const pedirCamion = Number(useSearchParams().get('solicitar')) || null;
+  const [solicitar, setSolicitar] = useState<{ camionId: number | null } | null>(pedirCamion ? { camionId: pedirCamion } : null);
+  const abierto = nueva || bomba || solicitar !== null;
   if (!puedeVer) return <Vacio icono={<QrCode className="size-6" />} texto="Las órdenes de carga no se pueden ver con tu rol." />;
 
   return (
     <div className="space-y-4">
       {/* Migración 259: solicitudes de carga pedidas desde Seguimiento de viaje, arriba de todo */}
-      {!nueva && <SolicitudesPendientes puede={puede} zona={zonaHoraria} />}
-      {!nueva && (
+      {!abierto && <SolicitudesPendientes puede={puede} zona={zonaHoraria} />}
+      {!abierto && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-tinta-suave">
             La estación recibe un mail con la palabra de seguridad; el chofer, un QR. El playero escanea el QR, escribe la palabra y confirma la carga.
             En Chile se paga con la tarjeta de flota: la orden queda autorizada al crearla, sin QR, y la carga se registra sola con Enex.
+            En la bomba del transporte no hay QR ni ticket: se habilita la carga o la descarga y la registra el encargado de la base.
           </p>
-          {puede && (
-            <button type="button" className={cn(BOTON_PRIMARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setNueva(true)}>
-              <Fuel className="size-5" /> Nueva orden de carga
+          {puedePedir && (
+            <button type="button" className={cn(BOTON_SECUNDARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setSolicitar({ camionId: null })}>
+              <Send className="size-5" /> Solicitar carga
             </button>
+          )}
+          {puede && (
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <button type="button" className={cn(BOTON_PRIMARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setNueva(true)}>
+                <Fuel className="size-5" /> Nueva orden de carga
+              </button>
+              <button type="button" className={cn(BOTON_SECUNDARIO, 'h-12 w-full justify-center text-base sm:w-auto')} onClick={() => setBomba(true)}>
+                <Fuel className="size-5" /> Bomba del transporte
+              </button>
+            </div>
           )}
         </div>
       )}
-      {configuraMail && !nueva && <CuentaMail />}
+      {configuraMail && !abierto && <CuentaMail />}
+      {solicitar && <SolicitarCarga {...(solicitar.camionId ? { camionFijo: solicitar.camionId } : {})} onCerrar={() => setSolicitar(null)} />}
       {nueva && <NuevaOrden onCerrar={() => setNueva(false)} />}
+      {bomba && <NuevaOrdenBomba onCerrar={() => setBomba(false)} />}
+      {!abierto && <OrdenesBomba />}
       {isPending ? (
         <Cargando texto="Leyendo las órdenes…" />
       ) : isError ? (
@@ -158,9 +181,14 @@ function FilaOrden({ o, zona, puede }: { o: OrdenCarga; zona: string; puede: boo
         </td>
         <td className={TD}>
           {o.estacion}
-          <span className={cn('block text-xs', o.mailEstado === 'enviado' ? 'text-exito' : o.mailEstado ? 'text-alerta' : 'text-tinta-suave')} title={o.mailError ?? undefined}>
+          <span
+            className={cn('block text-xs', o.transferencia ? 'font-medium text-alerta' : o.mailEstado === 'enviado' ? 'text-exito' : o.mailEstado ? 'text-alerta' : 'text-tinta-suave')}
+            title={o.transferencia ? 'La paga la oficina por transferencia a la estación: el chofer no usa la tarjeta de flota' : (o.mailError ?? undefined)}
+          >
             <Mail className="mr-1 inline size-3" />
-            {o.tarjeta
+            {o.transferencia
+              ? 'Transferencia a la estación'
+              : o.tarjeta
               ? `Tarjeta de flota${o.enexLitros !== null ? ` · Enex: ${formatearNumero(o.enexLitros, 2)} L` : ''}`
               : o.mailEstado === 'enviado'
                 ? 'Mail enviado'
@@ -325,6 +353,8 @@ export function NuevaOrden({
   const crear = useCrearOrdenCarga();
   const guardarCorreo = useCorreoEstacion();
   const p = prep.data;
+  // Migración 500: la bomba del transporte (sin QR ni mail: crea la orden de la bomba)
+  const esBomba = !!estacion && (estaciones.data?.find((e) => e.id === Number(estacion))?.esTanquePropio ?? false);
   // Migración 246: que la foto del chofer salga en el mail aunque se haya cargado antes del cambio 232
   useAsegurarFotoMail(sinChofer ? null : chofer ? Number(chofer) : (p?.choferId ?? null));
 
@@ -423,16 +453,23 @@ export function NuevaOrden({
           <Campo label="Estación de servicio">
             <select className="h-12 text-base" value={estacion} onChange={(e) => setEstacion(e.target.value)}>
               <option value="">Elegí…</option>
-              {estaciones.data
-                ?.filter((e) => !e.esTanquePropio)
+              {/* Migración 500: la bomba del transporte también se elige acá (va primero) */}
+              {[...(estaciones.data ?? [])]
+                .sort((a, b) => Number(b.esTanquePropio) - Number(a.esTanquePropio))
                 .map((e) => (
                   <option key={e.id} value={e.id}>
-                    {e.nombre}
+                    {e.esTanquePropio ? `${e.nombre} · bomba del transporte (sin QR)` : e.nombre}
                   </option>
                 ))}
             </select>
           </Campo>
         </div>
+        {esBomba && (
+          <p className="rounded-md bg-hover p-2 text-sm text-tinta">
+            Bomba del transporte: sin QR, sin mail y sin ticket. Se habilita la carga, al chofer le llega el aviso y la registra el encargado de la base con
+            la foto de la bomba. Para una descarga usá el botón «Bomba del transporte».
+          </p>
+        )}
         {camion && prep.isFetching && !p && <p className="text-sm text-tinta-suave">Leyendo el camión…</p>}
         {p && (
           <div className="space-y-2 rounded-lg bg-hover p-3 text-sm text-tinta">
@@ -484,7 +521,7 @@ export function NuevaOrden({
                 tarjeta de flota o por transferencia a la estación. Al autorizarse, a Finanzas le llega qué tiene que hacer.
               </p>
             )}
-            {estacion && !p.correo && !p.tarjeta && (
+            {estacion && !p.correo && !p.tarjeta && !esBomba && (
               <div className="space-y-2 pt-1">
                 <Campo label="Correo de la estación (no tiene)" ayuda="Sin correo no se puede generar la orden. Para varios, separalos con coma.">
                   <input type="email" className="h-12 text-base" value={correo} onChange={(e) => setCorreo(e.target.value)} />
@@ -639,7 +676,16 @@ export function NuevaOrden({
             }
           }}
         >
-          <QrCode className="size-5" /> {crear.isPending || enviando ? 'Generando…' : generar ? 'Aprobar y generar la orden' : 'Generar la orden'}
+          {esBomba ? <Fuel className="size-5" /> : <QrCode className="size-5" />}{' '}
+          {crear.isPending || enviando
+            ? 'Generando…'
+            : esBomba
+              ? generar
+                ? 'Aprobar y habilitar en la bomba'
+                : 'Habilitar en la bomba'
+              : generar
+                ? 'Aprobar y generar la orden'
+                : 'Generar la orden'}
         </button>
       )}
     </div>
@@ -845,6 +891,23 @@ function NuevaOrdenGenset({ onCerrar, onTipo }: { onCerrar: () => void; onTipo: 
 
 /** La orden recién creada: la palabra de seguridad se muestra una sola vez. */
 function OrdenCreada({ creada, onCerrar }: { creada: CreadaOrden; onCerrar: () => void }) {
+  // Migración 500: la bomba del transporte (sin QR ni palabra)
+  if (creada.mail === 'bomba')
+    return (
+      <div className={cn(TARJETA, 'space-y-3 border-exito/40 p-4')}>
+        <p className="flex items-center gap-2 font-semibold text-tinta">
+          <BadgeCheck className="size-5 text-exito" /> Orden {creada.numero} habilitada en la bomba del transporte
+        </p>
+        <p className="text-sm text-tinta">
+          Autorizado: <strong>{creada.autorizado ?? '—'}</strong>.{' '}
+          {creada.choferAvisado ? 'Al chofer le llegó el aviso y lo ve en «Mi viaje».' : 'El chofer no tiene usuario con avisos: avisale por otro medio.'} El
+          encargado de la base la registra con la foto de la bomba (Combustible › Base Mendoza).
+        </p>
+        <button type="button" className={BOTON_SECUNDARIO} onClick={onCerrar}>
+          Listo
+        </button>
+      </div>
+    );
   // Migración 284: Chile, tarjeta de flota (sin palabra ni QR)
   if (creada.mail === 'tarjeta')
     return (
@@ -1096,7 +1159,7 @@ function TarjetaSolicitud({
         <div>
           <p className="text-base font-semibold text-tinta">
             <span className="font-mono">{s.patente}</span>
-            {s.chofer && <span className="font-normal text-tinta-suave"> · {s.chofer}</span>}
+            {s.chofer ? <span className="font-normal text-tinta-suave"> · {s.chofer}</span> : <span className="font-normal text-alerta"> · sin chofer</span>}
           </p>
           <p className="text-xs text-tinta-suave">
             Pidió {s.por ?? '—'} · {formatearFechaHora(s.en, zona)}
@@ -1148,7 +1211,10 @@ function TarjetaSolicitud({
         </div>
       )}
       {puede && !rechazando && (
-        <p className="text-xs text-tinta-suave">Aprobar genera la orden tal como se pidió. Con Editar decidís otra cosa antes de generarla.</p>
+        <p className="text-xs text-tinta-suave">
+          Aprobar genera la orden tal como se pidió. Con Editar decidís otra cosa antes de generarla.
+          {!s.chofer && <span className="text-alerta"> Este camión no tiene chofer: tocá «Editar» y elegí a quién le llega.</span>}
+        </p>
       )}
       {!puede && <p className="text-xs text-tinta-suave">La aprueba quien tiene «Autoriza cargas».</p>}
       {rechazando && (

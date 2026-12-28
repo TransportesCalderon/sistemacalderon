@@ -2,7 +2,7 @@
 
 import { createAction } from '@/server/actions/create-action';
 import { resolverSolicitudSchema, retirarSolicitudSchema } from '../domain/carga.schemas';
-import { descargaSchema, movimientoConMotivoSchema, resolverMovimientoSchema, solicitarReversoSchema } from '../domain/movimiento.schemas';
+import { descargaSchema, fotosDescargaSchema, movimientoConMotivoSchema, resolverMovimientoSchema, solicitarReversoSchema } from '../domain/movimiento.schemas';
 import { movimientoService } from '../services/movimiento.service';
 
 /**
@@ -17,6 +17,14 @@ export const registrarDescarga = createAction({
   permiso: 'combustible.movimientos:editar',
   schema: descargaSchema,
   handler: (d, { db }) => movimientoService(db).descargar(d),
+  invalida: rutas,
+});
+
+/** Migración 506: fotos de una descarga recién registrada. */
+export const agregarFotosDescarga = createAction({
+  permiso: 'combustible.movimientos:editar',
+  schema: fotosDescargaSchema,
+  handler: (d, { db }) => movimientoService(db).agregarFotos(d),
   invalida: rutas,
 });
 

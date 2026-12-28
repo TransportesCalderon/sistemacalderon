@@ -6,7 +6,7 @@ import { esDe, idDe, leerParam, paginaDe, type EntradaUrl } from './comun';
  * del camión por otra vía que una carga con ticket. La base valida y calcula todo; acá solo
  * hay nombres para mostrar.
  */
-export const TIPOS_MOVIMIENTO = ['descarga_base', 'descarga_camion', 'recepcion_camion', 'salida_motivo', 'entrada_motivo'] as const;
+export const TIPOS_MOVIMIENTO = ['descarga_base', 'descarga_camion', 'recepcion_camion', 'salida_motivo', 'entrada_motivo', 'descarga_equipo'] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 export const esTipoMovimiento = esDe(TIPOS_MOVIMIENTO);
 export const ETIQUETA_TIPO_MOVIMIENTO: Record<TipoMovimiento, string> = {
@@ -15,6 +15,8 @@ export const ETIQUETA_TIPO_MOVIMIENTO: Record<TipoMovimiento, string> = {
   recepcion_camion: 'Recibido de otro camión',
   salida_motivo: 'Salida con motivo',
   entrada_motivo: 'Entrada con motivo',
+  /** Migración 507: cargó un equipo de la base (autoelevador…) con gasoil del camión. */
+  descarga_equipo: 'Carga a equipo de la base',
 };
 
 export const CATEGORIAS_SALIDA = ['derrame', 'robo_denunciado', 'drenaje_agua'] as const;
@@ -61,6 +63,8 @@ export interface MovimientoCamion {
   solicitudPendienteId: SolicitudId | null;
   creadoPor: number | null;
   creadoEn: FechaISO;
+  /** Migración 506: fotos de la descarga (rutas en el depósito de documentos). */
+  fotos: string[];
 }
 
 export interface MovimientoListaParams {
@@ -95,3 +99,8 @@ export interface TanqueBaseOpcion {
   nombre: string;
   tipoCombustibleId: number;
 }
+
+/** Migración 506 · Fotos de una descarga cargada a mano: hasta 10, en «bomba/descarga/…» del depósito de documentos. */
+export const MAX_FOTOS_DESCARGA = 10;
+export const rutaFotoDescarga = (extension: string, aleatorio: string): string =>
+  `bomba/descarga/${aleatorio.replace(/[^A-Za-z0-9_-]/g, '')}.${extension.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'}`;

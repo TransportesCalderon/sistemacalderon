@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, type Path } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Camera, Gauge, LoaderCircle, Plus } from 'lucide-react';
 import { AvisoIA } from '@/modules/ia/aviso-ia';
@@ -39,6 +40,7 @@ import {
 } from '../../queries/hooks';
 import { CLASE_TEXTAREA, ErrorBase } from '../comun/ui';
 import { DestinoCargaSelector } from './destino-carga';
+import { subirFotoBomba } from './ticket-carga';
 
 type Salida = ReturnType<typeof cargaFormSchema.parse>;
 
@@ -175,6 +177,34 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
   const monedaElegida = watch('moneda');
   const monedaDelPais = referencia && monedas?.some((m) => m.codigo === referencia.moneda) ? referencia.moneda : null;
   const surtidorPropio = estaciones?.find((s) => s.id === estacionId)?.esTanquePropio ?? false;
+  // Migración 481: en la bomba de la base el precio es el costo promedio de lo que hay en el tanque (lo pone la base)
+  const bomba = useQuery({
+    queryKey: ['combustible', 'precio-bomba', fechaIso, monedaElegida || 'CLP'] as const,
+    queryFn: async () => {
+      const { data, error } = await browserDb()
+        .schema('fue')
+        .rpc('fn_precio_bomba', { p_fecha: fechaIso ?? new Date().toISOString(), p_moneda: monedaElegida || 'CLP' });
+      if (error) return null;
+      return (data ?? null) as unknown as { precio: number | null; costo_litro: number | null; litros: number; valor_clp: number; falta_cotizacion: boolean } | null;
+    },
+    enabled: surtidorPropio && !carga,
+    staleTime: 30_000,
+  });
+  const precioBomba = surtidorPropio && !carga ? (bomba.data?.precio ?? null) : null;
+  useEffect(() => {
+    if (precioBomba !== null) setValue('precioUnitario', txt(precioBomba), { shouldValidate: true, shouldDirty: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambia el costo de la bomba
+  }, [precioBomba]);
+  const ayudaBomba =
+    surtidorPropio && !carga && bomba.data
+      ? bomba.data.precio !== null
+        ? `Lo pone el sistema: costo promedio de lo que hay en la bomba (${formatearNumero(bomba.data.litros, 0)} L, ${formatearNumero(
+            bomba.data.costo_litro ?? 0,
+          )} CLP por litro).`
+        : bomba.data.falta_cotizacion
+          ? `Falta la cotización de ${monedaElegida} de ese día para pasar el costo de la bomba (${formatearNumero(bomba.data.costo_litro ?? 0)} CLP por litro).`
+          : 'La bomba todavía no tiene costo: registrá de dónde salió el combustible (descarga de un camión o compra a granel).'
+      : null;
   useEffect(() => {
     // En el alta se pone sola al elegir la estación; en la edición no se pisa (se avisa abajo del campo)
     if (carga) return;
@@ -222,6 +252,9 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
   const [tickets, setTickets] = useState<TicketLeido[]>([]);
   // 17/11/2026: la carga queda con la hora del ticket; si Iris no la encuentra, no se inventa: la escribe la persona
   const [sinHora, setSinHora] = useState(false);
+  // Migración 496: en la bomba del transporte no hay ticket; se adjunta la foto de la bomba
+  // 22/12/2026: más de una foto de la bomba (se adjuntan todas al guardar)
+  const [fotosBomba, setFotosBomba] = useState<File[]>([]);
   const emisor = useEmisorTicket(Number(watch('estacionId')) || null);
   const conIA = !carga && lector.disponible;
   const leerTicket = async (archivo: File, sumar = false) => {
@@ -338,7 +371,16 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
       }
       return;
     }
-    if (conIA) {
+    if (surtidorPropio) {
+      for (const foto of fotosBomba) {
+        try {
+          await subirFotoBomba(r.data, foto, d.fechaHoraLocal.slice(0, 10), (x) => adjuntar.mutateAsync(x));
+        } catch {
+          // si no se pudo, se adjunta después desde la ficha de la carga
+        }
+      }
+    }
+    if (conIA && !surtidorPropio) {
       await adjuntarTickets(r.data, d.fechaHoraLocal.slice(0, 10));
       await lector.marcarUsada({ litros: d.litros, precio_unitario: d.precioUnitario, estacion_id: Number(d.estacionId) || null, fecha: d.fechaHoraLocal.slice(0, 10) });
     }
@@ -361,7 +403,7 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
 
       <ErrorBase error={error} />
 
-      {conIA && (
+      {conIA && !surtidorPropio && (
         <section className={cn(TARJETA, 'space-y-3 p-5')} aria-label="Foto del ticket">
           <div className="flex flex-wrap items-center gap-3">
             <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer')}>
@@ -503,9 +545,9 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
           <Campo
             label="Precio unitario *"
             error={e.precioUnitario?.message ?? precioImposible}
-            {...(precioHabitual ? { ayuda: `Por litro. En ${referencia?.pais} se viene pagando ≈ ${precioHabitual}.` } : {})}
+            {...(ayudaBomba ? { ayuda: ayudaBomba } : precioHabitual ? { ayuda: `Por litro. En ${referencia?.pais} se viene pagando ≈ ${precioHabitual}.` } : {})}
           >
-            <input inputMode="decimal" data-miles {...register('precioUnitario')} />
+            <input inputMode="decimal" data-miles readOnly={precioBomba !== null} {...register('precioUnitario')} />
           </Campo>
           {precioDudoso && !e.precioUnitario && <p className="text-xs text-alerta">{precioDudoso}</p>}
         </div>
@@ -544,6 +586,38 @@ export function CargaForm({ camionInicial, reemplazaId, carga }: { camionInicial
           </select>
         </Campo>
       </section>
+
+      {!carga && surtidorPropio && (
+        <section className={cn(TARJETA, 'space-y-2 p-5')} aria-label="Foto de la bomba">
+          <label className={cn(BOTON_SECUNDARIO, 'cursor-pointer', fotosBomba.length > 0 && 'border-exito text-exito')}>
+            <Camera className="size-4" />{' '}
+            {fotosBomba.length === 0
+              ? 'Fotos de la bomba (que se vean los litros)'
+              : fotosBomba.length === 1
+                ? `1 foto: ${fotosBomba[0]?.name ?? ''} · agregar más`
+                : `${fotosBomba.length} fotos · agregar más`}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(ev) => {
+                const nuevas = Array.from(ev.target.files ?? []);
+                setFotosBomba((f) => [...f, ...nuevas.filter((n) => !f.some((x) => x.name === n.name && x.size === n.size && x.lastModified === n.lastModified))].slice(0, 10));
+                ev.target.value = '';
+              }}
+            />
+          </label>
+          {fotosBomba.length > 0 && (
+            <button type="button" className="ml-3 text-sm text-tinta-suave hover:underline" onClick={() => setFotosBomba([])}>
+              Quitar las fotos
+            </button>
+          )}
+          <p className="text-xs text-tinta-suave">
+            En la bomba del transporte no hay ticket: la carga se valida con la foto de la bomba. Si no la tenés ahora, la adjuntás después desde la ficha.
+          </p>
+        </section>
+      )}
 
       <section className={cn(TARJETA, 'space-y-4 p-5')} aria-label="Llenado y corte de viaje">
         <p className="text-sm text-tinta-suave">

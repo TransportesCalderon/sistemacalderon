@@ -1223,6 +1223,10 @@ export type Database = {
     Functions: {
       // Migración 196: libro de salidas de la base operativa
       fn_libro_salidas: { Args: { p_desde: string; p_hasta: string }; Returns: Json };
+      // Migración 486: enlace de seguimiento para el cliente
+      fn_crear_enlace_seguimiento: { Args: { p_servicio: number; p_dias?: number }; Returns: Json };
+      fn_anular_enlaces_seguimiento: { Args: { p_servicio: number }; Returns: number };
+      fn_enlaces_seguimiento: { Args: { p_servicio: number }; Returns: Json };
       fn_datos_salida: { Args: { p_camion: number; p_ts?: string }; Returns: Json };
       fn_guardar_salida: {
         Args: {
@@ -1397,6 +1401,12 @@ export type Database = {
       fn_mover_ruta_chofer: { Args: { p_chofer: number; p_id: number; p_dir: number }; Returns: undefined };
       fn_llegada_ruta_chofer: { Args: { p_chofer: number; p_llego: boolean }; Returns: undefined };
       fn_mi_ruta: { Args: Record<string, never>; Returns: Json };
+      /** Migración 489: el camino de la ruta en curso, para el modo guía */
+      fn_mi_camino: { Args: Record<string, never>; Returns: Json };
+      // Migración 499: IronNav pide el camino en el momento
+      fn_calcular_mi_camino: { Args: Record<string, never>; Returns: Json };
+      /** Migración 493: las paradas seguras para la guía del chofer */
+      fn_paradas_seguras_chofer: { Args: Record<string, never>; Returns: Json };
       fn_desenganchar_semi: { Args: { p_semi: number; p_lugar: number; p_ts?: string | null }; Returns: number };
       fn_deshacer_desenganche: { Args: { p_semi: number }; Returns: undefined };
       // Migración 261: OK para pasar a la siguiente operación en la Pizarra
@@ -1534,6 +1544,8 @@ export type Database = {
       fn_notificaciones_vistas: { Args: Record<string, never>; Returns: number };
       // Migración 243: la orden de carga del chofer
       fn_mis_ordenes_carga: { Args: Record<string, never>; Returns: Json };
+      // Migración 496: la orden de la bomba del transporte del chofer
+      fn_mis_ordenes_bomba: { Args: Record<string, never>; Returns: Json };
       fn_terminar_orden_carga: { Args: { p_id: number; p_fotos: Json; p_lecturas?: number[]; p_litros?: number | null; p_horometro?: number | null }; Returns: Json };
       // Migración 304: Chile, la carga con tarjeta de flota que avisa el chofer
       fn_opciones_carga_tarjeta: { Args: Record<string, never>; Returns: Json };
@@ -2014,6 +2026,7 @@ export type Database = {
       fn_cargos_chofer: { Args: { p_chofer: number }; Returns: Json };
       fn_pagos_carga: { Args: { p_todos?: boolean }; Returns: Json };
       fn_pago_carga_tarjeta: { Args: { p_id: number; p_nota?: string | null }; Returns: undefined };
+      fn_pago_carga_era_tarjeta: { Args: { p_id: number }; Returns: undefined };
       fn_pago_carga_transferir: {
         Args: { p_id: number; p_cuenta: number; p_fecha: string; p_monto: number; p_monto_deuda?: number | null; p_observacion?: string | null };
         Returns: Json;
@@ -2159,6 +2172,7 @@ export type Database = {
         Args: { p_liq: number; p_dias_licencia: number; p_dias_sin_licencia: number; p_dias_vacaciones: number; p_haberes: Json };
         Returns: Json;
       };
+      fn_firmas_liquidaciones: { Args: { p_ids: number[] }; Returns: Json };
       fn_adjuntar_firmada: { Args: { p_liq: number; p_ruta: string }; Returns: undefined };
       fn_reabrir_liquidacion: { Args: { p_liq: number; p_motivo: string }; Returns: undefined };
       fn_anular_liquidacion: { Args: { p_liq: number; p_motivo: string }; Returns: undefined };
@@ -2256,7 +2270,13 @@ export type Database = {
       /** Migración 84. */
       fn_mapa_flota: { Args: { p_minutos?: number }; Returns: Json };
       // Migración 385: la ruta asignada al chofer, en azul en el mapa
+      fn_objetivos_bono: { Args: Record<string, never>; Returns: Json };
       fn_ruta_asignada: { Args: { p_chofer: number }; Returns: Json };
+      // Migración 486: salud de los camiones (luces del tablero) y paradas del día
+      fn_salud_flota: { Args: { p_dias?: number }; Returns: Json };
+      fn_paradas_dia: { Args: { p_camion: number; p_dia?: string; p_minimo_min?: number }; Returns: Json };
+      // Migración 513: recorrido del camión entre dos fechas (como OptiFleet)
+      fn_recorrido: { Args: { p_camion: number; p_desde: string; p_hasta: string }; Returns: Json };
       fn_clima_mapa: { Args: { p_sur: number; p_oeste: number; p_norte: number; p_este: number }; Returns: Json };
       // Migración 194: seguimiento de los viajes en curso
       fn_seguimiento_viajes: { Args: Record<string, never>; Returns: Json };
@@ -2286,6 +2306,8 @@ export type Database = {
       fn_preparar_pedido_carga: { Args: { p_viaje: number; p_estacion?: number | null }; Returns: Json };
       // Migración 309: cuánto cargar para llegar (recorrido con paradas)
       fn_cuanto_cargar: { Args: { p_camion: number; p_datos?: Json }; Returns: Json };
+      // Migración 503: solicitud de carga de un camión sin viaje o sin chofer
+      fn_pedir_carga_camion: { Args: { p_camion: number; p_estacion: number; p_litros: number; p_detalle: Json; p_observacion?: string | null }; Returns: Json };
       fn_pedir_carga: {
         Args: {
           p_viaje: number;
@@ -2322,6 +2344,9 @@ export type Database = {
       fn_trackerway_datos_motor: { Args: { p_dias?: number }; Returns: Json };
       // Migración 72: equipos GPS de Trackerway
       fn_trackerway_panel: { Args: Record<string, never>; Returns: Json };
+      /** Migración 485 */
+      fn_equipos_gps: { Args: Record<string, never>; Returns: Json };
+      fn_equipo_en_mapa: { Args: { p_vin: string; p_en_mapa: boolean }; Returns: undefined };
       /** Migración 156 */
       fn_avisos_desvio: { Args: Record<string, never>; Returns: Json };
       fn_desvio_visto: { Args: { p_desvio: number }; Returns: undefined };
@@ -2513,6 +2538,53 @@ export type Database = {
         Returns: Json;
       };
       fn_ordenes_carga: { Args: { p_dias?: number }; Returns: Json };
+      // Migración 496: órdenes de la bomba del transporte (sin QR ni ticket)
+      fn_preparar_orden_bomba: { Args: { p_camion: number }; Returns: Json };
+      fn_crear_orden_bomba: {
+        Args: { p_camion: number; p_tipo: string; p_modo: string; p_litros?: number | null; p_chofer?: number | null; p_observacion?: string | null };
+        Returns: Json;
+      };
+      fn_anular_orden_bomba: { Args: { p_id: number; p_motivo: string }; Returns: Json };
+      fn_terminar_orden_bomba: {
+        Args: {
+          p_id: number;
+          p_litros: number;
+          p_fecha_hora: string;
+          p_foto: string;
+          p_hash: string | null;
+          p_lleno?: boolean | null;
+          p_odometro?: number | null;
+          p_observacion?: string | null;
+        };
+        Returns: Json;
+      };
+      fn_ordenes_bomba: { Args: { p_dias?: number }; Returns: Json };
+      // Migración 502: más de una foto en la orden de la bomba
+      fn_agregar_fotos_orden_bomba: { Args: { p_id: number; p_fotos: Json }; Returns: Json };
+      fn_puedo_operar_bomba: { Args: Record<string, never>; Returns: boolean };
+      // Migración 507: equipos de la base (autoelevador…)
+      fn_crear_orden_bomba_equipo: { Args: { p_equipo: number; p_modo: string; p_litros?: number | null; p_observacion?: string | null }; Returns: Json };
+      fn_equipos_base: { Args: Record<string, never>; Returns: Json };
+      // Migración 511: Telemetría pide la carga de un equipo; quien autoriza la habilita
+      fn_solicitar_orden_bomba_equipo: { Args: { p_equipo: number; p_modo: string; p_litros?: number | null; p_observacion?: string | null }; Returns: Json };
+      fn_autorizar_orden_bomba: { Args: { p_id: number }; Returns: Json };
+      fn_cargas_equipo: { Args: { p_equipo?: number | null; p_dias?: number }; Returns: Json };
+      fn_guardar_equipo_base: { Args: { p_id: number | null; p_datos: Json }; Returns: number };
+      fn_cargar_equipo_desde_camion: {
+        Args: {
+          p_camion: number;
+          p_equipo: number;
+          p_litros: number;
+          p_fecha_hora: string;
+          p_horometro?: number | null;
+          p_chofer_id?: number | null;
+          p_motivo?: string | null;
+          p_fotos?: Json;
+        };
+        Returns: Json;
+      };
+      // Migración 497: libro del tanque, quién registró y quién autorizó
+      fn_libro_base_quien: { Args: { p_ids: number[] }; Returns: Json };
       fn_revisar_orden_carga: { Args: { p_id: number }; Returns: undefined };
       fn_mis_ordenes_carga: { Args: Record<string, never>; Returns: Json };
       fn_terminar_orden_carga: { Args: { p_id: number; p_fotos: Json; p_lecturas?: number[]; p_litros?: number | null; p_horometro?: number | null }; Returns: Json };
@@ -2579,6 +2651,11 @@ export type Database = {
       fn_odometro_telemetria: { Args: { p_camion: number; p_ts: string }; Returns: Json };
       fn_resolver_solicitud: { Args: { p_id: number; p_aprobar: boolean; p_motivo?: string | null }; Returns: SolicitudRow };
       fn_retirar_solicitud: { Args: { p_id: number }; Returns: SolicitudRow };
+      /** Migración 481: costo promedio de la bomba de la base (CLP) y el precio en la moneda pedida. */
+      fn_precio_bomba: { Args: { p_fecha?: string; p_moneda?: string }; Returns: Json };
+      /** Migración 506: fotos de una descarga cargada a mano. */
+      fn_agregar_fotos_descarga: { Args: { p_operacion: string; p_fotos: Json }; Returns: number };
+      fn_fotos_descarga: { Args: { p_operaciones: string[] }; Returns: Json };
       fn_descargar_combustible: {
         Args: {
           p_camion: number;
@@ -2743,6 +2820,8 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       fn_orden_carga_qr: { Args: { p_token: string }; Returns: Json };
+      /** Migración 486: la página pública del enlace de seguimiento (sin usuario). */
+      fn_seguimiento_publico: { Args: { p_token: string }; Returns: Json };
       fn_orden_carga_autorizar: { Args: { p_token: string; p_palabra: string; p_dispositivo?: string | null }; Returns: Json };
       /** Migración 288: lo único que ejecuta el usuario de un cliente (rol de base tc_cliente). */
       fn_mapa_cliente: { Args: Record<string, never>; Returns: Json };

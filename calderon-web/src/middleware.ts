@@ -17,9 +17,15 @@ export async function middleware(request: NextRequest) {
   // 07/12/2026 · Página pública: irontrack.com.ar muestra la página de IronTrack y el sistema queda en app.irontrack.com.ar.
   // /api sigue respondiendo en los dos (la base llama a /api/publico/...).
   const host = (request.headers.get('host') ?? '').split(':')[0]?.toLowerCase() ?? '';
+  // 17/12/2026 · Páginas por solución: /soluciones y /soluciones/<slug> muestran /sitio/soluciones/... en cualquier
+  // dominio (en el del sistema también, para que los enlaces de /sitio no manden al login).
+  if (pathname === '/soluciones' || pathname.startsWith('/soluciones/')) {
+    return NextResponse.rewrite(new URL(`/sitio${pathname}${search}`, request.url));
+  }
   if ((HOSTS_SITIO as readonly string[]).includes(host) && !pathname.startsWith('/api/')) {
     if (pathname === '/') return NextResponse.rewrite(new URL('/sitio', request.url));
     if (pathname === '/sitio') return NextResponse.redirect(new URL('/', request.url), 308);
+    if (pathname.startsWith('/sitio/soluciones')) return NextResponse.redirect(new URL(pathname.slice('/sitio'.length) + search, request.url), 308);
     return NextResponse.redirect(`${URL_SISTEMA}${pathname}${search}`, 308);
   }
 

@@ -123,6 +123,8 @@ export const NAVEGACION: readonly GrupoMenu[] = [
     entradas: [
       // Migración 199: órdenes de trabajo y plan de mantenimiento
       { href: '/ajustes/flota?vista=ordenes', etiqueta: 'Órdenes de trabajo' },
+      // Migración 486: luces del tablero encendidas (las de mantenimiento abren una OT si siguen un día)
+      { href: '/telemetria/salud', etiqueta: 'Salud de los camiones' },
       { href: '/ajustes/flota?vista=plan', etiqueta: 'Plan de mantenimiento' },
       { href: '/ajustes/flota?vista=vencimientos', etiqueta: 'Vencimientos' },
       // Migración 216: stock de insumos y repuestos
@@ -220,7 +222,7 @@ export const NAVEGACION: readonly GrupoMenu[] = [
       { href: '/ajustes/plan-cuentas', etiqueta: 'Plan de cuentas' },
       { href: '/ajustes/parametros', etiqueta: 'Parámetros y catálogos', incluye: ['/ajustes/parametros/catalogos'] },
       { href: '/ajustes/integraciones', etiqueta: 'Datos de los camiones' },
-      { href: '/ajustes/integraciones/equipos', etiqueta: 'Equipos GPS (Trackerway)' },
+      { href: '/ajustes/integraciones/equipos', etiqueta: 'Equipos GPS' },
     ],
   },
 ];

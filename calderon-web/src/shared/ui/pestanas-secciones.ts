@@ -43,6 +43,8 @@ export const PESTANAS_CONSUMO = [
 /** Análisis › Ranking: el del mes y el puntaje de manejo por período. */
 export const PESTANAS_RANKING = [
   { href: '/analisis/ranking', etiqueta: 'Ranking del mes' },
+  // 17/12/2026 · Migración 483: cómo viene cada chofer con el objetivo del bono por desempeño
+  { href: '/analisis/ranking?vista=bono', etiqueta: 'Objetivos del bono' },
   { href: '/analisis/ranking/periodo', etiqueta: 'Puntaje por período' },
   // Migración 223: cada chofer contra los demás en el mismo camión y ruta
   { href: '/analisis/ranking?vista=consumo', etiqueta: 'Choferes con consumo alto' },

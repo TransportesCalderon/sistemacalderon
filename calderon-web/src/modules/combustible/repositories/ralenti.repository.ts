@@ -16,7 +16,7 @@ export const ralentiRepository = (db: Db) => {
     },
     async guardarPrueba(d: PruebaRalentiEntrada): Promise<void> {
       const { error } = await fue().rpc('fn_guardar_prueba_ralenti', {
-        p: { camion_id: d.camionId, fecha: d.fecha, minutos: d.minutos, litros_medidos: d.litrosMedidos, litros_telemetria: d.litrosTelemetria, aplica_desde: d.aplicaDesde, instrumento: d.instrumento, observacion: d.observacion },
+        p: { camion_id: d.camionId, fecha: d.fecha, minutos: d.minutos, litros_medidos: d.litrosMedidos, litros_telemetria: d.litrosTelemetria, aplica_desde: d.aplicaDesde, realizada_por: d.realizadaPor, instrumento: d.instrumento, observacion: d.observacion },
       });
       if (error) throw new RepoError(error);
     },

@@ -16,7 +16,7 @@ import { invalidar } from '@/shared/query/invalidar';
 import { browserDb } from '@/shared/supabase/browser';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TARJETA } from '@/shared/ui/clases';
 import { Campo } from '@/shared/ui/campo';
-import { pagoCargaAnular, pagoCargaTarjeta, pagoCargaTransferir } from '../actions/pago-carga.actions';
+import { pagoCargaAnular, pagoCargaEraTarjeta, pagoCargaTarjeta, pagoCargaTransferir } from '../actions/pago-carga.actions';
 import { parsearPagosCarga, type PagoCarga } from '../domain/pago-carga';
 import { useCuentasDinero } from '../queries/hooks';
 import { ElegirCuentaDinero } from './elegir-cuenta';
@@ -85,6 +85,8 @@ function FilaPago({ p }: { p: PagoCarga }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorAccion | null>(null);
   const [transfiriendo, setTransfiriendo] = useState(false);
+  // Migración 505: la orden decía transferencia pero se pagó con la tarjeta de flota (pide confirmar)
+  const [eraTarjeta, setEraTarjeta] = useState(false);
   const recargar = () => invalidar(qc, 'finanzas');
   const pendiente = p.estado === 'pendiente';
   const tarjeta = p.medio === 'tarjeta';
@@ -177,6 +179,11 @@ function FilaPago({ p }: { p: PagoCarga }) {
               <ArrowRightLeft className="size-4" /> Registrar la transferencia
             </button>
           )}
+          {!tarjeta && !eraTarjeta && (
+            <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setEraTarjeta(true)}>
+              <CreditCard className="size-4" /> Se pagó con la tarjeta de flota
+            </button>
+          )}
           <AccionConMotivo
             etiqueta="No hace falta"
             icono={<X className="size-4" />}
@@ -197,6 +204,34 @@ function FilaPago({ p }: { p: PagoCarga }) {
               return true;
             }}
           />
+        </div>
+      )}
+      {pendiente && puede && !tarjeta && eraTarjeta && !transfiriendo && (
+        <div className="space-y-2 rounded-md border border-borde bg-fondo p-3 text-sm">
+          <p>
+            ¿El chofer pagó esta carga con la tarjeta de flota? Sale de las transferencias pendientes y <strong>no se transfiere nada</strong>. Queda anotado quién lo marcó.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={BOTON_PRIMARIO}
+              disabled={ocupado}
+              onClick={async () => {
+                setOcupado(true);
+                setError(null);
+                const r = await pagoCargaEraTarjeta({ id: p.id });
+                setOcupado(false);
+                if (!r.ok) return setError(r.error);
+                setEraTarjeta(false);
+                await recargar();
+              }}
+            >
+              {ocupado ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />} Sí, se pagó con la tarjeta
+            </button>
+            <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setEraTarjeta(false)}>
+              Cancelar
+            </button>
+          </div>
         </div>
       )}
       {transfiriendo && <FormTransferencia p={p} onCerrar={() => setTransfiriendo(false)} onListo={recargar} />}

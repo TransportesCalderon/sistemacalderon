@@ -26,6 +26,7 @@ import {
 import { choferRepository } from '../repositories/chofer.repository';
 import type { PosicionEntrada } from '../domain/chofer.schemas';
 import { invalidar } from '@/shared/query/invalidar';
+import { conRespaldo } from '../domain/sin-senal';
 
 const CLAVE = ['chofer'] as const;
 const repo = () => choferRepository(browserDb());
@@ -33,7 +34,43 @@ const repo = () => choferRepository(browserDb());
 /* Lecturas */
 /** Migración 161: la ruta en curso del chofer (con operación o movimiento). */
 export const useMiRuta = (activo: boolean) =>
-  useQuery({ queryKey: [...CLAVE, 'mi-ruta'], queryFn: () => rutasRepository(browserDb()).miRuta(), enabled: activo, refetchInterval: 120_000 });
+  useQuery({
+    queryKey: [...CLAVE, 'mi-ruta'],
+    // Etapa 3 del modo guía: sin señal, la última ruta guardada en el teléfono
+    queryFn: () => conRespaldo('mi_ruta', () => rutasRepository(browserDb()).miRuta()),
+    enabled: activo,
+    refetchInterval: 120_000,
+  });
+/**
+ * Migración 489: el camino de la ruta en curso para IronNav (se vuelve a leer cada 5 minutos, por si cambió).
+ * Migración 499: si todavía no está calculado, lo pide en el momento y vuelve a probar cada 20 segundos.
+ */
+export const useMiCamino = (rutaId: number | null) =>
+  useQuery({
+    queryKey: [...CLAVE, 'mi-camino', rutaId],
+    queryFn: () =>
+      conRespaldo('mi_camino', async () => {
+        const repo = rutasRepository(browserDb());
+        const c = await repo.miCamino();
+        if (!c || c.camino) return c;
+        try {
+          return (await repo.calcularMiCamino()) ?? c;
+        } catch {
+          return c;
+        }
+      }),
+    enabled: rutaId !== null,
+    staleTime: 60_000,
+    refetchInterval: (q) => (q.state.data && !q.state.data.camino ? 20_000 : 300_000),
+  });
+/** Migración 493: las paradas seguras para el mapa de la guía (guardadas en el teléfono para cuando no haya señal). */
+export const useParadasSegurasChofer = (activo: boolean) =>
+  useQuery({
+    queryKey: [...CLAVE, 'paradas-seguras'],
+    queryFn: () => conRespaldo('paradas_seguras', () => rutasRepository(browserDb()).paradasSegurasChofer()),
+    enabled: activo,
+    staleTime: 30 * 60_000,
+  });
 export const useMisCargas = () => useQuery({ queryKey: [...CLAVE, 'mis-cargas'], queryFn: () => repo().misCargas(), refetchInterval: 120_000 });
 export const useDocumentosOperacion = (servicioId: number) =>
   useQuery({ queryKey: [...CLAVE, 'documentos', servicioId], queryFn: () => repo().documentos(servicioId), staleTime: 30_000 });

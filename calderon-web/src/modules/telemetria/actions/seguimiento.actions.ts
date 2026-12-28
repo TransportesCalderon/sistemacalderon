@@ -68,3 +68,20 @@ export const pedirCarga = createAction({
   }),
   handler: (d, { db }) => seguimientoRepository(db).pedirCarga(d),
 });
+
+/**
+ * Migración 503: pedir la carga de un camión que no está en Seguimiento (sin viaje o sin chofer). Lo piden los mismos
+ * que en Seguimiento y el chofer lo elige quien aprueba; la base valida todo.
+ */
+export const pedirCargaCamion = createAction({
+  permiso: ['telemetria.mapa:ver', 'combustible.cargas:ver'],
+  schema: z.object({
+    camionId: z.number().int().positive({ message: 'Elegí el camión.' }),
+    estacionId: z.number().int().positive({ message: 'Elegí la estación.' }),
+    litros: z.number().positive({ message: 'Indicá los litros aproximados a cargar.' }),
+    detalle: z.object({ destino: z.enum(['tanques', 'tanques_mochila']) }).passthrough(),
+    observacion: z.string().max(500).nullable(),
+  }),
+  handler: (d, { db }) => seguimientoRepository(db).pedirCargaCamion(d),
+  invalida: () => ({ paths: ['/combustible/cargas'] }),
+});

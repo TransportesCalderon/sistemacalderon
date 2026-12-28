@@ -15,7 +15,13 @@ import { BOTON_SECUNDARIO } from '@/shared/ui/clases';
 import { enlaceAlta, haceTexto, minutosDesde, senalDe, type CombustibleActual, type Senal } from '../domain/flota.types';
 import { useCorridasApi, useFlotaEnVivo, useImportarAhora, useMapaFlota, useVehiculosApi } from '../queries/hooks';
 import { MapaFlota } from './mapa-flota';
+import { ParadasDelDia } from './paradas-dia';
+import { useParadasDia } from '../queries/salud.hooks';
 import { useCelularesEnVivo } from '@/modules/chofer/queries/hooks';
+import dynamic from 'next/dynamic';
+
+// Migración 513: el recorrido del camión (pantalla completa con su propio mapa; se carga al abrirlo)
+const RecorridoCamion = dynamic(() => import('./recorrido-camion').then((m) => m.RecorridoCamion), { ssr: false });
 
 const SENAL: Record<Senal, { texto: string; tono: 'exito' | 'alerta' | 'neutro' }> = {
   vivo: { texto: 'En línea', tono: 'exito' },
@@ -35,7 +41,12 @@ export function FlotaPantalla({ enPizarra = false, pantallaCompleta = false }: {
   const { data: vehiculos } = useVehiculosApi();
   const [elegido, setElegido] = useState<number | null>(null);
   const [minutos, setMinutos] = useState(120);
+  // Migración 513: el recorrido del camión, desde el botón «Ver recorrido» de su ficha en el mapa
+  const [verRecorrido, setVerRecorrido] = useState<number | null>(null);
   const mapa = useMapaFlota(minutos);
+  // Migración 486: las paradas de hoy del camión elegido (lista debajo del mapa y números en el mapa)
+  const paradasQ = useParadasDia(elegido);
+  const paradasHoy = elegido !== null ? (paradasQ.data?.paradas ?? []) : [];
   const detalles = mapa.data ?? [];
   const choferDe = new Map(detalles.map((d) => [d.camionId, d.chofer]));
   const combustibleDe = new Map(detalles.map((d) => [d.camionId, d.combustible]));
@@ -113,8 +124,26 @@ export function FlotaPantalla({ enPizarra = false, pantallaCompleta = false }: {
             zonaHoraria={zonaHoraria}
             seleccionado={elegido}
             onSeleccionar={setElegido}
+            paradas={paradasHoy}
+            onVerRecorrido={setVerRecorrido}
           />
           </div>
+          {verRecorrido !== null && (
+            <RecorridoCamion
+              camionId={verRecorrido}
+              patente={data.find((c) => c.camionId === verRecorrido)?.patente ?? ''}
+              zonaHoraria={zonaHoraria}
+              onCerrar={() => setVerRecorrido(null)}
+            />
+          )}
+          {elegido !== null && (
+            <ParadasDelDia
+              patente={data.find((c) => c.camionId === elegido)?.patente ?? ''}
+              datos={paradasQ.data}
+              cargando={paradasQ.isPending}
+              zonaHoraria={zonaHoraria}
+            />
+          )}
           {mapa.isError && (
             <p className="rounded-md bg-alerta-suave px-3 py-2 text-sm text-alerta">
               No se pudieron traer el chofer, el combustible y lo del día de los camiones: {mapa.error instanceof Error ? mapa.error.message : 'error de la base'}

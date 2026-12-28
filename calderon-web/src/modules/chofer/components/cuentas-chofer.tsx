@@ -172,22 +172,39 @@ export function CuentaParaEntrega({ choferId, moneda, puedeEditar }: { choferId:
   if (!hay || !moneda || q.isPending || q.isError) return null;
   // Migración 303: todas las cuentas de esa moneda (la principal primero), cada una con «Copiar»
   const deLaMoneda = q.data.filter((c) => c.moneda === moneda);
+  // Migración 508: y las de otra moneda (se transfieren CLP desde Vita y le llegan ARS), como en Sueldos a pagar
+  const deOtraMoneda = q.data.filter((c) => c.moneda !== moneda);
+  const otras =
+    deOtraMoneda.length > 0 ? (
+      <details className="rounded-md border border-borde px-3 py-2 text-sm">
+        <summary className="cursor-pointer text-tinta-suave">Transferir a una cuenta en otra moneda ({deOtraMoneda.length})</summary>
+        <div className="mt-2 space-y-2">
+          {deOtraMoneda.map((c) => (
+            <CuentaDestino key={c.id ?? c.numero} cuenta={c} choferId={choferId} moneda={moneda} puedeEditar={puedeEditar} onCambio={() => invalidar(qc, 'fondo')} />
+          ))}
+        </div>
+      </details>
+    ) : null;
   if (varias && deLaMoneda.length > 1)
     return (
       <div className="space-y-2">
         {deLaMoneda.map((c) => (
           <CuentaDestino key={c.id ?? c.numero} cuenta={c} choferId={choferId} moneda={moneda} puedeEditar={puedeEditar} onCambio={() => invalidar(qc, 'fondo')} />
         ))}
+        {otras}
       </div>
     );
   return (
-    <CuentaDestino
-      key={moneda}
-      cuenta={q.data.find((c) => c.moneda === moneda) ?? null}
-      choferId={choferId}
-      moneda={moneda}
-      puedeEditar={puedeEditar}
-      onCambio={() => invalidar(qc, 'fondo')}
-    />
+    <div className="space-y-2">
+      <CuentaDestino
+        key={moneda}
+        cuenta={q.data.find((c) => c.moneda === moneda) ?? null}
+        choferId={choferId}
+        moneda={moneda}
+        puedeEditar={puedeEditar}
+        onCambio={() => invalidar(qc, 'fondo')}
+      />
+      {otras}
+    </div>
   );
 }

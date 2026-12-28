@@ -4,14 +4,14 @@ import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } f
 import { REFRESCO } from '@/shared/query/frescura';
 import { browserDb } from '@/shared/supabase/browser';
 import { importarTelemetriaAhora } from '../actions/flota.actions';
-import { buscarEquiposTrackerway, enlazarEquipoTrackerway, importarEquipoTrackerway } from '../actions/trackerway.actions';
+import { buscarEquiposTrackerway, cambiarEquipoEnMapa, enlazarEquipoTrackerway, importarEquipoTrackerway } from '../actions/trackerway.actions';
 import type { ZonaMapa } from '../domain/clima.types';
 import { conduccionRepository } from '../repositories/conduccion.repository';
 import { flotaRepository } from '../repositories/flota.repository';
 import { tableroRepository } from '../repositories/tablero.repository';
 import { trackerwayRepository } from '../repositories/trackerway.repository';
 import { seguimientoRepository } from '../repositories/seguimiento.repository';
-import { pedirCarga, registrarSeguimiento, registrarSeguimientoFoto } from '../actions/seguimiento.actions';
+import { pedirCarga, pedirCargaCamion, registrarSeguimiento, registrarSeguimientoFoto } from '../actions/seguimiento.actions';
 import { telemetriaQueries as q } from './keys';
 import type { DatosCuantoCargar } from '../domain/cuanto-cargar';
 import { invalidar } from '@/shared/query/invalidar';
@@ -54,6 +54,11 @@ function useCambioTrackerway<A, R>(fn: (a: A) => Promise<R>) {
 export const useBuscarEquiposTrackerway = () => useCambioTrackerway(buscarEquiposTrackerway);
 export const useEnlazarEquipoTrackerway = () => useCambioTrackerway(enlazarEquipoTrackerway);
 export const useImportarEquipoTrackerway = () => useCambioTrackerway(importarEquipoTrackerway);
+
+// Migración 485: todos los equipos GPS y si cada camión se ve en el mapa
+export const useEquiposGps = () =>
+  useQuery({ queryKey: ['telemetria', 'equipos-gps'] as const, queryFn: () => trackerwayRepository(browserDb()).equiposGps(), staleTime: 30_000 });
+export const useEquipoEnMapa = () => useCambioTrackerway(cambiarEquipoEnMapa);
 
 /** Migración 89: litros que faltaban para llenar el camión a esa fecha y hora (sin fecha, ahora). */
 export const useLitrosSugeridos = (camionId: number | null, fechaHora: string | null) =>
@@ -165,6 +170,11 @@ export const usePedidosCarga = (viajeId: number | null) =>
     // Migración 259: si hay una solicitud pendiente, se vuelve a leer para ver si la aprobaron o rechazaron
     refetchInterval: (q) => (q.state.data?.some((p) => p.estado === 'pendiente') ? 30_000 : false),
   });
+/** Migración 503: pedir la carga de un camión sin viaje o sin chofer (recarga también las solicitudes de Órdenes de carga). */
+export function usePedirCargaCamion() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: pedirCargaCamion, onSuccess: (r) => (r.ok ? invalidar(qc, 'telemetria', 'combustible') : undefined) });
+}
 export function usePedirCarga() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: pedirCarga, onSuccess: (r) => (r.ok ? invalidar(qc, 'telemetria') : undefined) });

@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { FECHA_DIA, id, textoObligatorio, textoOpcional } from './comun';
-import { TIPOS_DOCUMENTO } from './documento.types';
+import { TIPOS_DOCUMENTO_TODOS } from './documento.types';
 
 /** Formularios del ticket y de la validación. Solo forma; las reglas son de la base. */
 export const documentoSchema = z.object({
   cargaId: id(),
-  tipo: z.enum(TIPOS_DOCUMENTO, 'Elegí el tipo de documento.'),
+  tipo: z.enum(TIPOS_DOCUMENTO_TODOS, 'Elegí el tipo de documento.'),
   numero: textoObligatorio(60, 'Escribí el número del ticket.'),
   fecha: z.string().regex(FECHA_DIA, 'Indicá la fecha del ticket.'),
   /** Migración 47: la foto o el PDF son opcionales. */

@@ -35,6 +35,8 @@ import { Cargando, Chip, Dato, Encabezado, ErrorLectura, Seccion, Vacio } from '
 import { CampoMetodo } from './base-comun';
 import { ControlesBase } from './base-controles';
 import { LibroBase } from './base-libro';
+import { OrdenesBomba } from '../ordenes/ordenes-bomba';
+import { EquiposBase } from './base-equipos';
 
 type Accion = 'control' | 'movimiento' | 'responsable' | null;
 
@@ -105,6 +107,10 @@ export function BasePantalla() {
             </div>
           )}
           <Resumen key={t.id} t={t} />
+          {/* Migración 496: cargas y descargas habilitadas en la bomba: las registra el encargado de la base */}
+          <OrdenesBomba titulo="Bomba: cargas y descargas habilitadas" />
+          {/* Migración 507: autoelevador y otros equipos que usan gasoil de la base */}
+          <EquiposBase />
           <ControlesBase key={`c${t.id}`} depositoId={t.id} />
           <LibroBase key={`l${t.id}`} depositoId={t.id} />
         </>
