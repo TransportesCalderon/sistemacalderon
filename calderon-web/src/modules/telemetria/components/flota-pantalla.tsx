@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { LoaderCircle, RadioTower, RefreshCw, Route } from 'lucide-react';
+import { LoaderCircle, RadioTower, RefreshCw } from 'lucide-react';
 import { TD, TH } from '@/modules/catalogos/components/comun';
 import { Cargando, Chip, Encabezado, ErrorBase, ErrorLectura, Seccion, Vacio } from '@/modules/combustible/components/comun/ui';
 import { useCan } from '@/modules/core/permissions/can';
@@ -41,7 +41,8 @@ export function FlotaPantalla({ enPizarra = false, pantallaCompleta = false }: {
   const { data: vehiculos } = useVehiculosApi();
   const [elegido, setElegido] = useState<number | null>(null);
   const [minutos, setMinutos] = useState(120);
-  const [verRecorrido, setVerRecorrido] = useState(false);
+  // Migración 513: el recorrido del camión, desde el botón «Ver recorrido» de su ficha en el mapa
+  const [verRecorrido, setVerRecorrido] = useState<number | null>(null);
   const mapa = useMapaFlota(minutos);
   // Migración 486: las paradas de hoy del camión elegido (lista debajo del mapa y números en el mapa)
   const paradasQ = useParadasDia(elegido);
@@ -124,25 +125,15 @@ export function FlotaPantalla({ enPizarra = false, pantallaCompleta = false }: {
             seleccionado={elegido}
             onSeleccionar={setElegido}
             paradas={paradasHoy}
+            onVerRecorrido={setVerRecorrido}
           />
           </div>
-          {elegido !== null && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borde bg-panel px-3 py-2">
-              <p className="text-sm text-tinta">
-                <span className="font-mono font-semibold">{data.find((c) => c.camionId === elegido)?.patente ?? ''}</span>
-                <span className="text-tinta-suave"> · por dónde anduvo, el combustible que gastó y cuánto en ralentí</span>
-              </p>
-              <button type="button" className={BOTON_SECUNDARIO} onClick={() => setVerRecorrido(true)}>
-                <Route className="size-4" /> Ver recorrido
-              </button>
-            </div>
-          )}
-          {elegido !== null && verRecorrido && (
+          {verRecorrido !== null && (
             <RecorridoCamion
-              camionId={elegido}
-              patente={data.find((c) => c.camionId === elegido)?.patente ?? ''}
+              camionId={verRecorrido}
+              patente={data.find((c) => c.camionId === verRecorrido)?.patente ?? ''}
               zonaHoraria={zonaHoraria}
-              onCerrar={() => setVerRecorrido(false)}
+              onCerrar={() => setVerRecorrido(null)}
             />
           )}
           {elegido !== null && (

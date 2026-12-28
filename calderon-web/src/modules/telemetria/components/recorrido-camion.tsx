@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { LayerGroup, Map as MapaLeaflet, CircleMarker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Fuel, LoaderCircle, Pause, Play, RotateCcw, X } from 'lucide-react';
@@ -22,14 +23,27 @@ const horaCorta = (seg: number, zona: string) =>
   new Date(seg * 1000).toLocaleString('es-AR', { timeZone: zona, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const horaIso = (iso: string, zona: string) => horaCorta(new Date(iso).getTime() / 1000, zona);
 
-/** «YYYY-MM-DDTHH:mm» de hoy a las 00:00 y de ahora, en la zona del usuario. */
-function rangoHoy(zona: string, diasAtras = 0): { desde: string; hasta: string } {
+type Atajo = '24h' | 'hoy' | 'ayer' | '7d';
+const ATAJOS: { id: Atajo; texto: string }[] = [
+  { id: '24h', texto: 'Últimas 24 h' },
+  { id: 'hoy', texto: 'Hoy' },
+  { id: 'ayer', texto: 'Ayer' },
+  { id: '7d', texto: '7 días' },
+];
+
+/** «YYYY-MM-DDTHH:mm» desde y hasta para cada atajo, en la zona del usuario. */
+function rangoDe(zona: string, atajo: Atajo): { desde: string; hasta: string } {
   const ahora = new Date();
-  const dia = new Date(`${hoyEnZona(zona, ahora)}T12:00:00Z`);
-  dia.setUTCDate(dia.getUTCDate() - diasAtras);
-  const d = dia.toISOString().slice(0, 10);
-  if (diasAtras === 0) return { desde: `${d}T00:00`, hasta: isoAHoraLocal(ahora.toISOString(), zona).slice(0, 16) };
-  return { desde: `${d}T00:00`, hasta: `${d}T23:59` };
+  const local = (d: Date) => isoAHoraLocal(d.toISOString(), zona).slice(0, 16);
+  const dia = (atras: number) => {
+    const x = new Date(`${hoyEnZona(zona, ahora)}T12:00:00Z`);
+    x.setUTCDate(x.getUTCDate() - atras);
+    return x.toISOString().slice(0, 10);
+  };
+  if (atajo === '24h') return { desde: local(new Date(ahora.getTime() - 24 * 3600 * 1000)), hasta: local(ahora) };
+  if (atajo === '7d') return { desde: local(new Date(ahora.getTime() - 7 * 24 * 3600 * 1000)), hasta: local(ahora) };
+  if (atajo === 'hoy') return { desde: `${dia(0)}T00:00`, hasta: local(ahora) };
+  return { desde: `${dia(1)}T00:00`, hasta: `${dia(1)}T23:59` };
 }
 
 /**
@@ -38,7 +52,7 @@ function rangoHoy(zona: string, diasAtras = 0): { desde: string; hasta: string }
  * cuánto de eso en ralentí. Las paradas y las cargas van numeradas en el mapa y en la lista.
  */
 export function RecorridoCamion({ camionId, patente, zonaHoraria, onCerrar }: { camionId: number; patente: string; zonaHoraria: string; onCerrar: () => void }) {
-  const inicial = rangoHoy(zonaHoraria);
+  const inicial = rangoDe(zonaHoraria, '24h');
   const [desde, setDesde] = useState(inicial.desde);
   const [hasta, setHasta] = useState(inicial.hasta);
   const [rango, setRango] = useState<{ desde: string; hasta: string } | null>(() => {
@@ -58,15 +72,17 @@ export function RecorridoCamion({ camionId, patente, zonaHoraria, onCerrar }: { 
     if (new Date(hi).getTime() - new Date(di).getTime() > 7 * 24 * 3600 * 1000 + 3600 * 1000) return setErrorFechas('Elegí hasta 7 días.');
     setRango({ desde: di, hasta: hi });
   };
-  const atajo = (diasAtras: number) => {
-    const r = rangoHoy(zonaHoraria, diasAtras);
+  const atajo = (a: Atajo) => {
+    const r = rangoDe(zonaHoraria, a);
     setDesde(r.desde);
     setHasta(r.hasta);
     pedir(r.desde, r.hasta);
   };
 
-  return (
-    <div className="fixed inset-0 z-[1100] flex flex-col bg-fondo">
+  // Va al <body>: así tapa la barra de arriba y el menú (antes quedaba debajo y se cortaba el encabezado)
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[5000] flex flex-col bg-fondo" role="dialog" aria-modal="true" aria-label={`Recorrido de ${patente}`}>
       <div className="flex flex-wrap items-end gap-3 border-b border-borde bg-panel px-4 py-3">
         <div className="mr-auto">
           <p className="text-xs text-tinta-suave uppercase">Recorrido</p>
@@ -83,13 +99,12 @@ export function RecorridoCamion({ camionId, patente, zonaHoraria, onCerrar }: { 
         <button type="button" className={cn(BOTON_PRIMARIO, 'h-10')} onClick={() => pedir(desde, hasta)} disabled={q.isFetching}>
           {q.isFetching ? <LoaderCircle className="size-4 animate-spin" /> : null} Ver
         </button>
-        <div className="flex gap-1">
-          <button type="button" className={cn(BOTON_SECUNDARIO, 'h-10')} onClick={() => atajo(0)}>
-            Hoy
-          </button>
-          <button type="button" className={cn(BOTON_SECUNDARIO, 'h-10')} onClick={() => atajo(1)}>
-            Ayer
-          </button>
+        <div className="flex flex-wrap gap-1">
+          {ATAJOS.map((a) => (
+            <button key={a.id} type="button" className={cn(BOTON_SECUNDARIO, 'h-10')} onClick={() => atajo(a.id)}>
+              {a.texto}
+            </button>
+          ))}
         </div>
         <button type="button" aria-label="Cerrar el recorrido" className="rounded-full p-2 text-tinta-suave hover:bg-hover" onClick={onCerrar}>
           <X className="size-5" />
@@ -99,7 +114,8 @@ export function RecorridoCamion({ camionId, patente, zonaHoraria, onCerrar }: { 
       {q.isError && <p className="bg-error-suave px-4 py-2 text-sm text-error">{q.error instanceof Error ? q.error.message : 'No se pudo leer el recorrido.'}</p>}
       {q.data === null && <p className="bg-alerta-suave px-4 py-2 text-sm text-alerta">Falta actualizar la base (migración 513) para ver el recorrido.</p>}
       {q.data ? <Contenido key={`${q.data.desde}-${q.data.hasta}`} r={q.data} zona={zonaHoraria} /> : q.isPending && rango ? <p className="p-6 text-sm text-tinta-suave">Leyendo el recorrido…</p> : null}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

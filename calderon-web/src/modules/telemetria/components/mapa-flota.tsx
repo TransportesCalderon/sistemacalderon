@@ -112,6 +112,7 @@ export function MapaFlota({
   verCelulares,
   onVerCelulares,
   paradas = [],
+  onVerRecorrido,
 }: {
   camiones: CamionEnVivo[];
   /** Migración 84: estela, chofer, viaje y operación de cada camión. */
@@ -128,6 +129,8 @@ export function MapaFlota({
   onVerCelulares?: (ver: boolean) => void;
   /** Migración 486: las paradas de hoy del camión elegido (números violetas sobre el mapa). */
   paradas?: ParadaDia[];
+  /** Migración 513: «Ver recorrido» desde la ficha del camión (elige las fechas y lo reproduce). */
+  onVerRecorrido?: (camionId: number) => void;
 }) {
   const marco = useRef<HTMLDivElement>(null);
   const div = useRef<HTMLDivElement>(null);
@@ -140,6 +143,8 @@ export function MapaFlota({
   const redibujando = useRef(false);
   const alElegir = useRef(onSeleccionar);
   alElegir.current = onSeleccionar;
+  const alRecorrido = useRef(onVerRecorrido);
+  alRecorrido.current = onVerRecorrido;
   // Para redibujar al hacer zoom con los datos de ahora (los camiones juntos se apilan según el zoom)
   const redibujar = useRef<(L: typeof import('leaflet')) => void>(() => undefined);
   const [completa, setCompleta] = useState(false);
@@ -424,13 +429,20 @@ export function MapaFlota({
              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
              Abrir en Google Maps</a>`
         : '';
+    // Migración 513: el recorrido del camión entre las fechas que se elijan (lo maneja el popupopen)
+    const recorrido = alRecorrido.current
+      ? `<button type="button" data-recorrido="${c.camionId}"
+             style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:8px;border:1px solid #0f5fa8;background:#fff;color:#0f5fa8;font-weight:600;cursor:pointer">
+             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+             Ver recorrido</button>`
+      : '';
     return `<div style="font:12px/1.35 system-ui;min-width:220px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;padding-right:16px">
                 <span style="font-weight:700;font-size:13px">${escapar(c.patente)} <span style="font-weight:400;color:#64748b">${escapar(c.codigoInterno)}</span></span>
                 <img src="/irontrack-nombre.png" alt="IronTrack · Gestión de flotas" width="123" height="24" style="display:block;flex-shrink:0;width:123px;height:24px" />
               </div>
               <table>${filas.join('')}</table>
-              ${googleMaps}
+              <div style="display:flex;flex-wrap:wrap">${googleMaps}${recorrido}</div>
             </div>`;
   }
 
@@ -694,7 +706,17 @@ export function MapaFlota({
     const marcador = L.marker(lugar ? lugar.pos : [c.latitud, c.longitud], { icon: icono, zIndexOffset: elegido ? 1000 : 0 })
       .bindPopup(ficha(c, d), { maxWidth: 320, autoPan: false })
       .on('click', () => alElegir.current(c.camionId))
-      .on('popupopen', () => (abierto.current = c.camionId))
+      .on('popupopen', (e) => {
+        abierto.current = c.camionId;
+        // Migración 513: el botón «Ver recorrido» de la ficha (si el mapa está a pantalla completa, sale primero)
+        const boton = e.popup.getElement()?.querySelector<HTMLButtonElement>('[data-recorrido]');
+        if (boton)
+          boton.onclick = () => {
+            const abrir = () => alRecorrido.current?.(c.camionId);
+            if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined).then(abrir);
+            else abrir();
+          };
+      })
       .on('popupclose', () => {
         if (!redibujando.current && abierto.current === c.camionId) abierto.current = null;
       })
