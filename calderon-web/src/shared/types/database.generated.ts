@@ -2271,6 +2271,8 @@ export type Database = {
       fn_mapa_flota: { Args: { p_minutos?: number }; Returns: Json };
       // Migración 385: la ruta asignada al chofer, en azul en el mapa
       fn_objetivos_bono: { Args: Record<string, never>; Returns: Json };
+      /** 28/12/2026: la misma lista para un período anterior (0 = el que corre, 1 = el anterior…). */
+      fn_objetivos_bono_periodo: { Args: { p_atras: number }; Returns: Json };
       fn_ruta_asignada: { Args: { p_chofer: number }; Returns: Json };
       // Migración 486: salud de los camiones (luces del tablero) y paradas del día
       fn_salud_flota: { Args: { p_dias?: number }; Returns: Json };
