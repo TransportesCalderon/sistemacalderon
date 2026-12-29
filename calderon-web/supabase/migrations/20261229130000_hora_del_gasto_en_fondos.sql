@@ -6,7 +6,7 @@
 --
 --   1. fin.movimiento_fondo_chofer.hora (time, puede estar vacía: tickets sin hora o gastos cargados por la oficina).
 --   2. fin.fn_hora_ticket(texto): pasa «14:05» a hora; cualquier otra cosa queda vacía.
---   3. fin.fn_subir_gasto_verificado guarda la hora que leyó Iris.
+--   3. fin.fn_subir_gasto_verificado_sin_moneda (la que guarda el gasto) guarda la hora que leyó Iris.
 --   4. fin.fn_fondo_chofer, fin.fn_mi_fondo y fin.fn_gastos_por_revisar devuelven «hora» (HH:MM).
 --   5. Se completa la hora de los gastos ya cargados, con lo que Iris leyó en su momento.
 -- Cada cambio de función va por una línea que tiene que aparecer una sola vez; si no la encuentra, ese cambio no se hace,
@@ -47,7 +47,7 @@ DECLARE
 BEGIN
     FOR c IN
         SELECT * FROM (VALUES
-            (1, 'Al subir el gasto se guarda la hora que leyó Iris', 'fn_subir_gasto_verificado', 'fn_hora_ticket',
+            (1, 'Al subir el gasto se guarda la hora que leyó Iris', 'fn_subir_gasto_verificado_sin_moneda', 'fn_hora_ticket',
                 'patente_comprobante = v_pat, clave_patente_fecha = v_clave_pat',
                 'patente_comprobante = v_pat, clave_patente_fecha = v_clave_pat, hora = fin.fn_hora_ticket(l.propuesta ->> ''hora'')'),
             (2, 'La cuenta del chofer (oficina) devuelve la hora', 'fn_fondo_chofer', '''hora'', to_char(m.hora',
