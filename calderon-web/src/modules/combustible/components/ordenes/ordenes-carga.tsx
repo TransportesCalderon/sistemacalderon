@@ -779,6 +779,17 @@ function NuevaOrdenGenset({ onCerrar, onTipo }: { onCerrar: () => void; onTipo: 
             </select>
           </Campo>
         </div>
+        {/* 29/12/2026: si la base no puede preparar la orden de ese genset, se dice por qué (antes el botón quedaba apagado sin explicación) */}
+        {genset && prep.isPending && <p className="text-sm text-tinta-suave">Buscando los datos del genset…</p>}
+        {genset && prep.isError && (
+          <div className="rounded-lg border border-error/30 bg-error-suave p-3 text-sm text-error">
+            <p className="font-medium">No se puede preparar la orden de este genset.</p>
+            <p>{prep.error instanceof Error && prep.error.message ? prep.error.message : 'La base no devolvió el motivo.'}</p>
+            <button type="button" className="mt-1 font-medium underline" onClick={() => void prep.refetch()}>
+              Reintentar
+            </button>
+          </div>
+        )}
         {p && (
           <div className="space-y-2 rounded-lg bg-hover p-3 text-sm text-tinta">
             <p>
