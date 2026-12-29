@@ -163,11 +163,22 @@ export function BancosPantalla() {
                       </button>
                     )}
                   </div>
-                  <div>
-                    <p className="text-xs text-tinta-suave">Saldo según el sistema</p>
-                    <p className={cn('text-2xl font-semibold tabular-nums', c.saldo < 0 ? 'text-error' : 'text-tinta')}>{dinero(c.saldo, c.moneda)}</p>
-                    {c.moneda !== 'CLP' && c.saldoClp !== null && <p className="text-xs text-tinta-suave">≈ {dinero(c.saldoClp)}</p>}
-                  </div>
+                  {/* 29/12/2026: si hay cartola, el saldo que manda es el del banco; el del sistema va al lado para comparar */}
+                  {c.tipo === 'banco' && c.cartolaSaldo !== null ? (
+                    <div>
+                      <p className="text-xs text-tinta-suave">Saldo en el banco al {fecha(c.cartolaFecha)}</p>
+                      <p className={cn('text-2xl font-semibold tabular-nums', c.cartolaSaldo < 0 ? 'text-error' : 'text-tinta')}>{dinero(c.cartolaSaldo, c.moneda)}</p>
+                      <p className="text-xs text-tinta-suave">
+                        Según el sistema: <span className={cn('font-medium tabular-nums', c.saldo < 0 ? 'text-error' : 'text-tinta')}>{dinero(c.saldo, c.moneda)}</span>
+                      </p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="text-xs text-tinta-suave">Saldo según el sistema</p>
+                      <p className={cn('text-2xl font-semibold tabular-nums', c.saldo < 0 ? 'text-error' : 'text-tinta')}>{dinero(c.saldo, c.moneda)}</p>
+                      {c.moneda !== 'CLP' && c.saldoClp !== null && <p className="text-xs text-tinta-suave">≈ {dinero(c.saldoClp)}</p>}
+                    </div>
+                  )}
                   {c.tarjeta && (
                     <div className="space-y-1 text-xs">
                       <p className="text-tinta-suave">
@@ -184,14 +195,8 @@ export function BancosPantalla() {
                   )}
                   {c.tipo === 'banco' && (
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {c.cartolaSaldo === null ? (
-                        <span className="text-tinta-suave">Sin cartola importada</span>
-                      ) : (
-                        <span className="text-tinta-suave">
-                          Cartola al {fecha(c.cartolaFecha)}: <span className="font-medium text-tinta tabular-nums">{dinero(c.cartolaSaldo, c.moneda)}</span>
-                        </span>
-                      )}
-                      {dif !== null && Math.abs(dif) >= 1 && <Chip tono="alerta">Diferencia {dinero(dif, c.moneda)}</Chip>}
+                      {c.cartolaSaldo === null && <span className="text-tinta-suave">Sin cartola importada</span>}
+                      {dif !== null && Math.abs(dif) >= 0.01 && <Chip tono="alerta">Diferencia con el sistema {dinero(dif, c.moneda)}</Chip>}
                       {c.porConciliar > 0 && <Chip tono="marca">{c.porConciliar} por conciliar</Chip>}
                     </div>
                   )}
