@@ -219,6 +219,8 @@ export interface Movimiento {
   numero: string;
   tipo: TipoMovimiento;
   fecha: string;
+  /** Hora del ticket (HH:MM) leída por Iris; vacía si el ticket no la trae. */
+  hora?: string | null;
   periodo: string;
   moneda: string;
   importe: number;
@@ -251,6 +253,7 @@ export const parsearMovimientos = (v: unknown): Movimiento[] =>
       numero: s(x.numero) ?? '',
       tipo: (s(x.tipo) ?? 'gasto') as TipoMovimiento,
       fecha: s(x.fecha) ?? '',
+      hora: s(x.hora),
       periodo: s(x.periodo) ?? '',
       moneda: s(x.moneda) ?? '',
       importe: n(x.importe) ?? 0,
@@ -320,6 +323,7 @@ export interface GastoPorRevisar {
   choferId: number;
   chofer: string;
   fecha: string;
+  hora?: string | null;
   moneda: string;
   importe: number;
   categoria: string;
@@ -355,6 +359,7 @@ export const parsearGastosPorRevisar = (v: Json | unknown): GastoPorRevisar[] =>
       choferId: Number(x.chofer_id),
       chofer: s(x.chofer) ?? '',
       fecha: s(x.fecha) ?? '',
+      hora: s(x.hora),
       moneda: s(x.moneda) ?? '',
       importe: n(x.importe) ?? 0,
       categoria: s(x.categoria) ?? '',

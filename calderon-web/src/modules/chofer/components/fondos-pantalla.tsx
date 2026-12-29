@@ -252,6 +252,7 @@ function FilaRevisar({ g }: { g: GastoPorRevisar }) {
         </p>
         <p className="text-xs text-tinta-suave">
           {formatearFechaDia(g.fecha)}
+          {g.hora && `, ${g.hora}`}
           {g.lugar && ` · ${g.lugar}`}
           {g.operacion && ` · Operación ${g.operacion}`}
           {g.tractor && ` · ${g.tractor}`} · {g.numero}
@@ -576,7 +577,10 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
             <tbody className="divide-y divide-borde">
               {aLaVista.map((m) => (
                 <tr key={m.id}>
-                  <td className={TD}>{formatearFechaDia(m.fecha)}</td>
+                  <td className={TD}>
+                    {formatearFechaDia(m.fecha)}
+                    {m.hora && <span className="block text-xs tabular-nums text-tinta-suave">{m.hora}</span>}
+                  </td>
                   <td className={TD}>
                     {m.tipo === 'gasto' ? m.categoriaNombre : ETIQUETA_MOVIMIENTO[m.tipo]}
                     <span className="block text-xs text-tinta-suave">
@@ -718,7 +722,10 @@ function CuentaChofer({ f, onCerrar }: { f: FondoDeChofer; onCerrar: () => void 
                           <ul className="divide-y divide-borde pt-2">
                             {detalle.map((m) => (
                               <li key={m.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
-                                <span className="tabular-nums text-tinta-suave">{formatearFechaDia(m.fecha)}</span>
+                                <span className="tabular-nums text-tinta-suave">
+                                  {formatearFechaDia(m.fecha)}
+                                  {m.hora && `, ${m.hora}`}
+                                </span>
                                 <span className="text-tinta">{m.tipo === 'gasto' ? m.categoriaNombre : ETIQUETA_MOVIMIENTO[m.tipo]}</span>
                                 <span className="min-w-0 flex-1 truncate text-xs text-tinta-suave">{[m.numero, m.lugar, m.detalle].filter(Boolean).join(' · ')}</span>
                                 <span className="tabular-nums">
