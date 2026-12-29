@@ -14,7 +14,7 @@
 --   fin.fn_recibos_para_linea(línea): los recibos que pueden ser esa línea (misma moneda, cobros sin conciliar, suman lo
 --       acreditado o hasta fin.recibo_descuento_banco_pct % más; por defecto 5).
 --   fin.fn_conciliar_con_recibo(línea, recibo, cuenta contable del descuento): lo hace. Finanzas o TI.
--- Resultado esperado: «aplicada · la web la puede usar: sí».
+-- Resultado esperado: «aplicada» y, para cada función nueva, los mismos permisos que su modelo.
 
 INSERT INTO ref.parametro (codigo, valor, descripcion)
 SELECT 'fin.recibo_descuento_banco_pct', '5'::jsonb,
@@ -129,22 +129,36 @@ BEGIN
     RETURN jsonb_build_object('recibo', r.numero, 'total', v_total, 'acreditado', l.monto, 'descuento', v_dif, 'movimiento_id', v_id, 'gasto_id', v_gasto);
 END $function$;
 
--- Mismos permisos que fin.fn_conciliar
+-- Permisos: la que lee, los de fin.fn_cartola (la lectura de esa misma pantalla); la que concilia, los de fin.fn_conciliar.
+-- Si la función modelo no tiene permisos propios (la ejecuta cualquiera), se copia eso.
 DO $permisos$
-DECLARE a record; f text;
+DECLARE a record; par record; v_acl aclitem[];
 BEGIN
-    FOREACH f IN ARRAY ARRAY['fin.fn_recibos_para_linea(bigint)', 'fin.fn_conciliar_con_recibo(bigint, bigint, bigint)'] LOOP
-        EXECUTE 'REVOKE ALL ON FUNCTION ' || f || ' FROM PUBLIC';
+    FOR par IN SELECT * FROM (VALUES
+            ('fin.fn_recibos_para_linea(bigint)', 'fn_cartola'),
+            ('fin.fn_conciliar_con_recibo(bigint, bigint, bigint)', 'fn_conciliar')) AS t(nueva, modelo)
+    LOOP
+        SELECT p.proacl INTO v_acl FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'fin' AND p.proname = par.modelo ORDER BY p.oid LIMIT 1;
+        EXECUTE 'REVOKE ALL ON FUNCTION ' || par.nueva || ' FROM PUBLIC';
+        FOR a IN SELECT r.rolname FROM pg_roles r WHERE r.rolname IN ('tc_app', 'tc_admin') LOOP
+            EXECUTE 'REVOKE ALL ON FUNCTION ' || par.nueva || ' FROM ' || quote_ident(a.rolname);
+        END LOOP;
+        IF v_acl IS NULL THEN
+            EXECUTE 'GRANT EXECUTE ON FUNCTION ' || par.nueva || ' TO PUBLIC';
+            CONTINUE;
+        END IF;
         FOR a IN
             SELECT DISTINCT CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(x.grantee)) END AS rol
-              FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) x
-             WHERE p.oid = 'fin.fn_conciliar(bigint,bigint)'::regprocedure AND x.privilege_type = 'EXECUTE'
+              FROM aclexplode(v_acl) x WHERE x.privilege_type = 'EXECUTE'
         LOOP
-            EXECUTE 'GRANT EXECUTE ON FUNCTION ' || f || ' TO ' || a.rol;
+            EXECUTE 'GRANT EXECUTE ON FUNCTION ' || par.nueva || ' TO ' || a.rol;
         END LOOP;
     END LOOP;
 END $permisos$;
 
-SELECT 'aplicada · la web la puede usar: '
-       || CASE WHEN has_function_privilege('tc_app', 'fin.fn_conciliar_con_recibo(bigint, bigint, bigint)', 'execute')
-                AND has_function_privilege('tc_app', 'fin.fn_recibos_para_linea(bigint)', 'execute') THEN 'sí' ELSE 'NO' END AS resultado;
+SELECT 'aplicada'
+       || ' · leer recibos: ' || coalesce((SELECT p.proacl::text FROM pg_proc p WHERE p.oid = 'fin.fn_recibos_para_linea(bigint)'::regprocedure), 'cualquiera')
+       || ' (modelo fn_cartola: ' || coalesce((SELECT p.proacl::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'fin' AND p.proname = 'fn_cartola' LIMIT 1), 'cualquiera') || ')'
+       || ' · conciliar con recibo: ' || coalesce((SELECT p.proacl::text FROM pg_proc p WHERE p.oid = 'fin.fn_conciliar_con_recibo(bigint,bigint,bigint)'::regprocedure), 'cualquiera')
+       || ' (modelo fn_conciliar: ' || coalesce((SELECT p.proacl::text FROM pg_proc p WHERE p.oid = 'fin.fn_conciliar(bigint,bigint)'::regprocedure), 'cualquiera') || ')' AS resultado;
