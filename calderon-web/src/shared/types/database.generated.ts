@@ -1908,6 +1908,9 @@ export type Database = {
       fn_adjuntar_comprobante_recibo: { Args: { p_recibo: number; p_ruta: string; p_nombre: string | null }; Returns: string | null };
       fn_importar_cartola: { Args: { p_cuenta: number; p_filas: Json }; Returns: Json };
       fn_conciliar: { Args: { p_linea: number; p_movimiento: number }; Returns: undefined };
+      // 29/12/2026: conciliar una línea del banco con un recibo de cobranza
+      fn_recibos_para_linea: { Args: { p_linea: number }; Returns: Json };
+      fn_conciliar_con_recibo: { Args: { p_linea: number; p_recibo: number; p_cuenta_descuento?: number | null }; Returns: Json };
       fn_desconciliar: { Args: { p_linea: number }; Returns: undefined };
       fn_ignorar_linea: { Args: { p_linea: number; p_ignorar: boolean }; Returns: undefined };
       fn_crear_desde_linea: { Args: { p_linea: number; p_datos: Json }; Returns: number };

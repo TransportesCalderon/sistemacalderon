@@ -11,6 +11,7 @@ import {
   registrarRecibo,
   cambiarFechaCobro,
   conciliar,
+  conciliarConRecibo,
   crearDesdeLinea,
   desconciliar,
   generarGastosFijos,
@@ -123,6 +124,10 @@ export const useAdjuntarComprobanteRecibo = () => useEscritura(adjuntarComproban
 export const useImportarCartola = () => useEscritura(importarCartola);
 export const useConfirmarCambios = () => useEscritura(confirmarCambios);
 export const useConciliar = () => useEscritura(conciliar);
+// 29/12/2026: una línea del banco con un recibo de cobranza
+export const useConciliarConRecibo = () => useEscritura(conciliarConRecibo);
+export const useRecibosParaLinea = (lineaId: number, enabled: boolean) =>
+  useQuery({ queryKey: [...CLAVE, 'recibos-para-linea', lineaId], queryFn: () => repo().recibosParaLinea(lineaId), enabled, staleTime: 30_000 });
 export const useDesconciliar = () => useEscritura(desconciliar);
 export const useIgnorarLinea = () => useEscritura(ignorarLinea);
 export const useCrearDesdeLinea = () => useEscritura(crearDesdeLinea);

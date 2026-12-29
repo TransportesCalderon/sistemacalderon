@@ -154,6 +154,8 @@ export const importarCartolaSchema = z.object({ cuentaId: id, filas: z.array(fil
 export type ImportarCartolaEntrada = z.infer<typeof importarCartolaSchema>;
 
 export const conciliarSchema = z.object({ lineaId: id, movimientoId: id });
+/** 29/12/2026: una línea del banco con un recibo de cobranza; la cuenta es la del descuento del banco (si lo hubo). */
+export const conciliarReciboSchema = z.object({ lineaId: id, reciboId: id, cuentaId: id.nullable() });
 export const lineaSchema = z.object({ lineaId: id });
 export const ignorarSchema = z.object({ lineaId: id, ignorar: z.boolean() });
 export const crearDesdeLineaSchema = z.object({

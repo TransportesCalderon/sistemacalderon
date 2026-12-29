@@ -8,6 +8,7 @@ import {
   reciboSchema,
   cambiarFechaCobroSchema,
   conciliarSchema,
+  conciliarReciboSchema,
   crearDesdeLineaSchema,
   cuentaContableSchema,
   cuentaDineroSchema,
@@ -131,6 +132,12 @@ export const conciliar = createAction({
   permiso: 'finanzas.bancos:editar',
   schema: conciliarSchema,
   handler: (d, { db }) => repo(db).conciliar(d.lineaId, d.movimientoId),
+  invalida: () => RUTAS,
+});
+export const conciliarConRecibo = createAction({
+  permiso: 'finanzas.bancos:editar',
+  schema: conciliarReciboSchema,
+  handler: (d, { db }) => repo(db).conciliarConRecibo(d.lineaId, d.reciboId, d.cuentaId),
   invalida: () => RUTAS,
 });
 export const desconciliar = createAction({

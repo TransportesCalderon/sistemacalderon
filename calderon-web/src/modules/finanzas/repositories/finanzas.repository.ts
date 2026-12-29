@@ -1,5 +1,6 @@
 import { RepoError, type Db } from '@/shared/repository/types';
 import type { Json } from '@/shared/types/database.generated';
+import { parsearRecibosParaLinea } from '../domain/recibo-linea';
 import { parsearCruceRemitos, type CruceRemitos, type RenglonRemito } from '../domain/listado-remitos';
 import { parsearEstimadoChoferes, type EstimadoChoferes } from '../domain/estimado-choferes';
 import {
@@ -285,6 +286,13 @@ export const finanzasRepository = (db: Db) => {
     },
     async conciliar(linea: number, movimiento: number) {
       await leer(fin().rpc('fn_conciliar', { p_linea: linea, p_movimiento: movimiento }));
+    },
+    // 29/12/2026: una línea del banco con un recibo de cobranza (el descuento del banco va a la cuenta que se elija)
+    async recibosParaLinea(linea: number) {
+      return parsearRecibosParaLinea(await leer(fin().rpc('fn_recibos_para_linea', { p_linea: linea })));
+    },
+    async conciliarConRecibo(linea: number, recibo: number, cuenta: number | null) {
+      await leer(fin().rpc('fn_conciliar_con_recibo', { p_linea: linea, p_recibo: recibo, p_cuenta_descuento: cuenta }));
     },
     async desconciliar(linea: number) {
       await leer(fin().rpc('fn_desconciliar', { p_linea: linea }));

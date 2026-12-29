@@ -27,6 +27,7 @@ import { cuentasParaMovimiento, dinero, type CuentaDinero, type LineaCartola, ty
 import {
   useCartola,
   useConciliar,
+  useConciliarConRecibo,
   useCrearDesdeLinea,
   useCuentasDinero,
   useDesconciliar,
@@ -34,7 +35,9 @@ import {
   useImportarCartola,
   useMovimientos,
   usePlanCuentas,
+  useRecibosParaLinea,
 } from '../queries/hooks';
+import { cuentaDeGastosBancarios } from '../domain/recibo-linea';
 import { fecha, OpcionesCuentas } from './comun';
 
 /**
@@ -460,7 +463,12 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
   const crear = useCrearDesdeLinea();
   const conciliar = useConciliar();
   const entra = linea.monto > 0;
-  const [tipoElegido, setTipo] = useState<'mov' | 'ingreso' | 'egreso' | 'transferencia' | null>(null);
+  const [tipoElegido, setTipo] = useState<'mov' | 'recibo' | 'ingreso' | 'egreso' | 'transferencia' | null>(null);
+  // 29/12/2026: la línea puede ser un recibo de cobranza entero (varias facturas), con lo que descontó el banco
+  const { data: recibos } = useRecibosParaLinea(linea.id, entra);
+  const conRecibo = useConciliarConRecibo();
+  const [reciboElegido, setRecibo] = useState<number | null | undefined>(undefined);
+  const [cuentaDescElegida, setCuentaDesc] = useState<number | null | undefined>(undefined);
   const [cuentaId, setCuentaId] = useState<number | null>(null);
   const [destino, setDestino] = useState<number | null>(null);
   const [movElegido, setMovId] = useState<number | null | undefined>(undefined);
@@ -468,13 +476,19 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
   const sueltos = (movs ?? []).filter((m) => m.estado === 'vigente' && !m.conciliado);
   const lejania = (f: string) => Math.abs(Date.parse(f) - Date.parse(linea.fecha));
   const mismoMonto = sueltos.filter((m) => Math.abs(m.monto - linea.monto) < 0.005).sort((a, b) => lejania(a.fecha) - lejania(b.fecha))[0];
-  const tipo = tipoElegido ?? (mismoMonto ? 'mov' : entra ? 'ingreso' : 'egreso');
+  const hayRecibos = entra && (recibos?.length ?? 0) > 0;
+  const tipo = tipoElegido ?? (mismoMonto ? 'mov' : hayRecibos ? 'recibo' : entra ? 'ingreso' : 'egreso');
+  const reciboId = reciboElegido !== undefined ? reciboElegido : (recibos?.[0]?.id ?? null);
+  const recibo = (recibos ?? []).find((r) => r.id === reciboId) ?? null;
+  const cuentasMov = cuentasParaMovimiento(plan ?? []);
+  const cuentaDesc = cuentaDescElegida !== undefined ? cuentaDescElegida : cuentaDeGastosBancarios(cuentasMov);
   const movId = movElegido !== undefined ? movElegido : (mismoMonto?.id ?? null);
   const yaCargado = <option value="mov">Un movimiento que ya cargué</option>;
   return (
     <div className="space-y-2 rounded-md border border-borde p-2">
       <select className={cn(CONTROL_FILTRO, 'w-full')} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} aria-label="Qué es">
         {mismoMonto && yaCargado}
+        {hayRecibos && <option value="recibo">Un recibo de cobranza (el banco acreditó el total o algo menos)</option>}
         {entra ? (
           <option value="ingreso">Otro ingreso (no es una transferencia entre nuestras cuentas)</option>
         ) : (
@@ -492,6 +506,30 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
             </option>
           ))}
         </select>
+      ) : tipo === 'recibo' ? (
+        <>
+          <select className={cn(CONTROL_FILTRO, 'w-full')} value={reciboId ?? ''} onChange={(e) => setRecibo(e.target.value ? Number(e.target.value) : null)} aria-label="Recibo">
+            <option value="">Elegí el recibo…</option>
+            {(recibos ?? []).map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.numero} · {fecha(r.fecha)} · {r.cliente} · {dinero(r.total, cuenta.moneda)} ({r.facturas} {r.facturas === 1 ? 'factura' : 'facturas'})
+              </option>
+            ))}
+          </select>
+          {recibo && recibo.descuento >= 0.005 && (
+            <>
+              <p className="text-xs text-tinta-suave">
+                El recibo suma {dinero(recibo.total, cuenta.moneda)} y el banco acreditó {dinero(linea.monto, cuenta.moneda)}: los{' '}
+                <span className="font-medium text-tinta">{dinero(recibo.descuento, cuenta.moneda)}</span> que descontó el banco van a esta cuenta:
+              </p>
+              <select className={cn(CONTROL_FILTRO, 'w-full')} value={cuentaDesc ?? ''} onChange={(e) => setCuentaDesc(e.target.value ? Number(e.target.value) : null)} aria-label="Cuenta contable del descuento del banco">
+                <option value="">Cuenta contable del descuento…</option>
+                <OpcionesCuentas cuentas={cuentasMov} />
+              </select>
+            </>
+          )}
+          {recibo && recibo.descuento < 0.005 && <p className="text-xs text-tinta-suave">El banco acreditó el total del recibo.</p>}
+        </>
       ) : tipo === 'transferencia' ? (
         <select className={cn(CONTROL_FILTRO, 'w-full')} value={destino ?? ''} onChange={(e) => setDestino(e.target.value ? Number(e.target.value) : null)} aria-label="Hacia">
           <option value="">Hacia…</option>
@@ -507,7 +545,7 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
         <>
           <select className={cn(CONTROL_FILTRO, 'w-full')} value={cuentaId ?? ''} onChange={(e) => setCuentaId(e.target.value ? Number(e.target.value) : null)} aria-label="Cuenta contable">
             <option value="">Cuenta contable…</option>
-            <OpcionesCuentas cuentas={cuentasParaMovimiento(plan ?? [])} />
+            <OpcionesCuentas cuentas={cuentasMov} />
           </select>
           <input className={cn(CONTROL_FILTRO, 'w-full')} value={desc} maxLength={200} onChange={(e) => setDesc(e.target.value)} aria-label="Descripción" />
         </>
@@ -516,13 +554,15 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
         <button
           type="button"
           className={cn(BOTON_PRIMARIO, 'h-8 px-3 text-xs')}
-          disabled={crear.isPending || conciliar.isPending}
+          disabled={crear.isPending || conciliar.isPending || conRecibo.isPending}
           onClick={async () => {
             onError(null);
             const r =
               tipo === 'mov'
                 ? await conciliar.mutateAsync({ lineaId: linea.id, movimientoId: movId ?? 0 })
-                : await crear.mutateAsync({
+                : tipo === 'recibo'
+                  ? await conRecibo.mutateAsync({ lineaId: linea.id, reciboId: reciboId ?? 0, cuentaId: recibo && recibo.descuento >= 0.005 ? (cuentaDesc ?? null) : null })
+                  : await crear.mutateAsync({
                     lineaId: linea.id,
                     tipo,
                     facturaId: null,
