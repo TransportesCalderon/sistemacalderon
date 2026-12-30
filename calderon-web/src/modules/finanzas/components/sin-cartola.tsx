@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Chip, ErrorBase, Seccion } from '@/modules/combustible/components/comun/ui';
+import { Check } from 'lucide-react';
+import { Cargando, Chip, ErrorBase, ErrorLectura, Seccion, Vacio } from '@/modules/combustible/components/comun/ui';
 import type { ErrorAccion } from '@/server/actions/result';
 import { cn } from '@/shared/lib/cn';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CONTROL_FILTRO } from '@/shared/ui/clases';
@@ -17,7 +18,9 @@ const POR_PAGINA = 8;
  * todos los bancos (mismo importe, fecha cercana) y propone de cuál salió; si no la encuentra, se elige el banco a mano.
  */
 export function SinCartola({ cuenta }: { cuenta: CuentaDinero }) {
-  const { data } = useSinCartola(cuenta.id, cuenta.tipo === 'banco' && !cuenta.deAjuste);
+  const [marcados, setMarcados] = useState<number[]>([]);
+  const [bancoVarios, setBancoVarios] = useState('');
+  const { data, isLoading, isError, error: errorLectura, refetch } = useSinCartola(cuenta.id, cuenta.tipo === 'banco' && !cuenta.deAjuste);
   const { data: cuentas } = useCuentasDinero();
   const cambiar = useCambiarBanco();
   const [elegidos, setElegidos] = useState<Record<number, string>>({});
@@ -25,11 +28,14 @@ export function SinCartola({ cuenta }: { cuenta: CuentaDinero }) {
   const [error, setError] = useState<ErrorAccion | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const lista = data ?? [];
-  if (lista.length === 0 && !aviso) return null;
   const seguros = cambiosSeguros(lista);
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   const p = Math.min(pagina, paginas - 1);
   const otras = (cuentas ?? []).filter((c) => c.id !== cuenta.id && c.activa && !c.deAjuste && c.moneda === cuenta.moneda);
+
+  // Los marcados que siguen en la lista (al guardar, salen)
+  const juntos = lista.filter((m) => marcados.includes(m.id));
+  const totalJuntos = juntos.reduce((s, m) => s + m.monto, 0);
 
   const guardar = async (items: CambioDeBanco[]) => {
     setError(null);
@@ -37,8 +43,13 @@ export function SinCartola({ cuenta }: { cuenta: CuentaDinero }) {
     const r = await cambiar.mutateAsync({ items });
     if (!r.ok) return setError(r.error);
     setElegidos({});
+    setMarcados([]);
+    setBancoVarios('');
     setAviso(items.length === 1 ? 'Listo: se guardó el cambio.' : `Listo: ${items.length} movimientos quedaron en su banco.`);
   };
+
+  if (isLoading) return <Cargando texto="Buscando en todos los bancos…" />;
+  if (isError) return <ErrorLectura texto="No se pudo buscar en los otros bancos." onReintentar={() => void refetch()} error={errorLectura} />;
 
   return (
     <Seccion
@@ -52,10 +63,35 @@ export function SinCartola({ cuenta }: { cuenta: CuentaDinero }) {
       }
     >
       <p className="text-xs text-tinta-suave">
-        Se buscaron en todos los bancos por importe, fecha y nombre. «Seguro» es cuando hay una sola línea posible. Revisá el resto y tocá «Guardar».
+        Se buscaron en todos los bancos por importe, fecha y nombre. «Seguro» es cuando hay una sola línea posible. Para el resto, elegí el banco en cada
+        fila, o marcá varios y pasalos juntos.
       </p>
       {error && <ErrorBase error={error} />}
       {aviso && <p className="text-sm text-exito">{aviso}</p>}
+      {lista.length === 0 && <Vacio icono={<Check className="size-6" />} texto="Todo lo registrado en este banco está en su cartola." />}
+      {juntos.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-borde p-3 text-sm">
+          <span className="text-tinta">
+            {juntos.length} {juntos.length === 1 ? 'marcado' : 'marcados'} · <span className="font-medium tabular-nums">{dinero(totalJuntos, cuenta.moneda)}</span> → pasar a
+          </span>
+          <select className={CONTROL_FILTRO} value={bancoVarios} onChange={(e) => setBancoVarios(e.target.value)} aria-label="Banco para los marcados">
+            <option value="">Elegí el banco…</option>
+            {otras.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className={cn(BOTON_PRIMARIO, 'h-8 px-3 text-xs')}
+            disabled={cambiar.isPending || !bancoVarios}
+            onClick={() => void guardar(juntos.map((m) => ({ movimiento: m.id, cuenta: Number(bancoVarios), linea: null, reemplaza: false })))}
+          >
+            Pasar
+          </button>
+        </div>
+      )}
       <ul className="divide-y divide-borde text-sm">
         {lista.slice(p * POR_PAGINA, (p + 1) * POR_PAGINA).map((m) => (
           <Fila
@@ -65,6 +101,8 @@ export function SinCartola({ cuenta }: { cuenta: CuentaDinero }) {
             otras={otras}
             valor={elegidos[m.id] ?? propuesta(m)}
             ocupado={cambiar.isPending}
+            marcado={marcados.includes(m.id)}
+            onMarcar={(si) => setMarcados((x) => (si ? [...x, m.id] : x.filter((i) => i !== m.id)))}
             onElegir={(v) => setElegidos((e) => ({ ...e, [m.id]: v }))}
             onGuardar={(c) => void guardar([c])}
           />
@@ -93,6 +131,8 @@ function Fila({
   otras,
   valor,
   ocupado,
+  marcado,
+  onMarcar,
   onElegir,
   onGuardar,
 }: {
@@ -101,6 +141,8 @@ function Fila({
   otras: CuentaDinero[];
   valor: string;
   ocupado: boolean;
+  marcado: boolean;
+  onMarcar: (si: boolean) => void;
   onElegir: (v: string) => void;
   onGuardar: (c: CambioDeBanco) => void;
 }) {
@@ -108,12 +150,15 @@ function Fila({
   const elegida = m.candidatas.find((c) => `l:${c.linea}` === valor);
   return (
     <li className="grid items-start gap-2 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-      <span className="min-w-0">
-        <span className="block text-tinta">{m.detalle}</span>
-        <span className="text-xs text-tinta-suave tabular-nums">
-          {fecha(m.fecha)} · {m.numero} · <span className="font-medium text-tinta">{dinero(m.monto, cuenta.moneda)}</span>
+      <label className="flex min-w-0 cursor-pointer items-start gap-3">
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-marca" checked={marcado} onChange={(e) => onMarcar(e.target.checked)} />
+        <span className="min-w-0">
+          <span className="block text-tinta">{m.detalle}</span>
+          <span className="text-xs text-tinta-suave tabular-nums">
+            {fecha(m.fecha)} · {m.numero} · <span className="font-medium text-tinta">{dinero(m.monto, cuenta.moneda)}</span>
+          </span>
         </span>
-      </span>
+      </label>
       <span className="min-w-0 space-y-1">
         <select className={cn(CONTROL_FILTRO, 'w-full')} value={valor} onChange={(e) => onElegir(e.target.value)} aria-label={`De qué banco es ${m.numero}`}>
           <option value="">{m.candidatas.length > 0 ? 'Elegí la línea o el banco…' : 'No se encontró: elegí el banco…'}</option>

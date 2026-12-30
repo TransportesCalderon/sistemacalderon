@@ -36,6 +36,7 @@ import {
   useMovimientos,
   usePlanCuentas,
   useRecibosParaLinea,
+  useSinCartola,
 } from '../queries/hooks';
 import { cuentaDeGastosBancarios } from '../domain/recibo-linea';
 import { fecha, OpcionesCuentas } from './comun';
@@ -53,6 +54,10 @@ export function CartolaPantalla({ cuentaId }: { cuentaId: number }) {
   const c = cuentas?.find((x) => x.id === cuentaId);
   const puede = useCan('finanzas.bancos:editar');
   const [todas, setTodas] = useState(false);
+  // 30/12/2026: dos pestañas; lo que no está en la cartola tiene la suya (antes quedaba al final de la página)
+  const [vista, setVista] = useState<'pendientes' | 'sin-cartola'>('pendientes');
+  const { data: sinCartola } = useSinCartola(cuentaId, puede && c?.tipo === 'banco' && !c.deAjuste);
+  const cuantosSin = sinCartola?.length ?? 0;
   if (isLoading) return <Cargando texto="Abriendo la cuenta…" />;
   if (!c) return <ErrorLectura texto="La cuenta no existe." onReintentar={() => undefined} />;
   const lista = cuentas ?? [];
@@ -85,20 +90,44 @@ export function CartolaPantalla({ cuentaId }: { cuentaId: number }) {
         )}
       </div>
       {puede && c.tipo === 'banco' && <Importar cuenta={c} />}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Seccion
-          titulo={todas ? 'Todas las líneas de la cartola' : 'Pendientes de conciliar'}
-          acciones={
-            <label className="flex items-center gap-2 text-sm text-tinta-suave">
-              <input type="checkbox" className="size-4 accent-marca" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Ver también las conciliadas
-            </label>
-          }
-        >
-          <Lineas cuenta={c} todas={todas} />
-        </Seccion>
-        <UltimosMovimientos cuenta={c} />
-      </div>
-      {puede && <SinCartola key={c.id} cuenta={c} />}
+      {puede && c.tipo === 'banco' && !c.deAjuste && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Qué revisar">
+          {(
+            [
+              ['pendientes', `Líneas por conciliar (${c.porConciliar})`],
+              ['sin-cartola', `No están en la cartola (${cuantosSin})`],
+            ] as const
+          ).map(([clave, texto]) => (
+            <button
+              key={clave}
+              type="button"
+              role="tab"
+              aria-selected={vista === clave}
+              className={cn(vista === clave ? BOTON_PRIMARIO : BOTON_SECUNDARIO, 'h-9 px-4 text-sm')}
+              onClick={() => setVista(clave)}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+      )}
+      {vista === 'sin-cartola' ? (
+        <SinCartola key={c.id} cuenta={c} />
+      ) : (
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Seccion
+            titulo={todas ? 'Todas las líneas de la cartola' : 'Pendientes de conciliar'}
+            acciones={
+              <label className="flex items-center gap-2 text-sm text-tinta-suave">
+                <input type="checkbox" className="size-4 accent-marca" checked={todas} onChange={(e) => setTodas(e.target.checked)} /> Ver también las conciliadas
+              </label>
+            }
+          >
+            <Lineas cuenta={c} todas={todas} />
+          </Seccion>
+          <UltimosMovimientos cuenta={c} onSinCartola={cuantosSin > 0 ? () => setVista('sin-cartola') : undefined} />
+        </div>
+      )}
     </div>
   );
 }
@@ -109,7 +138,7 @@ export function CartolaPantalla({ cuentaId }: { cuentaId: number }) {
 const DIAS_ULTIMOS = 60;
 const CUANTOS_ULTIMOS = 25;
 
-function UltimosMovimientos({ cuenta }: { cuenta: CuentaDinero }) {
+function UltimosMovimientos({ cuenta, onSinCartola }: { cuenta: CuentaDinero; onSinCartola?: () => void }) {
   const { zonaHoraria } = useSesion();
   const desde = desdeHace(hoyEnZona(zonaHoraria) as string, DIAS_ULTIMOS);
   const { data, isLoading, isError, error, refetch } = useMovimientos(cuenta.id, desde, null);
@@ -144,7 +173,16 @@ function UltimosMovimientos({ cuenta }: { cuenta: CuentaDinero }) {
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tinta-suave">
                     <span className="tabular-nums">{fecha(m.fecha)}</span>
                     <span>{m.numero}</span>
-                    {cuenta.tipo === 'banco' && cuenta.cartolaFecha !== null && !m.conciliado && <Chip tono="alerta">No está en la cartola</Chip>}
+                    {cuenta.tipo === 'banco' && cuenta.cartolaFecha !== null && !m.conciliado && (
+                      <>
+                        <Chip tono="alerta">No está en la cartola</Chip>
+                        {onSinCartola && (
+                          <button type="button" className="font-medium text-marca hover:underline" onClick={onSinCartola}>
+                            Buscar en otro banco
+                          </button>
+                        )}
+                      </>
+                    )}
                   </span>
                 </span>
                 <span className={cn('shrink-0 font-medium tabular-nums', m.monto > 0 ? 'text-exito' : 'text-tinta')}>{dinero(m.monto, cuenta.moneda)}</span>

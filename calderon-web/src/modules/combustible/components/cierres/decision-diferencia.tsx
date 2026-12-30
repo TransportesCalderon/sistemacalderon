@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Scale, X } from 'lucide-react';
+import { Check, FileWarning, Scale, X } from 'lucide-react';
 import { useSesion } from '@/modules/core/session/session-provider';
-import { usePuedeEnBase } from '@/modules/core/permissions/can';
+import { useCan, usePuedeEnBase } from '@/modules/core/permissions/can';
 import { cn } from '@/shared/lib/cn';
 import { formatearFechaHora } from '@/shared/lib/fechas';
 import { formatearNumero } from '@/shared/lib/numeros';
@@ -32,6 +32,7 @@ export function DecisionDiferencia({ cierreId, estado, aDescontarL }: { cierreId
   // S4: el formulario se muestra solo a quien la base deja decidir o pedir (antes terminaba en error)
   const puedeDecidir = usePuedeEnBase('decidirDiferencia');
   const puedePedir = usePuedeEnBase('pedirQuitarDescuento');
+  const puedeEditar = useCan('combustible.cierre_viaje:editar');
   if (estado === 'anulado' || !data) return null;
   const litros = estado === 'borrador' ? (aDescontarL ?? 0) : (data.aDescontarL ?? 0);
   const hayAlgo = litros > 0 || data.decision !== null || data.pedido !== null || (data.descuentoQuitadoL ?? 0) > 0;
@@ -63,6 +64,12 @@ export function DecisionDiferencia({ cierreId, estado, aDescontarL }: { cierreId
         <p className="text-sm text-tinta-suave">
           Faltan <strong>{formatearNumero(litros, 1)} L</strong>. Lo deciden Telemetría, Adm. de combustible, Operaciones o TI.
         </p>
+      )}
+      {/* 30/12/2026: carta para firmar por los litros que quedaron sin justificar */}
+      {estado === 'aprobado' && data.decision === 'descontar' && litros > 0 && puedeEditar && (
+        <a href={`/combustible/cierres/${cierreId}/amonestacion`} target="_blank" rel="noopener" className={`${BOTON_SECUNDARIO} w-fit`}>
+          <FileWarning className="size-4" /> Carta de amonestación
+        </a>
       )}
       {estado === 'aprobado' && <QuitarDescuento cierreId={cierreId} data={data} zonaHoraria={zonaHoraria} puedePedir={puedePedir} />}
     </Seccion>
