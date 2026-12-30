@@ -477,9 +477,17 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
   const lejania = (f: string) => Math.abs(Date.parse(f) - Date.parse(linea.fecha));
   const mismoMonto = sueltos.filter((m) => Math.abs(m.monto - linea.monto) < 0.005).sort((a, b) => lejania(a.fecha) - lejania(b.fecha))[0];
   const hayRecibos = entra && (recibos?.length ?? 0) > 0;
-  const tipo = tipoElegido ?? (mismoMonto ? 'mov' : hayRecibos ? 'recibo' : entra ? 'ingreso' : 'egreso');
+  // 30/12/2026: se propone «recibo» solo si la línea sola lo cubre; si entró en varios depósitos, se elige a mano
+  const hayReciboDirecto = entra && (recibos ?? []).some((r) => r.directo);
+  const tipo = tipoElegido ?? (mismoMonto ? 'mov' : hayReciboDirecto ? 'recibo' : entra ? 'ingreso' : 'egreso');
   const reciboId = reciboElegido !== undefined ? reciboElegido : (recibos?.[0]?.id ?? null);
   const recibo = (recibos ?? []).find((r) => r.id === reciboId) ?? null;
+  // 30/12/2026: los otros depósitos del mismo recibo (valen para el recibo elegido)
+  const [otrasMarcadas, setOtras] = useState<{ recibo: number | null; ids: number[] }>({ recibo: null, ids: [] });
+  const otrasIds = otrasMarcadas.recibo === reciboId ? otrasMarcadas.ids : [];
+  const otrasDelRecibo = recibo?.otras ?? [];
+  const acreditado = linea.monto + otrasDelRecibo.filter((o) => otrasIds.includes(o.id)).reduce((s, o) => s + o.monto, 0);
+  const descuentoRecibo = recibo ? recibo.total - acreditado : 0;
   const cuentasMov = cuentasParaMovimiento(plan ?? []);
   const cuentaDesc = cuentaDescElegida !== undefined ? cuentaDescElegida : cuentaDeGastosBancarios(cuentasMov);
   const movId = movElegido !== undefined ? movElegido : (mismoMonto?.id ?? null);
@@ -488,7 +496,7 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
     <div className="space-y-2 rounded-md border border-borde p-2">
       <select className={cn(CONTROL_FILTRO, 'w-full')} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} aria-label="Qué es">
         {mismoMonto && yaCargado}
-        {hayRecibos && <option value="recibo">Un recibo de cobranza (el banco acreditó el total o algo menos)</option>}
+        {hayRecibos && <option value="recibo">Un recibo de cobranza (el total, algo menos o en varios depósitos)</option>}
         {entra ? (
           <option value="ingreso">Otro ingreso (no es una transferencia entre nuestras cuentas)</option>
         ) : (
@@ -516,11 +524,33 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
               </option>
             ))}
           </select>
-          {recibo && recibo.descuento >= 0.005 && (
+          {recibo && recibo.descuento >= 0.005 && otrasDelRecibo.length > 0 && (
+            <div className="space-y-1 rounded-md border border-borde p-2">
+              <p className="text-xs text-tinta-suave">¿Entró en más de un depósito? Marcá los otros:</p>
+              {otrasDelRecibo.map((o) => (
+                <label key={o.id} className="flex items-center gap-2 text-xs text-tinta">
+                  <input
+                    type="checkbox"
+                    checked={otrasIds.includes(o.id)}
+                    onChange={(e) => setOtras({ recibo: reciboId, ids: e.target.checked ? [...otrasIds, o.id] : otrasIds.filter((x) => x !== o.id) })}
+                  />
+                  <span>
+                    {fecha(o.fecha)} · {dinero(o.monto, cuenta.moneda)} · {o.descripcion}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          {recibo && descuentoRecibo <= -0.005 && (
+            <p className="text-xs text-alerta">
+              Lo marcado suma {dinero(acreditado, cuenta.moneda)}, más que el recibo ({dinero(recibo.total, cuenta.moneda)}): sacá algún depósito.
+            </p>
+          )}
+          {recibo && descuentoRecibo >= 0.005 && (
             <>
               <p className="text-xs text-tinta-suave">
-                El recibo suma {dinero(recibo.total, cuenta.moneda)} y el banco acreditó {dinero(linea.monto, cuenta.moneda)}: los{' '}
-                <span className="font-medium text-tinta">{dinero(recibo.descuento, cuenta.moneda)}</span> que descontó el banco van a esta cuenta:
+                El recibo suma {dinero(recibo.total, cuenta.moneda)} y el banco acreditó {dinero(acreditado, cuenta.moneda)}: los{' '}
+                <span className="font-medium text-tinta">{dinero(descuentoRecibo, cuenta.moneda)}</span> que descontó el banco van a esta cuenta:
               </p>
               <select className={cn(CONTROL_FILTRO, 'w-full')} value={cuentaDesc ?? ''} onChange={(e) => setCuentaDesc(e.target.value ? Number(e.target.value) : null)} aria-label="Cuenta contable del descuento del banco">
                 <option value="">Cuenta contable del descuento…</option>
@@ -528,7 +558,7 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
               </select>
             </>
           )}
-          {recibo && recibo.descuento < 0.005 && <p className="text-xs text-tinta-suave">El banco acreditó el total del recibo.</p>}
+          {recibo && Math.abs(descuentoRecibo) < 0.005 && <p className="text-xs text-tinta-suave">El banco acreditó el total del recibo.</p>}
         </>
       ) : tipo === 'transferencia' ? (
         <select className={cn(CONTROL_FILTRO, 'w-full')} value={destino ?? ''} onChange={(e) => setDestino(e.target.value ? Number(e.target.value) : null)} aria-label="Hacia">
@@ -561,7 +591,7 @@ function OtroMovimiento({ linea, cuenta, onListo, onError }: { linea: LineaCarto
               tipo === 'mov'
                 ? await conciliar.mutateAsync({ lineaId: linea.id, movimientoId: movId ?? 0 })
                 : tipo === 'recibo'
-                  ? await conRecibo.mutateAsync({ lineaId: linea.id, reciboId: reciboId ?? 0, cuentaId: recibo && recibo.descuento >= 0.005 ? (cuentaDesc ?? null) : null })
+                  ? await conRecibo.mutateAsync({ lineaId: linea.id, reciboId: reciboId ?? 0, cuentaId: recibo && descuentoRecibo >= 0.005 ? (cuentaDesc ?? null) : null, otrasLineas: otrasIds })
                   : await crear.mutateAsync({
                     lineaId: linea.id,
                     tipo,

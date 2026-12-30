@@ -291,8 +291,9 @@ export const finanzasRepository = (db: Db) => {
     async recibosParaLinea(linea: number) {
       return parsearRecibosParaLinea(await leer(fin().rpc('fn_recibos_para_linea', { p_linea: linea })));
     },
-    async conciliarConRecibo(linea: number, recibo: number, cuenta: number | null) {
-      await leer(fin().rpc('fn_conciliar_con_recibo', { p_linea: linea, p_recibo: recibo, p_cuenta_descuento: cuenta }));
+    // 30/12/2026: el recibo puede haber entrado en más de un depósito (otras = las demás líneas)
+    async conciliarConRecibo(linea: number, recibo: number, cuenta: number | null, otras: number[]) {
+      await leer(fin().rpc('fn_conciliar_recibo_con_lineas', { p_recibo: recibo, p_lineas: [linea, ...otras], p_cuenta_descuento: cuenta }));
     },
     async desconciliar(linea: number) {
       await leer(fin().rpc('fn_desconciliar', { p_linea: linea }));

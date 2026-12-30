@@ -155,7 +155,8 @@ export type ImportarCartolaEntrada = z.infer<typeof importarCartolaSchema>;
 
 export const conciliarSchema = z.object({ lineaId: id, movimientoId: id });
 /** 29/12/2026: una línea del banco con un recibo de cobranza; la cuenta es la del descuento del banco (si lo hubo). */
-export const conciliarReciboSchema = z.object({ lineaId: id, reciboId: id, cuentaId: id.nullable() });
+// 30/12/2026: otrasLineas son los otros depósitos del mismo recibo (si entró en más de uno)
+export const conciliarReciboSchema = z.object({ lineaId: id, reciboId: id, cuentaId: id.nullable(), otrasLineas: z.array(id).max(9, 'Un recibo se une con hasta 10 líneas del banco.') });
 export const lineaSchema = z.object({ lineaId: id });
 export const ignorarSchema = z.object({ lineaId: id, ignorar: z.boolean() });
 export const crearDesdeLineaSchema = z.object({

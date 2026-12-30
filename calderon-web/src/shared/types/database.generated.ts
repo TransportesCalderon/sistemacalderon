@@ -1911,6 +1911,8 @@ export type Database = {
       // 29/12/2026: conciliar una línea del banco con un recibo de cobranza
       fn_recibos_para_linea: { Args: { p_linea: number }; Returns: Json };
       fn_conciliar_con_recibo: { Args: { p_linea: number; p_recibo: number; p_cuenta_descuento?: number | null }; Returns: Json };
+      // 30/12/2026: un recibo que entró en más de un depósito
+      fn_conciliar_recibo_con_lineas: { Args: { p_recibo: number; p_lineas: number[]; p_cuenta_descuento?: number | null }; Returns: Json };
       fn_desconciliar: { Args: { p_linea: number }; Returns: undefined };
       fn_ignorar_linea: { Args: { p_linea: number; p_ignorar: boolean }; Returns: undefined };
       fn_crear_desde_linea: { Args: { p_linea: number; p_datos: Json }; Returns: number };

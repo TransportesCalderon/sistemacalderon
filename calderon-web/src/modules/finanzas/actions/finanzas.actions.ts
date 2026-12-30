@@ -137,7 +137,7 @@ export const conciliar = createAction({
 export const conciliarConRecibo = createAction({
   permiso: 'finanzas.bancos:editar',
   schema: conciliarReciboSchema,
-  handler: (d, { db }) => repo(db).conciliarConRecibo(d.lineaId, d.reciboId, d.cuentaId),
+  handler: (d, { db }) => repo(db).conciliarConRecibo(d.lineaId, d.reciboId, d.cuentaId, d.otrasLineas),
   invalida: () => RUTAS,
 });
 export const desconciliar = createAction({
