@@ -4,7 +4,7 @@ import { AvisoCartola } from '@/modules/finanzas/components/aviso-cartola';
 import { ElegirCuentaDinero } from '@/modules/finanzas/components/elegir-cuenta';
 import { useCuentasParaElegir } from '@/modules/finanzas/queries/hooks';
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ExternalLink, LoaderCircle, Lock, Unlock, Wallet, X } from 'lucide-react';
+import { ChevronDown, AlertTriangle, Check, ExternalLink, LoaderCircle, Lock, Unlock, Wallet, X } from 'lucide-react';
 import { TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
 import { AccionConMotivo, Cargando, Chip, Encabezado, ErrorBase, ErrorLectura, Vacio } from '@/modules/combustible/components/comun/ui';
 import { useMonedas } from '@/modules/combustible/queries/hooks';
@@ -26,6 +26,7 @@ import {
   periodoSiguiente,
   sePuedeCambiarPeriodo,
   type FondoDeChofer,
+  agruparGastosPorChofer,
   type GastoPorRevisar,
   type Movimiento,
   type Saldo,
@@ -174,6 +175,8 @@ export function FondosPantalla() {
 
 function GastosPorRevisar() {
   const { data, isLoading } = useGastosPorRevisar();
+  // undefined: el primero de la lista; null: todos cerrados
+  const [elegido, setElegido] = useState<number | null | undefined>(undefined);
   if (isLoading) return null;
   if (!data || data.length === 0)
     return (
@@ -181,14 +184,40 @@ function GastosPorRevisar() {
         <Check className="size-5 text-exito" /> No hay gastos de choferes por revisar.
       </div>
     );
+  const grupos = agruparGastosPorChofer(data);
+  // Si el chofer abierto ya no tiene gastos, se abre el primero
+  const abierto = elegido === null ? null : (grupos.find((c) => c.choferId === elegido) ?? grupos[0])?.choferId;
   return (
     <section className={cn(TARJETA, 'space-y-3 p-4')}>
       <h2 className="font-semibold text-tinta">Gastos por revisar ({data.length})</h2>
-      <ul className="divide-y divide-borde">
-        {data.map((g) => (
-          <FilaRevisar key={g.id} g={g} />
-        ))}
-      </ul>
+      {/* 30/12/2026: por chofer; adentro, por fecha y hora */}
+      <div className="divide-y divide-borde">
+        {grupos.map((c) => {
+          const esta = c.choferId === abierto;
+          return (
+            <div key={c.choferId}>
+              <button
+                type="button"
+                className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-3 text-left hover:bg-fondo"
+                aria-expanded={esta}
+                onClick={() => setElegido(esta ? null : c.choferId)}
+              >
+                <ChevronDown className={cn('size-4 shrink-0 text-tinta-suave transition-transform', !esta && '-rotate-90')} />
+                <span className="font-semibold text-tinta">{c.chofer}</span>
+                <Chip tono="alerta">{c.gastos.length}</Chip>
+                <span className="ml-auto text-sm font-medium tabular-nums text-tinta">{c.totales.map((x) => dinero(x.importe, x.moneda)).join(' · ')}</span>
+              </button>
+              {esta && (
+                <ul className="divide-y divide-borde border-t border-borde pl-7">
+                  {c.gastos.map((g) => (
+                    <FilaRevisar key={g.id} g={g} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -247,9 +276,7 @@ function FilaRevisar({ g }: { g: GastoPorRevisar }) {
   return (
     <li className="flex flex-wrap items-start gap-x-6 gap-y-2 py-3 text-sm">
       <div className="min-w-48 flex-1">
-        <p className="font-medium text-tinta">
-          {g.chofer} · {g.categoria}
-        </p>
+        <p className="font-medium text-tinta">{g.categoria}</p>
         <p className="text-xs text-tinta-suave">
           {formatearFechaDia(g.fecha)}
           {g.hora && `, ${g.hora}`}

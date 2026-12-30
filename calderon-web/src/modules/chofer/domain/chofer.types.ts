@@ -350,6 +350,31 @@ export interface GastoPorRevisar {
   monedaSugerida: string | null;
   puedeCambiarMoneda: boolean;
 }
+/** 30/12/2026: los gastos por revisar de un chofer, con lo que suman en cada moneda. */
+export interface GastosDeChofer {
+  choferId: number;
+  chofer: string;
+  gastos: GastoPorRevisar[];
+  totales: { moneda: string; importe: number }[];
+}
+/** Agrupa por chofer (alfabético) y ordena cada grupo por fecha y hora, del más viejo al más nuevo; sin hora, al final del día. */
+export const agruparGastosPorChofer = (gastos: GastoPorRevisar[]): GastosDeChofer[] => {
+  const grupos = new Map<number, GastoPorRevisar[]>();
+  for (const g of gastos) grupos.set(g.choferId, [...(grupos.get(g.choferId) ?? []), g]);
+  const momento = (g: GastoPorRevisar) => `${g.fecha.slice(0, 10)} ${g.hora ?? '99:99'}`;
+  return [...grupos.entries()]
+    .map(([choferId, lista]) => {
+      const totales = new Map<string, number>();
+      for (const g of lista) totales.set(g.moneda, (totales.get(g.moneda) ?? 0) + g.importe);
+      return {
+        choferId,
+        chofer: lista[0]?.chofer ?? '',
+        gastos: [...lista].sort((a, b) => momento(a).localeCompare(momento(b)) || a.id - b.id),
+        totales: [...totales.entries()].map(([moneda, importe]) => ({ moneda, importe })).sort((a, b) => a.moneda.localeCompare(b.moneda)),
+      };
+    })
+    .sort((a, b) => a.chofer.localeCompare(b.chofer, 'es'));
+};
 export const parsearGastosPorRevisar = (v: Json | unknown): GastoPorRevisar[] =>
   arr(v).map((g) => {
     const x = o(g);
