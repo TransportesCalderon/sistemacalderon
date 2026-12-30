@@ -22,6 +22,8 @@ export interface DatosActa {
   aprobador: string | null;
   extra: ActaExtra;
   zonaHoraria: string;
+  /** 30/12/2026: sin el botón de imprimir (cuando va detrás de la carta de amonestación). */
+  sinBarra?: boolean;
 }
 
 const L = (v: number | null | undefined, dec = 0) => (v === null || v === undefined ? '—' : `${formatearNumero(v, dec)} L`);
@@ -41,7 +43,7 @@ const TEXTO: Record<Nivel, string> = { verde: 'text-green-700', naranja: 'text-y
 const FONDO: Record<Nivel, string> = { verde: 'border-green-600 bg-green-50', naranja: 'border-yellow-500 bg-yellow-50', rojo: 'border-red-600 bg-red-50' };
 const BARRA: Record<Nivel, string> = { verde: 'bg-green-600', naranja: 'bg-yellow-500', rojo: 'bg-red-600' };
 
-export function ActaCierre({ cierre, camion, chofer, aprobador, extra: x, zonaHoraria }: DatosActa) {
+export function ActaCierre({ cierre, camion, chofer, aprobador, extra: x, zonaHoraria, sinBarra = false }: DatosActa) {
   // Migración 268: de lo que faltó llenar, cuánto fue en la mochila (si la carga lo tiene)
   const repSalida = repartoFaltante(x.salida.faltanteL, x.salida.faltanteMochilaL);
   const repLlegada = repartoFaltante(x.llegada.faltanteL, x.llegada.faltanteMochilaL);
@@ -69,10 +71,12 @@ export function ActaCierre({ cierre, camion, chofer, aprobador, extra: x, zonaHo
         {'@page { size: A4; margin: 10mm; } @media print { body { background: white; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }'}
       </style>
 
-      <div className="mb-4 flex items-center justify-between gap-4 print:hidden">
-        <p className="text-sm text-neutral-600">Para el PDF, elegí «Guardar como PDF» en la ventana de impresión.</p>
-        <BotonImprimir />
-      </div>
+      {!sinBarra && (
+        <div className="mb-4 flex items-center justify-between gap-4 print:hidden">
+          <p className="text-sm text-neutral-600">Para el PDF, elegí «Guardar como PDF» en la ventana de impresión.</p>
+          <BotonImprimir />
+        </div>
+      )}
 
       {/* Encabezado */}
       <header className="flex items-end justify-between border-b-2 border-black pb-1.5">

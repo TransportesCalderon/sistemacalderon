@@ -48,8 +48,8 @@ export function CartaAmonestacion({ cierre, camion, chofer, extra: x, litros, zo
   ];
 
   return (
-    <div className="mx-auto max-w-[190mm] bg-white p-6 text-[12.5px] leading-snug text-black print:max-w-none print:p-0">
-      <style>{'@page { size: A4; margin: 18mm 20mm; } @media print { body { background: white; } }'}</style>
+    <div className="mx-auto max-w-[190mm] bg-white p-6 text-[12.5px] leading-snug text-black print:max-w-none print:p-0" style={{ page: 'carta' }}>
+      <style>{'@page carta { size: A4; margin: 18mm 20mm; } @media print { body { background: white; } }'}</style>
 
       <div className="mb-6 space-y-2 rounded border border-amber-500 bg-amber-50 p-3 text-sm print:hidden">
         <div className="flex items-center justify-between gap-4">
@@ -57,6 +57,7 @@ export function CartaAmonestacion({ cierre, camion, chofer, extra: x, litros, zo
           <BotonImprimir />
         </div>
         <ul className="list-inside list-disc space-y-0.5 text-neutral-700">
+          <li>Se imprime la carta y, en otra hoja, el acta del cierre.</li>
           <li>Controlá que el contrato firmado por este chofer tenga estas mismas cláusulas: hay contratos con otro texto.</li>
           <li>Escribí el nombre de quien firma por la empresa.</li>
           <li>Podés tocar el texto y corregirlo. Los cambios salen impresos, pero no se guardan.</li>

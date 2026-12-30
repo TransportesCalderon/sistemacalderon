@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requirePermiso } from '@/modules/core/auth/guards';
+import { ActaCierre } from '@/modules/combustible/components/cierres/acta-cierre';
 import { CartaAmonestacion } from '@/modules/combustible/components/cierres/carta-amonestacion';
 import { idDeRuta } from '@/modules/combustible/domain/comun';
 import { parsearDecision } from '@/modules/combustible/domain/decision.types';
@@ -40,5 +41,13 @@ export default async function AmonestacionPage({ params }: Props) {
       </main>
     );
   }
-  return <CartaAmonestacion cierre={datos.cierre} camion={datos.camion} chofer={datos.chofer} extra={datos.extra} litros={litros} zonaHoraria={ctx.zonaHoraria} />;
+  // La carta y, en la hoja siguiente, el acta del cierre a la que hace referencia
+  return (
+    <>
+      <CartaAmonestacion cierre={datos.cierre} camion={datos.camion} chofer={datos.chofer} extra={datos.extra} litros={litros} zonaHoraria={ctx.zonaHoraria} />
+      <div className="break-before-page">
+        <ActaCierre {...datos} zonaHoraria={ctx.zonaHoraria} sinBarra />
+      </div>
+    </>
+  );
 }
