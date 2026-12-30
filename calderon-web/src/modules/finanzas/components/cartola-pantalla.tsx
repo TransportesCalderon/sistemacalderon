@@ -39,6 +39,7 @@ import {
 } from '../queries/hooks';
 import { cuentaDeGastosBancarios } from '../domain/recibo-linea';
 import { fecha, OpcionesCuentas } from './comun';
+import { SinCartola } from './sin-cartola';
 
 /**
  * Bancos › cuenta: importar la cartola y conciliar cada línea.
@@ -97,6 +98,7 @@ export function CartolaPantalla({ cuentaId }: { cuentaId: number }) {
         </Seccion>
         <UltimosMovimientos cuenta={c} />
       </div>
+      {puede && <SinCartola key={c.id} cuenta={c} />}
     </div>
   );
 }

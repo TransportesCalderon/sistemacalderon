@@ -12,6 +12,7 @@ import {
   cambiarFechaCobro,
   conciliar,
   conciliarConRecibo,
+  cambiarBanco,
   crearDesdeLinea,
   desconciliar,
   generarGastosFijos,
@@ -128,6 +129,10 @@ export const useConciliar = () => useEscritura(conciliar);
 export const useConciliarConRecibo = () => useEscritura(conciliarConRecibo);
 export const useRecibosParaLinea = (lineaId: number, enabled: boolean) =>
   useQuery({ queryKey: [...CLAVE, 'recibos-para-linea', lineaId], queryFn: () => repo().recibosParaLinea(lineaId), enabled, staleTime: 30_000 });
+// 30/12/2026: movimientos que no están en la cartola de su banco
+export const useCambiarBanco = () => useEscritura(cambiarBanco);
+export const useSinCartola = (cuenta: number, enabled: boolean) =>
+  useQuery({ queryKey: [...CLAVE, 'sin-cartola', cuenta], queryFn: () => repo().sinCartola(cuenta), enabled, retry: false });
 export const useDesconciliar = () => useEscritura(desconciliar);
 export const useIgnorarLinea = () => useEscritura(ignorarLinea);
 export const useCrearDesdeLinea = () => useEscritura(crearDesdeLinea);

@@ -1,6 +1,7 @@
 import { RepoError, type Db } from '@/shared/repository/types';
 import type { Json } from '@/shared/types/database.generated';
 import { parsearRecibosParaLinea } from '../domain/recibo-linea';
+import { parsearSinCartola, type CambioDeBanco } from '../domain/sin-cartola';
 import { parsearCruceRemitos, type CruceRemitos, type RenglonRemito } from '../domain/listado-remitos';
 import { parsearEstimadoChoferes, type EstimadoChoferes } from '../domain/estimado-choferes';
 import {
@@ -294,6 +295,13 @@ export const finanzasRepository = (db: Db) => {
     // 30/12/2026: el recibo puede haber entrado en más de un depósito (otras = las demás líneas)
     async conciliarConRecibo(linea: number, recibo: number, cuenta: number | null, otras: number[]) {
       await leer(fin().rpc('fn_conciliar_recibo_con_lineas', { p_recibo: recibo, p_lineas: [linea, ...otras], p_cuenta_descuento: cuenta }));
+    },
+    // 30/12/2026: lo que no está en la cartola de su banco, buscado en todos los bancos
+    async sinCartola(cuenta: number) {
+      return parsearSinCartola(await leer(fin().rpc('fn_movimientos_sin_cartola', { p_cuenta: cuenta })));
+    },
+    async cambiarBanco(items: CambioDeBanco[]) {
+      await leer(fin().rpc('fn_cambiar_banco', { p_items: items as unknown as Json }));
     },
     async desconciliar(linea: number) {
       await leer(fin().rpc('fn_desconciliar', { p_linea: linea }));
