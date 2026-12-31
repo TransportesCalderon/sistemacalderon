@@ -585,7 +585,10 @@ export function PagarGasto({ gastoId, moneda, saldo, onListo }: { gastoId: numbe
   const cd = activas.find((c) => c.id === cuenta);
   const otraMoneda = cd && cd.moneda !== moneda;
   // «1.234.567», «1234567» o «1234567,5» → número; lo que quedaría pendiente si se paga menos que el saldo
-  const pagado = monto.trim() === '' ? null : Number(monto.trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  const aNumero = (v: string) => Number(v.trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  const pagado = monto.trim() === '' ? null : aNumero(monto);
+  // 31/12/2026: la cuota y sus recargos salen en un solo pago; se muestra el total para compararlo con el banco
+  const recargos = [mora, cobranza, otros].reduce((t, v) => t + (aNumero(v) || 0), 0);
   const resto = pagado !== null && Number.isFinite(pagado) && pagado > 0 ? Math.round((saldo - pagado) * 100) / 100 : null;
   return (
     <div className={cn(TARJETA, 'mt-3 space-y-3 bg-fondo/40 p-3')}>
@@ -640,7 +643,18 @@ export function PagarGasto({ gastoId, moneda, saldo, onListo }: { gastoId: numbe
           </Campo>
         </div>
       )}
-      {conRecargos && <p className="text-xs text-tinta-suave">En «Monto pagado» va solo la cuota. Los recargos se suman aparte y salen de la misma cuenta, el mismo día.</p>}
+      {conRecargos && (
+        <p className="text-sm text-tinta-suave">
+          En «Monto pagado» va solo la cuota. Los recargos se suman y se registra un solo pago
+          {pagado && recargos > 0 && !otraMoneda ? (
+            <>
+              {' '}
+              de <strong className="text-tinta">{dinero(pagado + recargos, moneda)}</strong>
+            </>
+          ) : null}
+          .
+        </p>
+      )}
       <ErrorBase error={envio.error} />
       <button
         type="button"
