@@ -64,7 +64,7 @@ const errorDe = (e: unknown): ErrorAccion => ({ codigo: 'desconocido', mensaje: 
  */
 export function ComprasPantalla({ pedidoInicial = null }: { pedidoInicial?: number | null }) {
   const hayBase = useBaseTiene(VERSION_COMPRAS);
-  const puede = useCan('finanzas.gastos:editar');
+  const puede = useCan('finanzas.carga_gastos:editar');
   const [nuevo, setNuevo] = useState(false);
   const [todos, setTodos] = useState(false);
   const [abierto, setAbierto] = useState<number | null>(pedidoInicial);
@@ -327,7 +327,7 @@ function DetallePedido({ id, onCerrar }: { id: number; onCerrar: () => void }) {
 
 /** 30/12/2026 · Lo que falta después de la orden de compra: cargar la factura (o unir la que ya está) y pagarla. */
 function SeguirCompra({ pedidoId, orden: o }: { pedidoId: number; orden: OrdenCompra }) {
-  const puede = useCan('finanzas.gastos:editar');
+  const puede = useCan('finanzas.carga_gastos:editar');
   const puedePagar = useCan('finanzas.cobros_pagos:editar');
   const unir = useUnirFacturaCompra();
   const [gasto, setGasto] = useState<number | null>(null);

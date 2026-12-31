@@ -11,7 +11,12 @@ export interface AnalisisTope {
   /** Para el chofer (solo en su propio análisis). */
   textoChofer: string | null;
   generado: number;
+  /** Lo que le queda por cobrar en mano: lo de este período y, si falta pagarla, la liquidación anterior. */
   enMano: number;
+  /** 31/12/2026 · Solo lo de este período. */
+  enManoPeriodo: number;
+  /** 31/12/2026 · La liquidación del período anterior que falta pagar. */
+  sinPagar: { mes: string; importe: number; cerrada: boolean; estimado: boolean } | null;
   fijoGenerado: number;
   bono: number;
   adicionalKm: number;
@@ -32,6 +37,8 @@ export interface AnalisisTope {
 
 const ESTADOS: readonly EstadoTope[] = ['ok', 'cerca', 'pasado', 'sin_datos'];
 
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
 const num = (v: unknown): number => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
   return Number.isFinite(n) ? n : 0;
@@ -43,6 +50,7 @@ export function parsearAnalisisTope(v: unknown): AnalisisTope | null {
   const estado = ESTADOS.find((e) => e === o.estado);
   if (!estado) return null;
   const pide = typeof o.pide === 'object' && o.pide !== null ? (o.pide as Record<string, unknown>) : null;
+  const liq = typeof o.liquidacion_sin_pagar === 'object' && o.liquidacion_sin_pagar !== null ? (o.liquidacion_sin_pagar as Record<string, unknown>) : null;
   const usado = o.usado_pct === null || o.usado_pct === undefined ? null : num(o.usado_pct);
   return {
     estado,
@@ -50,6 +58,15 @@ export function parsearAnalisisTope(v: unknown): AnalisisTope | null {
     textoChofer: typeof o.texto_chofer === 'string' && o.texto_chofer.trim() !== '' ? o.texto_chofer : null,
     generado: num(o.generado),
     enMano: num(o.en_mano),
+    enManoPeriodo: o.en_mano_periodo === null || o.en_mano_periodo === undefined ? num(o.en_mano) : num(o.en_mano_periodo),
+    sinPagar: liq
+      ? {
+          mes: MESES[Number(String(liq.periodo ?? '').slice(5, 7)) - 1] ?? 'anterior',
+          importe: num(liq.importe_clp),
+          cerrada: liq.estado === 'aprobada',
+          estimado: liq.estimado === true,
+        }
+      : null,
     fijoGenerado: num(o.fijo_generado),
     bono: num(o.bono),
     adicionalKm: num(o.adicional_km),
@@ -79,7 +96,7 @@ export function parsearAnalisisDePedidos(v: unknown): Record<number, AnalisisTop
   return r;
 }
 
-/** Qué parte de lo generado en mano ya está comprometida (0 a 100, para la barra). */
+/** Qué parte de lo que le queda por cobrar en mano ya está comprometida (0 a 100, para la barra). */
 export function porcentajeBarra(a: AnalisisTope): number {
   if (a.usadoPct !== null) return Math.min(Math.max(a.usadoPct, 0), 100);
   return a.enMano > 0 ? Math.min(Math.round((Math.max(a.comprometidoClp, 0) / a.enMano) * 100), 100) : 0;

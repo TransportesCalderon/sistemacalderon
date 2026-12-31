@@ -76,7 +76,9 @@ const desdeGasto = (g: Gasto): Form => ({
 export function GastoFicha({ id, compraId = null }: { id: number | null; compraId?: number | null }) {
   const { zonaHoraria } = useSesion();
   const router = useRouter();
-  const puede = useCan('finanzas.gastos:editar');
+  const puede = useCan('finanzas.carga_gastos:editar');
+  // «Contado» registra el pago: solo quien puede pagar (Gerencia carga el gasto y Finanzas lo paga)
+  const puedePagar = useCan('finanzas.cobros_pagos:editar');
   const puedeAnular = useCan('finanzas.gastos:transicionar');
   const { data: g, isLoading, isError, error, refetch } = useGasto(id);
   const { data: plan } = usePlanCuentas();
@@ -125,7 +127,7 @@ export function GastoFicha({ id, compraId = null }: { id: number | null; compraI
     const enPesos = orden.moneda === 'CLP';
     const vence = new Date(Date.parse(`${hoy}T12:00:00Z`) + orden.pagoDias * 86_400_000).toISOString().slice(0, 10);
     setPrecargada(true);
-    setContado(orden.pagoDias === 0);
+    setContado(puedePagar && orden.pagoDias === 0);
     setF((x) => ({
       ...x,
       vence: orden.pagoDias > 0 ? vence : '',
@@ -139,7 +141,7 @@ export function GastoFicha({ id, compraId = null }: { id: number | null; compraI
       neto: enPesos ? String(Math.round(total / 1.19)) : '',
       total: enPesos ? '' : String(total),
     }));
-  }, [orden, precargada, hoy]);
+  }, [orden, precargada, hoy, puedePagar]);
 
   if (id && isLoading) return <Cargando texto="Abriendo el gasto…" />;
   if (id && (isError || !g)) return <ErrorLectura texto="No se pudo abrir el gasto." onReintentar={() => void refetch()} error={error} />;
@@ -300,7 +302,10 @@ export function GastoFicha({ id, compraId = null }: { id: number | null; compraI
           </fieldset>
 
           {/* Migración 406: forma de pago del gasto nuevo */}
-          {!g && editable && (
+          {!g && editable && !puedePagar && (
+            <p className="rounded-lg border border-borde p-3 text-sm text-tinta-suave">Queda por pagar en la cuenta del proveedor: el pago lo registra Finanzas.</p>
+          )}
+          {!g && editable && puedePagar && (
             <div className="space-y-3 rounded-lg border border-borde p-3">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-medium text-tinta">Forma de pago</span>

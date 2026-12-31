@@ -44,7 +44,7 @@ export const guardarCuentaContable = createAction({
   invalida: () => RUTAS,
 });
 export const guardarProveedorRapido = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: proveedorSchema,
   handler: (d, { db }) => repo(db).guardarProveedor(d),
   invalida: () => RUTAS,
@@ -55,8 +55,9 @@ export const guardarCuentaDinero = createAction({
   handler: (d, { db }) => repo(db).guardarCuentaDinero(d),
   invalida: () => RUTAS,
 });
+// 31/12/2026: también Gerencia; con pago al contado la base sigue pidiendo Finanzas o TI
 export const guardarGasto = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: gastoSchema,
   handler: (d, { db }) => repo(db).guardarGasto(d),
   invalida: () => RUTAS,

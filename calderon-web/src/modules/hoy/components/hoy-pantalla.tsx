@@ -41,7 +41,7 @@ const ATAJOS: readonly Atajo[] = [
   { href: '/combustible/cargas/nueva', etiqueta: 'Carga', icono: Fuel, permiso: 'combustible.cargas:editar' },
   { href: '/combustible/movimientos/nuevo', etiqueta: 'Movimiento', icono: ArrowRightLeft, permiso: 'combustible.movimientos:editar' },
   { href: '/operacion/operaciones?nueva=1', etiqueta: 'Operación', icono: Truck, permiso: 'operacion.servicios:editar' },
-  { href: '/finanzas/gastos/nuevo', etiqueta: 'Gasto', icono: Receipt, permiso: 'finanzas.gastos:editar' },
+  { href: '/finanzas/gastos/nuevo', etiqueta: 'Gasto', icono: Receipt, permiso: 'finanzas.carga_gastos:editar' },
 ];
 
 /**

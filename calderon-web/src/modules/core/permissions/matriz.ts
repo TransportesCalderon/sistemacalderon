@@ -132,6 +132,8 @@ export const PANTALLAS = {
   // Migración 73: finanzas y contabilidad (Chile, pesos). Cargan Finanzas y TI; ven Gerencia y Auditoría.
   'finanzas.resumen':        { etiqueta: 'Resumen financiero (tablero)', fila: ['L', '—', '—', '—', '—', '—', '—', 'E A', 'E A', 'L', '—', '—', '—'] },
   'finanzas.gastos':         { etiqueta: 'Gastos y gastos fijos', fila: ['L', '—', '—', '—', '—', '—', '—', 'E A', 'E A', 'L', '—', '—', '—'] },
+  // 31/12/2026: cargar gastos y compras; también Gerencia. No incluye pagar, anular, gastos fijos ni bancos (finanzas.gastos y las otras).
+  'finanzas.carga_gastos':   { etiqueta: 'Cargar gastos y compras', fila: ['E', '—', '—', '—', '—', '—', '—', 'E A', 'E A', '—', '—', '—', '—'] },
   'finanzas.cobros_pagos':   { etiqueta: 'Cobros y pagos', fila: ['L', '—', '—', '—', '—', '—', '—', 'E A', 'E A', 'L', '—', '—', '—'] },
   'finanzas.bancos':         { etiqueta: 'Bancos, cajas y cartola', fila: ['L', '—', '—', '—', '—', '—', '—', 'E A', 'E A', 'L', '—', '—', '—'] },
   'finanzas.informes':       { etiqueta: 'Estado de resultados, flujo de caja y libro diario', fila: ['L', '—', '—', '—', '—', '—', '—', 'E A', 'E A', 'L', '—', '—', '—'] },

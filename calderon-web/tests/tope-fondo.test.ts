@@ -24,6 +24,11 @@ describe('tope de los pedidos de dinero', () => {
     expect(a.monedasSinCambio).toEqual(['EUR']);
     expect(porcentajeBarra({ ...a, usadoPct: 140 })).toBe(100);
   });
+  it('31/12/2026: la liquidación anterior sin pagar', () => {
+    expect(parsearAnalisisTope(BASE)).toMatchObject({ enManoPeriodo: 184000, sinPagar: null });
+    const a = parsearAnalisisTope({ ...BASE, en_mano: 971484, en_mano_periodo: 71484, liquidacion_sin_pagar: { periodo: '2026-12-01', estado: 'aprobada', estimado: false, importe_clp: 900000 } })!;
+    expect(a).toMatchObject({ enMano: 971484, enManoPeriodo: 71484, sinPagar: { mes: 'diciembre', importe: 900000, cerrada: true, estimado: false } });
+  });
   it('lo que no es un análisis queda afuera (control apagado = null)', () => {
     expect(parsearAnalisisTope(null)).toBeNull();
     expect(parsearAnalisisTope({ estado: 'raro' })).toBeNull();

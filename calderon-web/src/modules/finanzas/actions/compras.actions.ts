@@ -15,7 +15,7 @@ const texto = (max: number) => z.string().trim().max(max).nullable();
 const RUTAS = { paths: ['/finanzas/gastos'] };
 
 export const guardarPedidoCompra = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: z.object({
     id: id.nullable(),
     version: z.number().int().nullable(),
@@ -29,7 +29,7 @@ export const guardarPedidoCompra = createAction({
 });
 
 export const guardarCotizacionCompra = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: z.object({
     id: id.nullable(),
     pedidoId: id,
@@ -53,14 +53,14 @@ export const guardarCotizacionCompra = createAction({
 });
 
 export const anularCotizacionCompra = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: z.object({ id, motivo: z.string().trim().min(1, 'Escribí el motivo.').max(500) }),
   handler: (d, { db }) => comprasRepository(db).anularCotizacion(d.id, d.motivo),
   invalida: () => RUTAS,
 });
 
 export const elevarPedidoCompra = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: z.object({ id, nota: texto(1000) }),
   handler: (d, { db }) => comprasRepository(db).elevar(d.id, d.nota),
   invalida: () => RUTAS,
@@ -80,14 +80,14 @@ export const resolverPedidoCompra = createAction({
 });
 
 export const unirFacturaCompra = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: z.object({ ordenId: id, gastoId: id }),
   handler: (d, { db }) => comprasRepository(db).unirFactura(d.ordenId, d.gastoId),
   invalida: () => RUTAS,
 });
 
 export const anularPedidoCompra = createAction({
-  permiso: 'finanzas.gastos:editar',
+  permiso: 'finanzas.carga_gastos:editar',
   schema: z.object({ id, motivo: z.string().trim().min(1, 'Escribí el motivo.').max(500) }),
   handler: (d, { db }) => comprasRepository(db).anularPedido(d.id, d.motivo),
   invalida: () => RUTAS,

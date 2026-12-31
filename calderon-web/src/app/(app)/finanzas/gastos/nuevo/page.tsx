@@ -8,6 +8,6 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 /** Finanzas › Gastos › nuevo (migración 73). Con ?compra=<pedido>, la factura de esa orden de compra (30/12/2026). */
 export default async function Pagina({ searchParams }: Props) {
-  await requirePermiso('finanzas.gastos:editar');
+  await requirePermiso('finanzas.carga_gastos:editar');
   return <GastoFicha id={null} compraId={Number((await searchParams).compra) || null} />;
 }

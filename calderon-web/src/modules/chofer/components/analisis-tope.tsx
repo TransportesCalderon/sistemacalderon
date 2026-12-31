@@ -5,6 +5,7 @@ import { cn } from '@/shared/lib/cn';
 import { porcentajeBarra, type AnalisisTope } from '../domain/tope-fondo';
 
 /**
+ * 31/12/2026: cuenta también la liquidación del período anterior, si falta pagarla.
  * Migración 386 · «Análisis de Iris»: lo que el chofer lleva generado de sueldo en mano este período contra lo que
  * tiene sin rendir, sus pedidos sin cobrar y lo que pide. La base hace la cuenta y frena; acá solo se muestra.
  */
@@ -37,7 +38,7 @@ export function AnalisisTopeFondo({ a, para, compacto = false }: { a: AnalisisTo
         <div
           className="relative h-2 overflow-hidden rounded-full bg-borde/60"
           role="meter"
-          aria-label="Parte de lo generado en mano ya comprometida"
+          aria-label="Parte de lo que queda por cobrar en mano ya comprometida"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
@@ -46,12 +47,19 @@ export function AnalisisTopeFondo({ a, para, compacto = false }: { a: AnalisisTo
           <div className="absolute inset-y-0 w-px bg-tinta/40" style={{ left: `${a.avisoPct}%` }} title={`Aviso al ${a.avisoPct} %`} />
         </div>
         <p className="text-xs text-tinta-suave tabular-nums">
-          {a.usadoPct ?? pct} % de lo generado en mano{a.usadoPct !== null && a.usadoPct > 100 ? ' (pasado)' : ''} · aviso al {a.avisoPct} %
+          {a.usadoPct ?? pct} % de lo {a.sinPagar ? 'que le queda por cobrar' : 'generado'} en mano{a.usadoPct !== null && a.usadoPct > 100 ? ' (pasado)' : ''} · aviso al {a.avisoPct} %
         </p>
       </div>
       {!compacto && (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
-          <Dato t="Generado en mano" v={clp(a.enMano)} nota={`de ${clp(a.generado)}, menos ${a.descuentoPct} %`} />
+        <dl className={cn('grid grid-cols-2 gap-x-4 gap-y-1 text-xs', a.sinPagar ? 'sm:grid-cols-5' : 'sm:grid-cols-4')}>
+          <Dato t={a.sinPagar ? 'Generado este período' : 'Generado en mano'} v={clp(a.enManoPeriodo)} nota={`de ${clp(a.generado)}, menos ${a.descuentoPct} %`} />
+          {a.sinPagar && (
+            <Dato
+              t={`Liquidación de ${a.sinPagar.mes}`}
+              v={clp(a.sinPagar.importe)}
+              nota={a.sinPagar.cerrada ? 'cerrada, sin pagar' : a.sinPagar.estimado ? 'en preparación, estimado' : 'en preparación'}
+            />
+          )}
           <Dato t="Sin rendir" v={clp(a.sinRendirClp)} />
           <Dato t={para === 'chofer' ? 'Pedidos sin cobrar' : 'Otros pedidos abiertos'} v={clp(a.pedidosAbiertosClp)} />
           {a.pideClp > 0 ? <Dato t="Este pedido" v={clp(a.pideClp)} /> : <Dato t="Puede pedir hasta" v={clp(a.puedePedirHastaClp)} />}

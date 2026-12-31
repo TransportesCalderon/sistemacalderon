@@ -21,7 +21,7 @@ import { ChipSituacion, fecha } from './comun';
  * proveedor, y pagarle, está en un solo lugar: Cobros y pagos › Por pagar.
  */
 export function GastosPantalla() {
-  const puede = useCan('finanzas.gastos:editar');
+  const puede = useCan('finanzas.carga_gastos:editar');
   const [estado, setEstado] = useState<string>('');
   const [texto, setTexto] = useState('');
   const [desde, setDesde] = useState('');

@@ -69,6 +69,13 @@ describe('matriz de permisos (especificación §16)', () => {
     expect(alcanceDe(permisosDe(['chofer', 'base_mendoza'], agregado), 'chofer.mi_carga:editar')).toBe('propio');
   });
 
+  it('31/12/2026: Gerencia carga gastos y compras, pero no paga, no anula ni toca bancos', () => {
+    const p = permisosDe(['gerencia'], agregado);
+    expect(can(p, 'finanzas.carga_gastos:editar')).toBe(true);
+    for (const x of ['finanzas.gastos:editar', 'finanzas.gastos:transicionar', 'finanzas.cobros_pagos:editar', 'finanzas.bancos:editar'] as const) expect(can(p, x), x).toBe(false);
+    for (const rol of ['finanzas', 'ti'] as const) expect(can(permisosDe([rol], agregado), 'finanzas.carga_gastos:editar'), rol).toBe(true);
+    for (const rol of ['operaciones', 'auditor', 'chofer', 'rrhh'] as const) expect(can(permisosDe([rol], agregado), 'finanzas.carga_gastos:ver'), rol).toBe(false);
+  });
   it('gerencia ve alertas solo si el parámetro está en detalle', () => {
     expect(can(permisosDe(['gerencia'], agregado), 'anomalias.alertas:ver')).toBe(false);
     expect(can(permisosDe(['gerencia'], detalle), 'anomalias.alertas:ver')).toBe(true);
