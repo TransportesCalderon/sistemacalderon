@@ -13,6 +13,7 @@ import {
   conciliar,
   conciliarConRecibo,
   cambiarBanco,
+  conciliarVarios,
   crearDesdeLinea,
   desconciliar,
   generarGastosFijos,
@@ -133,6 +134,8 @@ export const useRecibosParaLinea = (lineaId: number, enabled: boolean) =>
 export const useCambiarBanco = () => useEscritura(cambiarBanco);
 export const useSinCartola = (cuenta: number, enabled: boolean) =>
   useQuery({ queryKey: [...CLAVE, 'sin-cartola', cuenta], queryFn: () => repo().sinCartola(cuenta), enabled, retry: false });
+// 31/12/2026: varias líneas del banco con varios pagos
+export const useConciliarVarios = () => useEscritura(conciliarVarios);
 export const useDesconciliar = () => useEscritura(desconciliar);
 export const useIgnorarLinea = () => useEscritura(ignorarLinea);
 export const useCrearDesdeLinea = () => useEscritura(crearDesdeLinea);

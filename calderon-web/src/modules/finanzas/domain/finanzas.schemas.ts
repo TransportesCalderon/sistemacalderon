@@ -163,6 +163,12 @@ export const cambiarBancoSchema = z.object({
     .min(1, 'Elegí al menos un movimiento.')
     .max(200, 'Hasta 200 movimientos por vez.'),
 });
+// 31/12/2026: varias líneas del banco con varios pagos que suman lo mismo
+export const conciliarVariosSchema = z.object({
+  cuentaId: id,
+  lineas: z.array(id).min(1, 'Marcá las líneas del banco.').max(20, 'Hasta 20 líneas por vez.'),
+  movimientos: z.array(id).min(1, 'Marcá los pagos.').max(20, 'Hasta 20 pagos por vez.'),
+});
 export const lineaSchema = z.object({ lineaId: id });
 export const ignorarSchema = z.object({ lineaId: id, ignorar: z.boolean() });
 export const crearDesdeLineaSchema = z.object({

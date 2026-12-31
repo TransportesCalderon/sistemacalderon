@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/cn';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CONTROL_FILTRO } from '@/shared/ui/clases';
 import { dinero, type CuentaDinero } from '../domain/finanzas.types';
 import { cambiosSeguros, cambioDe, propuesta, type CambioDeBanco, type MovimientoSinCartola } from '../domain/sin-cartola';
-import { useCambiarBanco, useCuentasDinero, useSinCartola } from '../queries/hooks';
+import { useCambiarBanco, useCuentasDinero, useMovimientos, useSinCartola } from '../queries/hooks';
 import { fecha } from './comun';
 
 const POR_PAGINA = 8;
@@ -23,6 +23,9 @@ export function SinCartola({ cuenta }: { cuenta: CuentaDinero }) {
   const { data, isLoading, isError, error: errorLectura, refetch } = useSinCartola(cuenta.id, cuenta.tipo === 'banco' && !cuenta.deAjuste);
   const { data: cuentas } = useCuentasDinero();
   const cambiar = useCambiarBanco();
+  // 31/12/2026: lo registrado después de la última línea importada no se puede buscar todavía (antes no se decía)
+  const { data: movs } = useMovimientos(cuenta.id, null, null);
+  const posteriores = (movs ?? []).filter((m) => m.estado === 'vigente' && !m.conciliado && cuenta.cartolaFecha !== null && m.fecha > cuenta.cartolaFecha);
   const [elegidos, setElegidos] = useState<Record<number, string>>({});
   const [pagina, setPagina] = useState(0);
   const [error, setError] = useState<ErrorAccion | null>(null);
@@ -68,7 +71,28 @@ export function SinCartola({ cuenta }: { cuenta: CuentaDinero }) {
       </p>
       {error && <ErrorBase error={error} />}
       {aviso && <p className="text-sm text-exito">{aviso}</p>}
-      {lista.length === 0 && <Vacio icono={<Check className="size-6" />} texto="Todo lo registrado en este banco está en su cartola." />}
+      {posteriores.length > 0 && (
+        <div className="space-y-1 rounded-md bg-alerta-suave p-3 text-sm text-tinta">
+          <p>
+            {posteriores.length === 1 ? 'Hay 1 movimiento' : `Hay ${posteriores.length} movimientos`} con fecha posterior a la cartola, que llega al {fecha(cuenta.cartolaFecha)}. Importá la
+            cartola nueva; o, si ya salieron del banco, unilos en «Líneas por conciliar» (podés marcar varias líneas).
+          </p>
+          <ul className="text-xs text-tinta-suave">
+            {posteriores.slice(0, 8).map((m) => (
+              <li key={m.id}>
+                {fecha(m.fecha)} · {m.numero} · {dinero(m.monto, cuenta.moneda)} · {m.detalle}
+              </li>
+            ))}
+            {posteriores.length > 8 && <li>y {posteriores.length - 8} más</li>}
+          </ul>
+        </div>
+      )}
+      {lista.length === 0 && (
+        <Vacio
+          icono={<Check className="size-6" />}
+          texto={cuenta.cartolaFecha ? `Todo lo registrado hasta el ${fecha(cuenta.cartolaFecha)} está en la cartola.` : 'Todo lo registrado en este banco está en su cartola.'}
+        />
+      )}
       {juntos.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-borde p-3 text-sm">
           <span className="text-tinta">

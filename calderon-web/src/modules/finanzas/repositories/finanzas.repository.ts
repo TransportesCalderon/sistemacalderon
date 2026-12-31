@@ -303,6 +303,10 @@ export const finanzasRepository = (db: Db) => {
     async cambiarBanco(items: CambioDeBanco[]) {
       await leer(fin().rpc('fn_cambiar_banco', { p_items: items as unknown as Json }));
     },
+    // 31/12/2026: varias líneas del banco con varios pagos que suman lo mismo
+    async conciliarVarios(cuenta: number, lineas: number[], movimientos: number[]) {
+      await leer(fin().rpc('fn_conciliar_varios', { p_cuenta: cuenta, p_lineas: lineas, p_movimientos: movimientos }));
+    },
     async desconciliar(linea: number) {
       await leer(fin().rpc('fn_desconciliar', { p_linea: linea }));
     },

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check, EyeOff, FileSpreadsheet, LoaderCircle, Undo2, Upload } from 'lucide-react';
 import { TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
@@ -40,7 +40,9 @@ import {
 } from '../queries/hooks';
 import { cuentaDeGastosBancarios } from '../domain/recibo-linea';
 import { fecha, OpcionesCuentas } from './comun';
+import { unionPosible } from '../domain/union';
 import { SinCartola } from './sin-cartola';
+import { UnirVarias } from './unir-varias';
 
 /**
  * Bancos › cuenta: importar la cartola y conciliar cada línea.
@@ -175,8 +177,8 @@ function UltimosMovimientos({ cuenta, onSinCartola }: { cuenta: CuentaDinero; on
                     <span>{m.numero}</span>
                     {cuenta.tipo === 'banco' && cuenta.cartolaFecha !== null && !m.conciliado && (
                       <>
-                        <Chip tono="alerta">No está en la cartola</Chip>
-                        {onSinCartola && (
+                        <Chip tono="alerta">{m.fecha > cuenta.cartolaFecha ? 'Posterior a la cartola' : 'No está en la cartola'}</Chip>
+                        {onSinCartola && m.fecha <= cuenta.cartolaFecha && (
                           <button type="button" className="font-medium text-marca hover:underline" onClick={onSinCartola}>
                             Buscar en otro banco
                           </button>
@@ -372,17 +374,58 @@ function Importar({ cuenta }: { cuenta: CuentaDinero }) {
 function Lineas({ cuenta, todas }: { cuenta: CuentaDinero; todas: boolean }) {
   const { data, isLoading, isError, error, refetch } = useCartola(cuenta.id, !todas);
   const [err, setErr] = useState<ErrorAccion | null>(null);
+  // 31/12/2026: marcar varias líneas y unirlas con varios pagos que suman lo mismo
+  const puede = useCan('finanzas.bancos:editar') && cuenta.tipo === 'banco';
+  const [marcadas, setMarcadas] = useState<number[]>([]);
+  const { data: movs } = useMovimientos(cuenta.id, null, null);
+  const sueltos = useMemo(
+    () => (movs ?? []).filter((m) => m.estado === 'vigente' && !m.conciliado && m.tipo !== 'transferencia').sort((a, b) => b.fecha.localeCompare(a.fecha)),
+    [movs],
+  );
+  const propuesta = useMemo(() => {
+    const libres = (data ?? []).filter((l) => !l.movimientoId && !l.ignorada && !l.sugerencias.some((s) => s.clase === 'movimiento'));
+    return puede ? unionPosible(libres, sueltos) : null;
+  }, [data, sueltos, puede]);
   if (isLoading) return <Cargando texto="Leyendo la cartola…" />;
   if (isError || !data) return <ErrorLectura texto="No se pudo leer la cartola." onReintentar={() => void refetch()} error={error} />;
   if (data.length === 0)
     return <Vacio icono={<Check className="size-6" />} texto={todas ? 'Todavía no hay cartola importada.' : 'No queda nada por conciliar.'} />;
+  const lineasMarcadas = data.filter((l) => marcadas.includes(l.id) && !l.movimientoId && !l.ignorada);
   return (
     <div className="space-y-3">
       <ErrorBase error={err} />
+      {puede && lineasMarcadas.length > 0 ? (
+        <UnirVarias
+          key={lineasMarcadas.map((l) => l.id).join('-')}
+          cuenta={cuenta}
+          lineas={lineasMarcadas}
+          movs={sueltos}
+          onSacar={() => setMarcadas([])}
+          onListo={() => setMarcadas([])}
+        />
+      ) : propuesta ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-marca/40 bg-marca/5 p-3 text-sm text-tinta">
+          <span>
+            {propuesta.lineas.length === 1 ? '1 línea suma' : `${propuesta.lineas.length} líneas suman`} lo mismo que{' '}
+            {propuesta.movimientos.length === 1 ? '1 movimiento registrado' : `${propuesta.movimientos.length} movimientos registrados`}:{' '}
+            {propuesta.movimientos.map((m) => m.numero).join(' y ')}.
+          </span>
+          <button type="button" className={cn(BOTON_PRIMARIO, 'h-8 px-3 text-xs')} onClick={() => setMarcadas(propuesta.lineas.map((l) => l.id))}>
+            Revisar y unir
+          </button>
+        </div>
+      ) : puede && sueltos.length > 0 ? (
+        <p className="text-xs text-tinta-suave">¿Un pago salió en varias transferencias, o una transferencia pagó varias cosas? Marcá las líneas y uní.</p>
+      ) : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] text-sm">
           <thead className="border-y border-borde bg-fondo">
             <tr>
+              {puede && (
+                <th className={TH}>
+                  <span className="sr-only">Marcar</span>
+                </th>
+              )}
               <th className={TH}>Fecha</th>
               <th className={TH}>Descripción</th>
               <th className={cn(TH, 'text-right')}>Monto</th>
@@ -391,7 +434,14 @@ function Lineas({ cuenta, todas }: { cuenta: CuentaDinero; todas: boolean }) {
           </thead>
           <tbody className="divide-y divide-borde">
             {data.map((l) => (
-              <FilaLinea key={l.id} l={l} cuenta={cuenta} onError={setErr} />
+              <FilaLinea
+                key={l.id}
+                l={l}
+                cuenta={cuenta}
+                onError={setErr}
+                marcada={puede ? marcadas.includes(l.id) : null}
+                onMarcar={(si) => setMarcadas((x) => (si ? [...x, l.id] : x.filter((y) => y !== l.id)))}
+              />
             ))}
           </tbody>
         </table>
@@ -400,7 +450,19 @@ function Lineas({ cuenta, todas }: { cuenta: CuentaDinero; todas: boolean }) {
   );
 }
 
-function FilaLinea({ l, cuenta, onError }: { l: LineaCartola; cuenta: CuentaDinero; onError: (e: ErrorAccion | null) => void }) {
+function FilaLinea({
+  l,
+  cuenta,
+  onError,
+  marcada,
+  onMarcar,
+}: {
+  l: LineaCartola;
+  cuenta: CuentaDinero;
+  onError: (e: ErrorAccion | null) => void;
+  marcada: boolean | null;
+  onMarcar: (si: boolean) => void;
+}) {
   const puede = useCan('finanzas.bancos:editar');
   const conciliar = useConciliar();
   const crear = useCrearDesdeLinea();
@@ -416,7 +478,20 @@ function FilaLinea({ l, cuenta, onError }: { l: LineaCartola; cuenta: CuentaDine
   const base = { facturaId: null, gastoId: null, cuentaId: null, destinoId: null, montoDestino: null, descripcion: null };
 
   return (
-    <tr className={cn(l.ignorada && 'text-tinta-suave')}>
+    <tr className={cn(l.ignorada && 'text-tinta-suave', marcada && 'bg-marca/5')}>
+      {marcada !== null && (
+        <td className={TD}>
+          {!l.movimientoId && !l.ignorada && (
+            <input
+              type="checkbox"
+              className="size-4 accent-marca"
+              checked={marcada}
+              onChange={(e) => onMarcar(e.target.checked)}
+              aria-label={`Marcar la línea del ${fecha(l.fecha)} por ${dinero(l.monto, cuenta.moneda)}`}
+            />
+          )}
+        </td>
+      )}
       <td className={cn(TD, 'tabular-nums')}>{fecha(l.fecha)}</td>
       <td className={TD}>
         {l.descripcion}

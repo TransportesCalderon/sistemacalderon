@@ -1917,6 +1917,7 @@ export type Database = {
       // 30/12/2026: movimientos que salieron de otro banco
       fn_movimientos_sin_cartola: { Args: { p_cuenta: number }; Returns: Json };
       fn_cambiar_banco: { Args: { p_items: Json }; Returns: Json };
+      fn_conciliar_varios: { Args: { p_cuenta: number; p_lineas: number[]; p_movimientos: number[] }; Returns: Json };
       fn_desconciliar: { Args: { p_linea: number }; Returns: undefined };
       fn_ignorar_linea: { Args: { p_linea: number; p_ignorar: boolean }; Returns: undefined };
       fn_crear_desde_linea: { Args: { p_linea: number; p_datos: Json }; Returns: number };
