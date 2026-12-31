@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorVelocidad, horasTexto, indiceEn, parsearRecorrido, posicionEn } from '@/modules/telemetria/domain/recorrido';
+import { colorVelocidad, horasTexto, indiceEn, parsearRecorrido, perfilVelocidad, posicionEn, puntoCercano } from '@/modules/telemetria/domain/recorrido';
 
 const r = parsearRecorrido({
   camion_id: 10,
@@ -28,6 +28,16 @@ describe('recorrido', () => {
     const p = posicionEn(r.puntos, 1200)!;
     expect(p.lat).toBeCloseTo(-33.2, 5);
     expect(posicionEn(r.puntos, 5000)!.lat).toBe(-33.3);
+  });
+  it('la velocidad a lo largo del recorrido y en un lugar del mapa', () => {
+    // 300 s en 3 barras de 100 s: detenido, a 50 (dura hasta la lectura siguiente) y a 80
+    expect(perfilVelocidad(r.puntos, 3)).toEqual([0, 50, 80]);
+    // Un hueco de más de 30 min queda sin datos
+    const p = [r.puntos[1]!, { ...r.puntos[2]!, t: 1100 + 4000 }];
+    expect(perfilVelocidad(p, 4)).toEqual([50, null, null, 80]);
+    expect(perfilVelocidad([], 2)).toEqual([null, null]);
+    expect(puntoCercano(r.puntos, -33.11, -70.09)?.velocidad).toBe(50);
+    expect(puntoCercano([], 0, 0)).toBeNull();
   });
   it('colores y horas', () => {
     expect(colorVelocidad(0)).toBe('#9ca3af');

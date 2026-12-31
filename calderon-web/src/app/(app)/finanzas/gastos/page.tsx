@@ -11,5 +11,5 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function Pagina({ searchParams }: Props) {
   await requirePermiso('finanzas.gastos:ver');
   const sp = await searchParams;
-  return sp.vista === 'compras' ? <ComprasPantalla /> : <GastosPantalla />;
+  return sp.vista === 'compras' ? <ComprasPantalla pedidoInicial={Number(sp.pedido) || null} /> : <GastosPantalla />;
 }

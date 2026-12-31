@@ -33,6 +33,7 @@ import {
   usePagarConRecargos, useRegistrarMovimiento,
   useCruzarRemitos,
 } from '../queries/hooks';
+import { usePedidoCompra, useUnirFacturaCompra } from '../queries/compras.hooks';
 import { fecha, MONEDAS, OpcionesCuentas } from './comun';
 import { TrazaContable } from './traza';
 
@@ -72,7 +73,7 @@ const desdeGasto = (g: Gasto): Form => ({
 });
 
 /** Finanzas › Gastos › nuevo o ficha: el documento, sus pagos y el asiento que armó el sistema. */
-export function GastoFicha({ id }: { id: number | null }) {
+export function GastoFicha({ id, compraId = null }: { id: number | null; compraId?: number | null }) {
   const { zonaHoraria } = useSesion();
   const router = useRouter();
   const puede = useCan('finanzas.gastos:editar');
@@ -113,6 +114,32 @@ export function GastoFicha({ id }: { id: number | null }) {
   useEffect(() => {
     if (g) setF(desdeGasto(g));
   }, [g]);
+  // 30/12/2026: la factura de una orden de compra viene completa con lo que se aprobó y queda unida a la orden
+  const { data: compra } = usePedidoCompra(id ? null : compraId);
+  const unir = useUnirFacturaCompra();
+  const orden = compra?.orden && !compra.orden.anulada && !compra.orden.factura && compra.orden.proveedorId !== null ? compra.orden : null;
+  const [precargada, setPrecargada] = useState(false);
+  useEffect(() => {
+    if (!orden || precargada) return;
+    const total = orden.total + orden.flete;
+    const enPesos = orden.moneda === 'CLP';
+    const vence = new Date(Date.parse(`${hoy}T12:00:00Z`) + orden.pagoDias * 86_400_000).toISOString().slice(0, 10);
+    setPrecargada(true);
+    setContado(orden.pagoDias === 0);
+    setF((x) => ({
+      ...x,
+      vence: orden.pagoDias > 0 ? vence : '',
+      proveedorId: orden.proveedorId,
+      proveedorNombre: orden.proveedor,
+      // En pesos se supone factura con IVA (la cotización es con IVA incluido); en otra moneda, documento por el total
+      tipoDocumento: enPesos ? 'factura' : 'otro',
+      descripcion: `${orden.numero} · ${orden.descripcion ?? ''}`.slice(0, 200),
+      camionId: orden.camionId,
+      moneda: orden.moneda,
+      neto: enPesos ? String(Math.round(total / 1.19)) : '',
+      total: enPesos ? '' : String(total),
+    }));
+  }, [orden, precargada, hoy]);
 
   if (id && isLoading) return <Cargando texto="Abriendo el gasto…" />;
   if (id && (isError || !g)) return <ErrorLectura texto="No se pudo abrir el gasto." onReintentar={() => void refetch()} error={error} />;
@@ -152,8 +179,12 @@ export function GastoFicha({ id }: { id: number | null }) {
         devengado: f.devengado && f.devengado < f.fecha.slice(0, 7) ? f.devengado : null,
         pago: !g && contado ? { cuentaDineroId: pagoCuenta ?? 0, monto: pagoOtraMoneda ? pagoMonto : null } : null,
         ...(!g && remitos.length > 0 ? { cargas: remitos } : {}),
-      }).then((r) => {
-        if (r.ok && !g) router.replace(`/finanzas/gastos/${r.data}`);
+      }).then(async (r) => {
+        if (r.ok && !g) {
+          // Con orden de compra se vuelve al pedido: ahí se ve la factura unida (o se une a mano, si no se pudo)
+          if (orden) await unir.mutateAsync({ ordenId: orden.id, gastoId: Number(r.data) }).catch(() => undefined);
+          router.replace(orden ? `/analisis/gastos?vista=compras&pedido=${compraId}` : `/finanzas/gastos/${r.data}`);
+        }
         return r;
       }),
       () => undefined,
@@ -168,6 +199,12 @@ export function GastoFicha({ id }: { id: number | null }) {
         </Link>
       </div>
 
+      {orden && !g && (
+        <p className="rounded-lg border border-marca/30 bg-marca-suave p-3 text-sm text-tinta">
+          Factura de la orden de compra {orden.numero} · {orden.proveedor} · {dinero(orden.total + orden.flete, orden.moneda)}. Vino completa con lo aprobado: controlala
+          con la factura, poné el número y elegí la categoría.
+        </p>
+      )}
       {g?.estado === 'anulado' && (
         <p className="rounded-lg border border-borde bg-hover p-3 text-sm text-tinta-suave">Anulado: {g.motivo}</p>
       )}
@@ -340,8 +377,8 @@ export function GastoFicha({ id }: { id: number | null }) {
           <ErrorBase error={envio.error} onRecargar={() => void refetch()} />
           {editable && (
             <div className="flex flex-wrap gap-3">
-              <button type="submit" className={BOTON_PRIMARIO} disabled={guardar.isPending}>
-                {guardar.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} {g ? 'Guardar cambios' : `Guardar ${esFactura ? 'la factura' : 'el gasto'}${contado ? (esFactura ? ' pagada' : ' pagado') : ''}`}
+              <button type="submit" className={BOTON_PRIMARIO} disabled={guardar.isPending || unir.isPending}>
+                {guardar.isPending || unir.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />} {g ? 'Guardar cambios' : `Guardar ${esFactura ? 'la factura' : 'el gasto'}${contado ? (esFactura ? ' pagada' : ' pagado') : ''}`}
               </button>
               {g && puedeAnular && g.pagos.every((p) => p.estado === 'anulado') && (
                 <AccionConMotivo

@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { LayerGroup, Map as MapaLeaflet, CircleMarker } from 'leaflet';
+import type { LayerGroup, LeafletMouseEvent, Map as MapaLeaflet, CircleMarker } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Fuel, LoaderCircle, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { hoyEnZona, horaLocalAIso, isoAHoraLocal } from '@/shared/lib/fechas';
 import { formatearNumero } from '@/shared/lib/numeros';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO } from '@/shared/ui/clases';
-import { colorVelocidad, horasTexto, posicionEn, type Recorrido } from '../domain/recorrido';
+import { COLORES_VELOCIDAD, colorVelocidad, horasTexto, perfilVelocidad, posicionEn, puntoCercano, type PuntoRecorrido, type Recorrido } from '../domain/recorrido';
 import { useRecorrido } from '../queries/recorrido.hooks';
 
 const VELOCIDADES = [
@@ -175,6 +175,13 @@ function Contenido({ r, zona }: { r: Recorrido; zona: string }) {
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <div className="relative min-h-[300px] flex-1">
             <MapaRecorrido r={r} pos={pos} zona={zona} onIr={(seg) => setT(seg)} />
+            <ul className="pointer-events-none absolute bottom-2 left-2 z-[1000] flex flex-wrap gap-x-3 gap-y-1 rounded-md border border-borde bg-panel/95 px-2 py-1 text-xs text-tinta">
+              {COLORES_VELOCIDAD.map((c) => (
+                <li key={c.color} className="flex items-center gap-1">
+                  <span className="inline-block h-1.5 w-4 rounded-full" style={{ background: c.color }} /> {c.texto}
+                </li>
+              ))}
+            </ul>
           </div>
           <Lista r={r} zona={zona} onIr={(seg) => setT(seg)} />
         </div>
@@ -196,18 +203,22 @@ function Contenido({ r, zona }: { r: Recorrido; zona: string }) {
           <button type="button" className={cn(BOTON_SECUNDARIO, 'h-10 w-10 justify-center p-0')} aria-label="Volver al principio" onClick={() => { setJugando(false); setT(inicio); }}>
             <RotateCcw className="size-4" />
           </button>
-          <input
-            type="range"
-            className="min-w-[200px] flex-1 accent-marca"
-            min={inicio}
-            max={fin}
-            step={1}
-            value={Math.round(t)}
-            onChange={(e) => setT(Number(e.target.value))}
-            aria-label="Momento del recorrido"
-          />
-          <span className="w-36 text-sm text-tinta tabular-nums">
-            {horaCorta(t, zona)} · {pos ? `${Math.round(pos.velocidad)} km/h` : ''}
+          <div className="min-w-[200px] flex-1">
+            <PerfilVelocidad puntos={p} t={t} onIr={setT} />
+            <input
+              type="range"
+              className="block w-full accent-marca"
+              min={inicio}
+              max={fin}
+              step={1}
+              value={Math.round(t)}
+              onChange={(e) => setT(Number(e.target.value))}
+              aria-label="Momento del recorrido"
+            />
+          </div>
+          <span className="w-28 text-tinta tabular-nums">
+            <span className="block text-lg leading-tight font-semibold">{pos ? `${Math.round(pos.velocidad)} km/h` : '—'}</span>
+            <span className="block text-xs text-tinta-suave">{horaCorta(t, zona)}</span>
           </span>
           <select className="h-10 rounded-md border border-borde bg-panel px-2 text-sm text-tinta" value={vel} onChange={(e) => setVel(Number(e.target.value))} aria-label="Velocidad de reproducción">
             {VELOCIDADES.map((v) => (
@@ -219,6 +230,33 @@ function Contenido({ r, zona }: { r: Recorrido; zona: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+const BARRAS = 240;
+
+/** 31/12/2026 · La velocidad durante el recorrido, encima de la barra de tiempo. Tocar una parte lleva el camión a ese momento. */
+function PerfilVelocidad({ puntos, t, onIr }: { puntos: PuntoRecorrido[]; t: number; onIr: (seg: number) => void }) {
+  const barras = useMemo(() => perfilVelocidad(puntos, BARRAS), [puntos]);
+  const inicio = puntos[0]?.t ?? 0;
+  const fin = puntos[puntos.length - 1]?.t ?? 0;
+  const tope = Math.max(100, ...barras.map((b) => b ?? 0));
+  if (fin <= inicio) return null;
+  return (
+    <svg
+      viewBox={`0 0 ${BARRAS} 100`}
+      preserveAspectRatio="none"
+      className="block h-10 w-full cursor-pointer"
+      aria-hidden="true"
+      onClick={(e) => {
+        const c = e.currentTarget.getBoundingClientRect();
+        onIr(inicio + Math.min(1, Math.max(0, (e.clientX - c.left) / c.width)) * (fin - inicio));
+      }}
+    >
+      <rect width={BARRAS} height={100} fill="transparent" />
+      {barras.map((v, i) => (v === null ? null : <rect key={i} x={i} width={1} y={100 - Math.max(3, (v / tope) * 100)} height={Math.max(3, (v / tope) * 100)} fill={colorVelocidad(v)} />))}
+      <line x1={((t - inicio) / (fin - inicio)) * BARRAS} x2={((t - inicio) / (fin - inicio)) * BARRAS} y1={0} y2={100} className="stroke-tinta" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 
@@ -273,7 +311,7 @@ function Lista({ r, zona, onIr }: { r: Recorrido; zona: string; onIr: (seg: numb
   );
 }
 
-function MapaRecorrido({ r, pos, zona, onIr }: { r: Recorrido; pos: { lat: number; lng: number } | null; zona: string; onIr: (seg: number) => void }) {
+function MapaRecorrido({ r, pos, zona, onIr }: { r: Recorrido; pos: { lat: number; lng: number; velocidad: number } | null; zona: string; onIr: (seg: number) => void }) {
   const div = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapaLeaflet | null>(null);
   const capa = useRef<LayerGroup | null>(null);
@@ -329,6 +367,19 @@ function MapaRecorrido({ r, pos, zona, onIr }: { r: Recorrido; pos: { lat: numbe
         } else tramo.push([b.lat, b.lng]);
       }
       L.polyline(tramo, { color, weight: 5, opacity: 0.85 }).addTo(g);
+      // Una línea ancha e invisible encima: al pasar (o tocar) dice a cuánto iba y a qué hora; el clic lleva el camión ahí
+      const toque = L.polyline(p.map((x) => [x.lat, x.lng] as [number, number]), { color: '#000', weight: 18, opacity: 0 }).addTo(g);
+      toque.bindTooltip('', { sticky: true });
+      const enEseLugar = (e: LeafletMouseEvent) => {
+        const c = puntoCercano(p, e.latlng.lat, e.latlng.lng);
+        if (c) toque.setTooltipContent(`<strong>${Math.round(c.velocidad)} km/h</strong> · ${horaCorta(c.t, zona)}`);
+        return c;
+      };
+      toque.on('mousemove', enEseLugar);
+      toque.on('click', (e) => {
+        const c = enEseLugar(e);
+        if (c) onIrRef.current(c.t);
+      });
       const marca = (lat: number, lng: number, texto: string, fondo: string, titulo: string, seg: number) =>
         L.marker([lat, lng], {
           icon: L.divIcon({
@@ -361,8 +412,11 @@ function MapaRecorrido({ r, pos, zona, onIr }: { r: Recorrido; pos: { lat: numbe
       const g = capa.current;
       if (!g) return;
       if (!camion.current) {
-        camion.current = L.circleMarker([pos.lat, pos.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#111827', fillOpacity: 1 }).addTo(g);
+        camion.current = L.circleMarker([pos.lat, pos.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#111827', fillOpacity: 1 })
+          .bindTooltip('', { permanent: true, direction: 'right', offset: [10, 0] })
+          .addTo(g);
       } else camion.current.setLatLng([pos.lat, pos.lng]);
+      camion.current.setTooltipContent(`<strong>${Math.round(pos.velocidad)} km/h</strong>`);
       camion.current.bringToFront();
     });
   }, [listo, pos]);

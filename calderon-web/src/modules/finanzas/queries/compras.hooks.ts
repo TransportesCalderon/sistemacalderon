@@ -11,6 +11,7 @@ import {
   guardarCotizacionCompra,
   guardarPedidoCompra,
   resolverPedidoCompra,
+  unirFacturaCompra,
 } from '../actions/compras.actions';
 import { comprasRepository } from '../repositories/compras.repository';
 
@@ -29,4 +30,5 @@ export const useGuardarCotizacionCompra = () => useEscritura(guardarCotizacionCo
 export const useAnularCotizacionCompra = () => useEscritura(anularCotizacionCompra);
 export const useElevarPedidoCompra = () => useEscritura(elevarPedidoCompra);
 export const useResolverPedidoCompra = () => useEscritura(resolverPedidoCompra);
+export const useUnirFacturaCompra = () => useEscritura(unirFacturaCompra);
 export const useAnularPedidoCompra = () => useEscritura(anularPedidoCompra);

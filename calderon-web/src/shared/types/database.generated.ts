@@ -1878,6 +1878,7 @@ export type Database = {
       fn_anular_cotizacion_compra: { Args: { p_id: number; p_motivo: string }; Returns: undefined };
       fn_elevar_pedido_compra: { Args: { p_pedido: number; p_nota: string | null }; Returns: undefined };
       fn_resolver_pedido_compra: { Args: { p_pedido: number; p_accion: string; p_cotizacion: number | null; p_nota: string | null }; Returns: Json };
+      fn_unir_orden_compra: { Args: { p_orden: number; p_gasto: number }; Returns: undefined };
       fn_anular_pedido_compra: { Args: { p_pedido: number; p_motivo: string }; Returns: undefined };
       fn_registrar_compra_rodado: { Args: { p_datos: Json }; Returns: number };
       fn_anular_compra_rodado: { Args: { p_id: number; p_motivo: string }; Returns: undefined };

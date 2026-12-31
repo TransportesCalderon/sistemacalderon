@@ -79,6 +79,10 @@ export function comprasRepository(db: Db) {
     },
     resolver: async (pedidoId: number, accion: 'aprobar' | 'devolver' | 'rechazar', cotizacionId: number | null, nota: string | null) =>
       ok(await fin().rpc('fn_resolver_pedido_compra', { p_pedido: pedidoId, p_accion: accion, p_cotizacion: cotizacionId, p_nota: nota })),
+    /** 30/12/2026: la factura del proveedor con su orden de compra. */
+    unirFactura: async (ordenId: number, gastoId: number) => {
+      ok(await fin().rpc('fn_unir_orden_compra', { p_orden: ordenId, p_gasto: gastoId }));
+    },
     anularPedido: async (pedidoId: number, motivo: string) => {
       ok(await fin().rpc('fn_anular_pedido_compra', { p_pedido: pedidoId, p_motivo: motivo }));
     },

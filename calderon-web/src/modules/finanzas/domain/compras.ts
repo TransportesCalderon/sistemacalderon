@@ -20,6 +20,10 @@ export const ETIQUETA_ESTADO_COMPRA: Record<EstadoPedidoCompra, string> = {
   anulado: 'Anulado',
 };
 
+/** 30/12/2026: en qué paso está una compra aprobada. */
+export type PasoCompra = 'falta_factura' | 'por_pagar' | 'pagado';
+export const ETIQUETA_PASO_COMPRA: Record<PasoCompra, string> = { falta_factura: 'Falta la factura', por_pagar: 'Falta pagar', pagado: 'Pagado' };
+
 export interface PedidoCompraFila {
   id: number;
   numero: string;
@@ -33,6 +37,7 @@ export interface PedidoCompraFila {
   proveedorElegido: string | null;
   moneda: string | null;
   total: number | null;
+  paso: PasoCompra | null;
 }
 
 export function parsearPedidosCompra(raw: unknown): PedidoCompraFila[] {
@@ -49,6 +54,7 @@ export function parsearPedidosCompra(raw: unknown): PedidoCompraFila[] {
     proveedorElegido: txt(p.proveedor_elegido),
     moneda: txt(p.moneda),
     total: numONull(p.total),
+    paso: p.paso === 'falta_factura' || p.paso === 'por_pagar' || p.paso === 'pagado' ? p.paso : null,
   }));
 }
 
@@ -111,6 +117,13 @@ export interface OrdenCompra {
   entregaDias: number | null;
   pagoDias: number;
   anulada: boolean;
+  /** 30/12/2026: para seguir desde la orden (null si la base todavía no lo trae). */
+  proveedorId: number | null;
+  camionId: number | null;
+  descripcion: string | null;
+  factura: { id: number; numero: string; numeroDocumento: string | null; fecha: string; moneda: string; total: number; saldo: number } | null;
+  /** Facturas ya cargadas de ese proveedor que no son de ninguna orden. */
+  sinUnir: { id: number; numero: string; fecha: string; descripcion: string; moneda: string; total: number }[];
 }
 
 export interface PedidoCompra {
@@ -169,6 +182,7 @@ export function parsearComparacion(raw: unknown): Comparacion {
 export function parsearPedidoCompra(raw: unknown): PedidoCompra {
   const j = (raw ?? {}) as Obj;
   const o = j.orden && typeof j.orden === 'object' ? (j.orden as Obj) : null;
+  const fa = o?.factura && typeof o.factura === 'object' ? (o.factura as Obj) : null;
   return {
     id: num(j.id),
     numero: String(j.numero ?? ''),
@@ -222,6 +236,28 @@ export function parsearPedidoCompra(raw: unknown): PedidoCompra {
           entregaDias: numONull(o.entrega_dias),
           pagoDias: num(o.pago_dias),
           anulada: o.estado === 'anulada',
+          proveedorId: numONull(o.proveedor_id),
+          camionId: numONull(o.camion_id),
+          descripcion: txt(o.descripcion),
+          factura: fa
+            ? {
+                id: num(fa.id),
+                numero: String(fa.numero ?? ''),
+                numeroDocumento: txt(fa.numero_documento),
+                fecha: String(fa.fecha ?? ''),
+                moneda: String(fa.moneda ?? ''),
+                total: num(fa.total),
+                saldo: num(fa.saldo),
+              }
+            : null,
+          sinUnir: arr(o.sin_unir).map((g) => ({
+            id: num(g.id),
+            numero: String(g.numero ?? ''),
+            fecha: String(g.fecha ?? ''),
+            descripcion: String(g.descripcion ?? ''),
+            moneda: String(g.moneda ?? ''),
+            total: num(g.total),
+          })),
         }
       : null,
     puedoEditar: j.puedo_editar === true,

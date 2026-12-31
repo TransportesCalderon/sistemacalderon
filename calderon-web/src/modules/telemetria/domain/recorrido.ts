@@ -142,6 +142,52 @@ export function posicionEn(puntos: readonly PuntoRecorrido[], t: number): { lat:
   return { lat: a.lat + (b.lat - a.lat) * f, lng: a.lng + (b.lng - a.lng) * f, velocidad: a.velocidad, i };
 }
 
+/** Un hueco de más de 30 minutos entre lecturas: no se sabe a cuánto iba. */
+const HUECO_S = 1800;
+
+/** 31/12/2026 · La velocidad a lo largo del recorrido, en n barras parejas de tiempo (la más alta de cada una; null = sin datos). */
+export function perfilVelocidad(puntos: readonly PuntoRecorrido[], n: number): (number | null)[] {
+  const res: (number | null)[] = new Array<number | null>(n).fill(null);
+  const ini = puntos[0]?.t ?? 0;
+  const dura = (puntos[puntos.length - 1]?.t ?? 0) - ini;
+  if (dura <= 0) return res;
+  const barra = (t: number) => Math.min(n - 1, Math.floor(((t - ini) / dura) * n));
+  puntos.forEach((p, i) => {
+    const sig = puntos[i + 1];
+    const hasta = sig && sig.t - p.t <= HUECO_S ? barra(sig.t) : barra(p.t);
+    for (let b = barra(p.t); b <= hasta; b++) {
+      // La barra donde empieza la lectura siguiente es de esa lectura
+      if (b === hasta && b !== barra(p.t)) break;
+      res[b] = Math.max(res[b] ?? 0, p.velocidad);
+    }
+  });
+  return res;
+}
+
+/** La lectura más cercana a un lugar del mapa (para decir a cuánto iba ahí). */
+export function puntoCercano(puntos: readonly PuntoRecorrido[], lat: number, lng: number): PuntoRecorrido | null {
+  const k = Math.cos((lat * Math.PI) / 180);
+  let mejor: PuntoRecorrido | null = null;
+  let d = Infinity;
+  for (const p of puntos) {
+    const x = (p.lng - lng) * k;
+    const y = p.lat - lat;
+    const e = x * x + y * y;
+    if (e < d) {
+      d = e;
+      mejor = p;
+    }
+  }
+  return mejor;
+}
+
+export const COLORES_VELOCIDAD = [
+  { color: '#9ca3af', texto: 'Detenido' },
+  { color: '#16a34a', texto: 'Menos de 60' },
+  { color: '#2563eb', texto: '60 a 90' },
+  { color: '#dc2626', texto: 'Más de 90 km/h' },
+] as const;
+
 /** Color de la línea según la velocidad (como OptiFleet): detenido gris, lento verde, normal azul, rápido rojo. */
 export function colorVelocidad(kmh: number): string {
   if (kmh < 3) return '#9ca3af';

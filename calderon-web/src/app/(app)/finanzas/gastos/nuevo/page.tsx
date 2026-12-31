@@ -4,8 +4,10 @@ import { GastoFicha } from '@/modules/finanzas/components/gasto-ficha';
 
 export const metadata: Metadata = { title: 'Nueva factura o gasto' };
 
-/** Finanzas › Gastos › nuevo (migración 73). */
-export default async function Pagina() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** Finanzas › Gastos › nuevo (migración 73). Con ?compra=<pedido>, la factura de esa orden de compra (30/12/2026). */
+export default async function Pagina({ searchParams }: Props) {
   await requirePermiso('finanzas.gastos:editar');
-  return <GastoFicha id={null} />;
+  return <GastoFicha id={null} compraId={Number((await searchParams).compra) || null} />;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useState } from 'react';
+import Link from 'next/link';
 import { Check, FileText, LoaderCircle, Paperclip, Pencil, Plus, Send, ShoppingCart, Sparkles, Star, X } from 'lucide-react';
 import { TD, TH, useEnvio } from '@/modules/catalogos/components/comun';
 import { useProveedores } from '@/modules/catalogos/queries/hooks';
@@ -19,11 +20,13 @@ import type { ErrorAccion } from '@/server/actions/result';
 import { aNumero } from '../domain/compra-rodado';
 import {
   ETIQUETA_ESTADO_COMPRA,
+  ETIQUETA_PASO_COMPRA,
   textoEntrega,
   textoPago,
   textoPesos,
   type CotizacionCompra,
   type EstadoPedidoCompra,
+  type OrdenCompra,
   type PedidoCompra,
 } from '../domain/compras';
 import { dinero } from '../domain/finanzas.types';
@@ -36,6 +39,7 @@ import {
   usePedidoCompra,
   usePedidosCompra,
   useResolverPedidoCompra,
+  useUnirFacturaCompra,
 } from '../queries/compras.hooks';
 import { useCamionesFinanzas } from '../queries/hooks';
 import { fecha, MONEDAS } from './comun';
@@ -58,12 +62,12 @@ const errorDe = (e: unknown): ErrorAccion => ({ codigo: 'desconocido', mensaje: 
  * Finanzas › Gastos › Compras (migración 282): pedir una compra, cargar las cotizaciones de cada proveedor,
  * ver cuál recomienda Iris y que Gerencia apruebe. Al aprobar, la base arma la orden de compra.
  */
-export function ComprasPantalla() {
+export function ComprasPantalla({ pedidoInicial = null }: { pedidoInicial?: number | null }) {
   const hayBase = useBaseTiene(VERSION_COMPRAS);
   const puede = useCan('finanzas.gastos:editar');
   const [nuevo, setNuevo] = useState(false);
   const [todos, setTodos] = useState(false);
-  const [abierto, setAbierto] = useState<number | null>(null);
+  const [abierto, setAbierto] = useState<number | null>(pedidoInicial);
   const { data, isLoading, isError, error, refetch } = usePedidosCompra(todos);
 
   return (
@@ -83,7 +87,7 @@ export function ComprasPantalla() {
         <>
           <p className="text-sm text-tinta-suave">
             Pedí la compra, cargá la cotización de cada proveedor y mirá cuál recomienda Iris. Gerencia la aprueba y en ese momento sale la
-            orden de compra.
+            orden de compra. Después, desde el mismo pedido, se carga la factura y se paga.
           </p>
           {nuevo && (
             <FormPedido
@@ -134,6 +138,11 @@ export function ComprasPantalla() {
                         <td className={TD}>{p.cotizaciones}</td>
                         <td className={TD}>
                           <Chip tono={TONO_ESTADO[p.estado]}>{ETIQUETA_ESTADO_COMPRA[p.estado]}</Chip>
+                          {p.paso && (
+                            <span className="mt-1 block">
+                              <Chip tono={p.paso === 'pagado' ? 'exito' : 'alerta'}>{ETIQUETA_PASO_COMPRA[p.paso]}</Chip>
+                            </span>
+                          )}
                         </td>
                         <td className={TD}>
                           {p.orden ? (
@@ -291,7 +300,7 @@ function DetallePedido({ id, onCerrar }: { id: number; onCerrar: () => void }) {
           <p className="text-tinta-suave">
             {fecha(p.orden.fecha)} · {textoEntrega(p.orden.entregaInmediata, p.orden.entregaDias)} · {textoPago(p.orden.pagoDias)}
           </p>
-          <p className="text-xs text-tinta-suave">La factura del proveedor se carga en Gastos, como siempre.</p>
+          {!p.orden.anulada && <SeguirCompra pedidoId={p.id} orden={p.orden} />}
         </div>
       )}
 
@@ -312,6 +321,81 @@ function DetallePedido({ id, onCerrar }: { id: number; onCerrar: () => void }) {
         ))}
 
       <Acciones p={p} />
+    </div>
+  );
+}
+
+/** 30/12/2026 · Lo que falta después de la orden de compra: cargar la factura (o unir la que ya está) y pagarla. */
+function SeguirCompra({ pedidoId, orden: o }: { pedidoId: number; orden: OrdenCompra }) {
+  const puede = useCan('finanzas.gastos:editar');
+  const puedePagar = useCan('finanzas.cobros_pagos:editar');
+  const unir = useUnirFacturaCompra();
+  const [gasto, setGasto] = useState<number | null>(null);
+  const [error, setError] = useState<ErrorAccion | null>(null);
+  if (o.proveedorId === null) return <p className="text-xs text-tinta-suave">La factura del proveedor se carga en Gastos.</p>;
+  const f = o.factura;
+  if (f) {
+    const distinto = f.moneda === o.moneda && Math.abs(f.total - (o.total + o.flete)) >= 0.01;
+    return (
+      <div className="space-y-2 border-t border-borde pt-2">
+        <p className="text-tinta">
+          Factura {f.numeroDocumento ? `n.º ${f.numeroDocumento}` : f.numero} · {fecha(f.fecha)} · {dinero(f.total, f.moneda)} ·{' '}
+          <span className={cn('font-medium', f.saldo > 0 ? 'text-alerta' : 'text-exito')}>{f.saldo > 0 ? `Falta pagar ${dinero(f.saldo, f.moneda)}` : 'Pagada'}</span>
+        </p>
+        {distinto && <p className="text-xs text-alerta">El total de la factura no es el que se aprobó ({dinero(o.total + o.flete, o.moneda)}).</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          {f.saldo > 0 && puedePagar && (
+            <Link href={`/analisis/cobros-pagos?ver=pagar&facturas=1&gasto=${f.id}`} className={BOTON_PRIMARIO}>
+              Registrar el pago
+            </Link>
+          )}
+          <Link href={`/finanzas/gastos/${f.id}`} className="font-medium text-marca hover:underline">
+            Ver la factura
+          </Link>
+        </div>
+      </div>
+    );
+  }
+  if (!puede) return <p className="border-t border-borde pt-2 text-tinta-suave">Falta que Finanzas cargue la factura del proveedor.</p>;
+  return (
+    <div className="space-y-2 border-t border-borde pt-2">
+      <p className="text-tinta">Cuando tengas la factura del proveedor, cargala desde acá: el proveedor y el importe ya vienen completos.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href={`/finanzas/gastos/nuevo?compra=${pedidoId}`} className={BOTON_PRIMARIO}>
+          <FileText className="size-4" /> Cargar la factura
+        </Link>
+        {o.sinUnir.length > 0 && (
+          <span className="flex flex-wrap items-center gap-2">
+            <select
+              className="rounded-md border border-borde bg-panel px-2 py-1.5 text-sm"
+              value={gasto ?? ''}
+              onChange={(e) => setGasto(e.target.value ? Number(e.target.value) : null)}
+              aria-label="Factura ya cargada"
+            >
+              <option value="">Ya la cargué: elegila…</option>
+              {o.sinUnir.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.numero} · {fecha(g.fecha)} · {dinero(g.total, g.moneda)} · {g.descripcion}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={BOTON_SECUNDARIO}
+              disabled={gasto === null || unir.isPending}
+              onClick={async () => {
+                if (gasto === null) return;
+                setError(null);
+                const r = await unir.mutateAsync({ ordenId: o.id, gastoId: gasto });
+                if (!r.ok) setError(r.error);
+              }}
+            >
+              Unir
+            </button>
+          </span>
+        )}
+      </div>
+      <ErrorBase error={error} />
     </div>
   );
 }

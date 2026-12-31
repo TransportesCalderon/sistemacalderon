@@ -79,6 +79,13 @@ export const resolverPedidoCompra = createAction({
   invalida: () => RUTAS,
 });
 
+export const unirFacturaCompra = createAction({
+  permiso: 'finanzas.gastos:editar',
+  schema: z.object({ ordenId: id, gastoId: id }),
+  handler: (d, { db }) => comprasRepository(db).unirFactura(d.ordenId, d.gastoId),
+  invalida: () => RUTAS,
+});
+
 export const anularPedidoCompra = createAction({
   permiso: 'finanzas.gastos:editar',
   schema: z.object({ id, motivo: z.string().trim().min(1, 'Escribí el motivo.').max(500) }),
